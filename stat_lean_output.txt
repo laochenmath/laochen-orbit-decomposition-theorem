@@ -1,0 +1,39 @@
+total theorem+lemma = 72 | theorem 64 | lemma 8 | def 11 | example 19
+lines = 1540 | bytes = 75073
+分类：decide 型 16 | 算术型 40 | 其他 16
+
+--- decide 型清单 ---
+theorem  searchIntervalLength_25      L455-459
+theorem  sqrt_cost_sharp              L532-538
+theorem  card_orbitMod_three          L1220-1228
+theorem  card_orbitMod_five           L1229-1239
+theorem  channel_five_one             L1240-1249
+theorem  card_orbitMod_eight          L1250-1260
+theorem  channel_eight                L1265-1280
+theorem  card_orbitMod_sixteen        L1281-1291
+theorem  card_orbitMod_seven          L1307-1316
+theorem  channel_seven                L1328-1335
+theorem  card_orbitMod_eleven         L1336-1347
+theorem  channel_eleven               L1348-1357
+theorem  card_orbitMod_24             L1501-1506
+theorem  card_orbitMod_168            L1507-1513
+theorem  card_orbitMod_1848           L1514-1521
+theorem  card_orbitMod_24024          L1522-1530
+
+--- 其他（非 decide、非算术 tactic）---
+theorem  orbit_decomposition          L73
+lemma    mem_FactorPairs              L94
+lemma    card_divisorsAntidiagonal_eq L102
+lemma    card_lt_eq_card_gt           L119
+lemma    card_diag_le_one             L167
+theorem  searchIntervalLength_le      L421
+theorem  zero_channel_is_square       L483
+theorem  first_hit_spec               L740
+theorem  mem_sqRes                    L1191
+theorem  orbit_lock_mod               L1198
+theorem  OrbitMod_mod                 L1210
+theorem  card_orbitMod_of_dvd         L1292
+theorem  channels_mod                 L1320
+theorem  add_sq_modEq                 L1358
+theorem  card_orbitMod_mul            L1369
+theorem  density_pos_of_forall        L1486

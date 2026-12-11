@@ -1,0 +1,16 @@
+# 统一行尾，避免 Windows 检出把 Lean/Markdown 改成 CRLF 造成假 diff
+* text=auto eol=lf
+
+*.lean text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.cff  text eol=lf
+*.txt  text eol=lf
+*.html text eol=lf
+*.csv  text eol=lf
+*.sh   text eol=lf
+
+*.pdf binary
+*.png binary

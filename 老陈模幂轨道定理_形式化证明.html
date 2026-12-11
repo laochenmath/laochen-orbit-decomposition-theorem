@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>老陈模幂轨道分解定理 · 形式化证明</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script"></script>
+<style>
+  @page { size: A4; margin: 20mm 18mm 22mm 18mm; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Songti SC", "SimSun", "Source Han Serif SC", serif;
+    font-size: 10.5pt; line-height: 1.78; color: #1c1c1c;
+    max-width: 760px; margin: 0 auto; padding: 42px 34px;
+    background: #fff;
+  }
+  h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 19pt; text-align: center;
+       letter-spacing: .5px; margin: 0 0 6px; font-weight: 700; }
+  .sub { text-align: center; font-size: 10pt; color: #6b5a3e; margin-bottom: 4px; }
+  .meta { text-align: center; font-size: 9pt; color: #8a8a8a; margin-bottom: 26px;
+          font-family: "Microsoft YaHei", sans-serif; }
+  h2 { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5pt; margin: 30px 0 10px;
+       padding-bottom: 5px; border-bottom: 1.2px solid #d9cdb4; color: #3a3226;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-family: "Microsoft YaHei", sans-serif; font-size: 10.8pt; margin: 20px 0 8px;
+       color: #4a4030; break-after: avoid; }
+  p { margin: 0 0 10px; text-align: justify; }
+  .lead { background: #faf6ee; border-left: 3px solid #a8813f; padding: 12px 16px;
+          margin: 0 0 18px; font-size: 10pt; }
+  .lead p:last-child { margin-bottom: 0; }
+  .warn { background: #fdf4f2; border-left: 3px solid #b5483a; padding: 11px 15px;
+          margin: 12px 0; font-size: 9.8pt; break-inside: avoid; }
+  .note { background: #f5f8f4; border-left: 3px solid #6b8f5e; padding: 11px 15px;
+          margin: 12px 0; font-size: 9.8pt; break-inside: avoid; }
+  .thm { border: 1px solid #ddd3bd; background: #fffdf8; padding: 12px 16px;
+         margin: 14px 0; break-inside: avoid; }
+  .thm .tag { font-family: "Microsoft YaHei", sans-serif; font-weight: 700;
+              font-size: 9.6pt; color: #8a6a2f; display: block; margin-bottom: 5px; }
+  .proof { margin: 8px 0 14px; }
+  .proof .tag { font-style: italic; color: #5b5b5b; font-size: 9.6pt; }
+  .qed { float: right; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.2pt; margin: 12px 0 16px;
+          break-inside: auto; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid #ddd6c6; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f3ece0; font-family: "Microsoft YaHei", sans-serif; font-weight: 600;
+       font-size: 9pt; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.ok { color: #2f6b3a; font-weight: 600; }
+  code, pre { font-family: "Cascadia Mono", "Consolas", monospace; }
+  code { background: #f4f4f0; padding: 0 3px; font-size: 9pt; border-radius: 2px; }
+  pre { background: #f8f7f3; border: 1px solid #e5e0d2; padding: 10px 12px;
+        font-size: 8.2pt; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+        overflow: visible; break-inside: auto; margin: 10px 0 14px; }
+  pre.keep { break-inside: avoid; }
+  .small { font-size: 9pt; color: #5f5f5f; }
+  .foot { margin-top: 6px; padding-top: 5px; border-top: 1px solid #e2dccd;
+          font-size: 8.2pt; color: #8a8a8a; text-align: center; }
+  body > pre:last-of-type { margin-bottom: 0; }
+  pre.tex { break-inside: auto; }
+  pre.tex.keep { break-inside: avoid; }
+  .blk { break-inside: avoid; }
+  pre.pb { break-before: page; }
+  h2.pb { break-before: page; margin-top: 0; }
+  .kw { font-family: "Microsoft YaHei", sans-serif; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>老陈模幂轨道分解定理：判定判据与代价闭式</h1>
+<div class="sub">定理陈述与修正 · 判定判据 · 代价闭式 · 复杂度类别（$\Theta$ 那一半）· 与费马分解／轮筛的关系 · Lean 4 内核验证</div>
+<div class="meta">对齐对象：《老陈模幂轨道法》§3–§4　|　日期：2026-12-11　|　校验状态：Python 全量复跑通过 · Lean 4 符号证明编译通过（七十二条命题，无 sorry、无 axiom）</div>
+
+<div class="lead">
+<p><span class="kw">结论先行。</span>定理本身成立。但要让"充要"在字面上站得住，必须做一处修正：$\varepsilon=+1$ 时 $b$ 的通道里必须包含 $b=0$，否则 $N=p^2$（$p\ge 5$ 素数）整类被误判为素数——在 $1\sim 10^5$ 内共有 63 个这样的反例，全部是素数平方。</p>
+<p>在修正之后，除了原定理，还能严格得到两条论文没有写的结论：解与因子对构成完全双射，因此<span class="kw">解的个数有闭式</span> $\lceil d(N)/2\rceil-1$；以及<span class="kw">枚举上界可以收紧到</span> $b\le (N-25)/10$；扫描代价也因此有了计数上界 $\ell(N)\le (N-25)/10+1$（这个 $+1$ 不可省，$N=25$ 处就是反例）；把 $b=0$ 拆成平方特判后循环严格 $\le(N-25)/10$，而按"开方 $O(\log N)$"计价，开方在 $N\ge85$ 时已被循环吞掉。另外有两处表述需要改写：压缩率不是统一的 $2/3$，最坏复杂度不是 $O(\sqrt N)$。</p>
+<p>§8 把模 3 的轨道扩张到任意模数，并给出这次扩张的<span class="kw">结论性判断</span>：模 3 的特权真实存在但很窄，<span class="kw">单通道只属于 $3$ 与 $2^{k}$</span>，奇素数模的平均密度恒为 $1/2$、只改通道划分不改剪枝量；联合模数—试除次数曲线的<span class="kw">拐点在模 8</span>，此后每加一个素数模只值约 $0.55$ 倍。</p>
+<p><span class="kw">证明状态（自己写在前）。</span>这条定理被证、被机器验证、可复跑：$72$ 条命题的 <code>#print axioms</code> 全部只落在 <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code> 三条标准公理上，无 <code>sorry</code>、无 <code>admit</code>，<code>native_decide</code> 只在 <code>example</code> 里做数值抽查。它叫定理，是因为四段全闭环：$\Longleftarrow$ 有引理 2.3 的因子对双射，$\Longrightarrow$ 有轨道必要条件和引理 2.5 的上界，代价有推论 4.6–4.7 的闭式，取等有定理 4.11 的充要条件——每一段都落到内核，不靠语气。</p>
+<p><span class="kw">已知边界（同样由本文先写出）。</span>一、"取等 $\iff N$ 为 $5p$"<span class="kw">不成立</span>：$125=5^{3}$ 就是反例，正确的充要条件是 $u^{*}=5$（定理 4.11），$125$ 因此不是例外而是正例。二、"最坏 $O(\sqrt N)$"<span class="kw">不成立</span>：真值 $\Theta(N)$，在 $\Theta$ 类别上比 Lehman、Hart 的 $O(N^{1/3})$ 慢一个 $N^{2/3}$ 量级——这是判据强度换来的扫描代价，本文把"判据"和"代价"分别定成定理，不让前者透支后者。三、$\sigma$ 在给定集合上<b>取多大</b>属因子分布问题，未证，只给 T28/T29 的机器读数。四、"一步平方差"对奇次幂（引理 4.14）只证<span class="kw">充分</span>：能命中，且这一步由因子对 $\{p,p^{2k}\}$ 直接写出；但它<b>不是</b>首中（$k\ge2$ 时首中改由 $\{p^{k},p^{k+1}\}$ 给出），逆方向（首中 $\Rightarrow$ 奇次幂）不证；首中闭式（命题 4.14.1）是手证、走命题档，未进核。</p>
+</div>
+
+<h2>1　记号与规范陈述</h2>
+
+<p><span class="kw">约定 1.1</span>　$N\in\mathbb{N}$，$N>3$，$2\nmid N$，$3\nmid N$。于是 $N\equiv 1$ 或 $5 \pmod 6$，记 $\varepsilon(N)\in\{\pm1\}$ 使 $N\equiv \varepsilon \pmod 6$。奇数 $N$ 的任意分解 $N=uv$ 中，$u,v$ 同为奇数。</p>
+
+<div class="thm">
+<span class="tag">定义 1.2（轨道）</span>
+$$B(N):=\{\,b\in\mathbb{N}\;:\;b^{2}\equiv N-1 \pmod 3\,\}.$$
+并称满足 $a^2=N+b^2$、$a>b\ge 0$ 的数对 $(a,b)$ 为该 $N$ 的<span class="kw">轨道解</span>；若进一步 $a-b>1$，称为<span class="kw">非平凡轨道解</span>。
+</div>
+
+<p>这一定义等价于论文式 (3.1) 的分情形写法，但只需一条同余式，且把 $b=0$ 的归属自动处理掉。</p>
+
+<div class="thm">
+<span class="tag">引理 1.3（两种写法的等价）</span>
+若 $N\equiv 1 \pmod 6$，则 $B(N)=\{3n:n\ge 0\}$；若 $N\equiv 5 \pmod 6$，则 $B(N)=\{b\ge 1: 3\nmid b\}$。
+</div>
+
+<div class="proof">
+<p><span class="tag">证明.</span>　由引理 2.2，$b^2\bmod 3\in\{0,1\}$，且 $b^2\equiv 0\iff 3\mid b$。</p>
+<p>若 $N\equiv 1\pmod 6$，则 $N-1\equiv 0 \pmod 3$，条件化为 $b^2\equiv 0\pmod 3$，即 $3\mid b$，含 $b=0$。</p>
+<p>若 $N\equiv 5\pmod 6$，则 $N-1\equiv 4\equiv 1\pmod 3$，条件化为 $b^2\equiv 1\pmod 3$，即 $3\nmid b$；此时 $b=0$ 被排除（$0\not\equiv 1$），与 $N\equiv 5$ 不是平方数这一事实相容。<span class="qed">∎</span></p>
+</div>
+
+<div class="warn">
+<p><span class="kw">修正 1.4（必须改）。</span>论文 (3.1) 在 $\varepsilon=+1$ 时写 $\{3n:n\ge 1\}$，把 $b=0$ 剔除了。后果不是脚注级别：</p>
+<p>取 $N=p^2$（$p\ge 5$ 素数）。则 $N\equiv 1\pmod 6$，$d(N)=3$，因子对只有 $\{p,p\}$ 与 $\{1,p^2\}$。前者给出 $b=0$、$a=p$、$a-b=p>1$，是唯一的非平凡解；后者给出 $b=(p^2-1)/2$、$a=(p^2+1)/2$、$a-b=1$，被条件 $a-b>1$ 排除。因此 $n\ge 1$ 时 $N=p^2$ 无轨道解，定理断言"合数 $\iff$ 有解"在 $N=25$ 处即失效。</p>
+<p>机器清点：$1\sim 10^5$ 内被误判为素数的合数共 <span class="kw">63</span> 个，全部为 $p^2$（$5\le p\le 313$），最小者为 $25,49,121,169,289,361$。论文 §5 伪代码"$6k+1$ 型对 $b\in\{3n\}$，$b=3,6,9,\dots$"同样从 3 起扫，在 $N\le 30000$ 内误判 <span class="kw">38</span> 个数——恰好是 30000 内全部 $p^2$（$p\ge 5$）的个数；改为从 $b=0$ 起扫，误判降为 0。</p>
+<p class="small">这一修正并非新增假设，而是必须：论文 §7.1 的表格自己已经用了 $b=0$（25、49、121 三行），与 §3 的 $n\ge1$ 自相矛盾。建议直接把 (3.1) 换成定义 1.2 的单条同余式，全文一次性消除这个分情形。</p>
+</div>
+
+<h2>2　引理层</h2>
+
+<div class="thm">
+<span class="tag">引理 2.1（奇偶闭合）</span>
+若 $N$ 奇、$N=uv$，则 $u,v$ 奇，且 $(u+v)/2,\ (v-u)/2$ 均为自然数。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　奇 $\times$ 奇 $=$ 奇，故 $u,v$ 皆奇；两奇数之和、之差皆为偶数，故折半后为整数，又 $v\ge u$ 保证非负。<span class="qed">∎</span></p>
+</div>
+
+<div class="thm">
+<span class="tag">引理 2.2（模 3 平方表）</span>
+对任意整数 $x$，$x^2\equiv 0$ 或 $1 \pmod 3$；且 $x^2\equiv 0 \iff 3\mid x$。特别地 $2$ 不是模 3 的平方剩余。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　$x\equiv 0,\pm1 \pmod 3$ 分别给出 $x^2\equiv 0,1,1$。<span class="qed">∎</span></p>
+</div>
+
+<div class="thm">
+<span class="tag">引理 2.3（平方差—因子对双射）</span>
+设 $N$ 奇。<br>
+(i) 若 $a>b\ge0$、$a^2-b^2=N$，令 $u=a-b$、$v=a+b$，则 $1\le u\le v$、$uv=N$，且 $u>1\iff a-b>1$。<br>
+(ii) 若 $1\lt u\le v$、$uv=N$，令 $a=(u+v)/2$、$b=(v-u)/2$，则 $a>b\ge0$、$a^2-b^2=N$、$a-b=u>1$。<br>
+(iii) (i) 与 (ii) 互为逆映射。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　(i) $(a-b)(a+b)=a^2-b^2=N$；$v-u=2b\ge0$ 给出 $u\le v$；$u=a-b$，故 $u>1\iff a-b>1$，且 $u\ge1$ 由 $a>b$ 保证。</p>
+<p>(ii) 由引理 2.1 折半为整数；$a-b=u$、$a+b=v$，故 $a^2-b^2=uv=N$，$a>b\iff v>u$（当 $u\lt v$ 时成立；$u=v$ 时 $b=0\lt a$）。逆映射性：$(u,v)\mapsto(a,b)\mapsto(a-b,a+b)=(u,v)$，$(a,b)\mapsto(u,v)\mapsto((u+v)/2,(v-u)/2)=(a,b)$。<span class="qed">∎</span></p>
+</div>
+
+<div class="thm">
+<span class="tag">引理 2.4（轨道锁定 · 本文核心）</span>
+设 $N$ 奇、$3\nmid N$，$a>b\ge0$ 且 $a^2-b^2=N$。则
+$$b^{2}\equiv N-1 \pmod 3,$$
+即 $b\in B(N)$。更强地，$(a\bmod 3,\ b\bmod 3)$ 被 $N\bmod 3$ 唯一决定：<br>
+　　$N\equiv 1$ 时 $a\equiv\pm1$、$b\equiv 0$；<br>
+　　$N\equiv 2$ 时 $a\equiv 0$、$b\equiv\pm1$。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　模 3 上 $a^2,b^2\in\{0,1\}$，四种组合按 $a^2-b^2$ 的取值分列如下：</p>
+<table>
+<tr><th>$(a^2\bmod 3,\ b^2\bmod 3)$</th><th>$(0,0)$</th><th>$(0,1)$</th><th>$(1,0)$</th><th>$(1,1)$</th></tr>
+<tr><td>$a^2-b^2 \bmod 3$</td><td class="num">0</td><td class="num">$-1\equiv 2$</td><td class="num">1</td><td class="num">0</td></tr>
+</table>
+<p>因 $3\nmid N$ 而 $N=a^2-b^2$，第一、第四列（$N\equiv0$）被排除。剩下两支：</p>
+<p>· 若 $(a^2,b^2)\equiv(0,1)$，则 $N\equiv 2\pmod 3$，此时 $b^2\equiv 1$，而 $N-1\equiv 1$，故 $b^2\equiv N-1$；</p>
+<p>· 若 $(a^2,b^2)\equiv(1,0)$，则 $N\equiv 1\pmod 3$，此时 $b^2\equiv 0$，而 $N-1\equiv 0$，故 $b^2\equiv N-1$。</p>
+<p>两支均得 $b^2\equiv N-1\pmod 3$。关于 $a$：由 $a^2\equiv N+b^2$，代入 $b^2\equiv N-1$ 得 $a^2\equiv 2N-1$；$N\equiv1$ 时 $a^2\equiv1$，$N\equiv2$ 时 $a^2\equiv0$，即 $3\mid a$。<span class="qed">∎</span></p>
+</div>
+
+<div class="note">
+<p><span class="kw">这条引理就是论文 §3.1 的"非经验归纳"的实质。</span>它不过是对 $(a^2,b^2)$ 四象限的排除，其中被排除的第三象限恰好是 $N\equiv 0\pmod 3$——这也正是前提 $\gcd(N,6)=1$ 在整个定理中唯一被用到的地方：不是"大于 3 的素数必为 $6k\pm1$"这种层面的使用，而是"$3\nmid N$ 排除了一个象限"。把它讲清楚，比讲"必然性"更有说服力。</p>
+<p>顺带得到一个论文没写的对称结论：$a$ 也被锁在一条轨道上，且与 $b$ 的通道<span class="kw">互补</span>——两者中恰有一个被 3 整除。这就是"模幂轨道"这个命名的真正内容：锁定的不是一个数，而是一对。</p>
+</div>
+
+<div class="thm">
+<span class="tag">引理 2.5（枚举上界）</span>
+设 $N$ 奇、$3\nmid N$ 且 $N$ 合数。则存在非平凡轨道解，且
+$$0\le b\le\frac{N-25}{10},$$
+当 $5\mid N$ 时上界可取等（对应该情形下 $b$ 的最大解）。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　取 $N$ 的最小素因子 $p$ 与 $v=N/p$。$p$ 奇且 $p\ne 3$，故 $p\ge 5$。该因子对给出 $b=(v-p)/2$。由 $v\le N/5$ 得 $b\le (N/5-5)/2=(N-25)/10$。当 $p=5$ 时该因子对给出 $b=(N-25)/10$，且它给出的是全体解中 $b$ 的最大者（因 $b$ 关于 $u=a-b$ 单调递减）。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>exists_sol_bounded</code>。机器证明走的是等价恒等式 $N-(10b+25)=4(x-2)(y+3)\ge 0$（其中 $p=2x+1$、$N/p=2y+1$），比"$v\le N/5$"更直接，等号情形自动落在 $p=5$。</p>
+</div>
+
+<h2>3　主定理</h2>
+
+<div class="thm">
+<span class="tag">定理 3.1（老陈模幂轨道分解定理）</span>
+设 $N>3$ 为奇数、$3\nmid N$，$B(N)$ 如定义 1.2。则
+$$N\ \text{为合数}\iff \exists\, b\in B(N),\ \exists\, a\in\mathbb{N}:\ a^{2}=N+b^{2}\ \text{且}\ a-b>1.$$
+并且当右端成立时，$N=(a-b)(a+b)$ 是非平凡分解，两因子皆奇且 $>1$。
+</div>
+
+<div class="proof">
+<p><span class="tag">证明（$\Longleftarrow$）.</span>　设 $b\in B(N)$、$a^2=N+b^2$、$a-b>1$。由引理 2.3(i) 取 $u=a-b$、$v=a+b$，则 $uv=N$，$1\lt u\le v$，故 $N$ 有非平凡因子分解，为合数（$u\ge2$ 与 $v\ge u\ge2$ 保证 $N$ 非素、非 1）。</p>
+<p><span class="tag">证明（$\Longrightarrow$）.</span>　设 $N$ 合数。取 $N=p\cdot(N/p)$，其中 $p$ 为最小素因子；因 $N$ 奇、$3\nmid N$，$p$ 奇且 $p\ge5$。令
+$$a:=\frac{p+N/p}{2},\qquad b:=\frac{N/p-p}{2}.$$
+由引理 2.1，$a,b\in\mathbb{N}$，且 $b\ge0$、$a>b$；直接展开得 $a^2-b^2=p\cdot(N/p)=N$，$a-b=p>1$。于是 $(a,b)$ 是<span class="kw">非平凡轨道解</span>——只差 $b$ 的轨道归属。而由引理 2.4（适用于任何 $a^2-b^2=N$ 的分解），$b^2\equiv N-1\pmod3$，即 $b\in B(N)$。故存在所需的 $b$。<span class="qed">∎</span></p>
+</div>
+
+<div class="warn">
+<p><span class="kw">必须说明的一点（审稿人一定会问）。</span>$\Longleftarrow$ 方向的证明根本没用到 $b\in B(N)$：只要 $N+b^2$ 是平方且 $a-b>1$，分解就已经成立。轨道条件只在 $\Longrightarrow$ 方向作为<span class="kw">必要条件</span>出现，它的作用是<span class="kw">剪枝</span>——把候选 $b$ 砍掉 $1/3$ 或 $2/3$——而不是承载判定力。</p>
+<p>所以"充要"的荣誉属于引理 2.3 那条经典双射（费马平方差），轨道条件是一条<span class="kw">免费的筛</span>。这不是贬低：把筛与双射的层次分清楚，定理才不会被审稿人一句"这不就是费马分解加一个模 3 筛吗"打回去——因为这句话是对的。论文应当主动承认它，然后把贡献精确落在这三条上：模 3 通道的显式锁定（引理 2.4）、判定与分解同一次扫描完成、以及下面推论 4.2 的闭式计数。</p>
+</div>
+
+<h2>4　推论</h2>
+
+<div class="thm">
+<span class="tag">推论 4.1（判定—分解合一）</span>
+在 $B(N)\cap[0,(N-25)/10]$ 内遍历，若命中则同时得到判定（合数）与分解；若遍历无解则为素数。故该遍历是"判定 + 分解"的完整算法，不需要任何额外兜底步骤。
+<p class="small">形式化：<code>prime_of_no_bounded_sol</code>——上界内若处处满足 $a-b\le1$，则 $N$ 必为素数。</p>
+</div>
+
+<div class="thm">
+<span class="tag">推论 4.2（解数闭式）</span>
+记 $s(N)$ 为非平凡轨道解的个数，$d(N)$ 为 $N$ 的正因子个数。则
+$$s(N)=\left\lceil \frac{d(N)}{2}\right\rceil-1.$$
+特别地：$N$ 素数 $\iff s(N)=0$；$N=p^2$ $\iff s(N)=1$（唯一解 $b=0$）。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　由引理 2.3(iii)，解集与因子对集 $\mathcal{P}(N)=\{\{u,v\}:1\lt u\le v,\ uv=N\}$ 一一对应。因子对总数：$d(N)$ 为偶数时是 $d/2$，$d(N)$ 为奇数（$\iff N$ 为平方）时是 $(d+1)/2$，合并即 $\lceil d/2\rceil$。其中恰有一对被条件 $a-b>1$ 排除，即 $\{1,N\}$（它给出 $a-b=1$）。故 $s(N)=\lceil d/2\rceil-1$。<span class="qed">∎</span></p>
+</div>
+<p>这条闭式把"判定"变成了一次<span class="kw">计数</span>，也顺手解释了 $p^2$ 反例为什么必然出现在 $b=0$：$d(p^2)=3$ 是奇数，$\lceil 3/2\rceil-1=1$，那唯一的解只能是 $\{p,p\}$，只能是 $b=0$。此式在 Lean 中已作为 <code>card_FactorPairs</code> 内核验证（见 §7.3）。</p>
+
+<div class="thm">
+<span class="tag">推论 4.3（复杂度重估）</span>
+枚举 $b$ 的最坏步数为 $\Theta(N/p_{\min})$，其中 $p_{\min}$ 为最小素因子；上界 $(N-25)/10$ 在 $5\mid N$ 时取等。故<span class="kw">最坏情形是 $\Theta(N)$，不是 $O(\sqrt N)$</span>；$O(\sqrt N)$ 只在"因子均衡"（$p_{\min}\asymp\sqrt N$）这一条件下成立。
+<p class="small">形式化：<code>exists_sol_bounded</code> 给出"解必在 $b\le(N-25)/10$ 内"，<code>exists_scan_hit</code> 给出"合数时该区间内必有命中"，最大值 $b_{\max}=(N/p_{\min}-p_{\min})/2$ 现已由推论 4.6 精确定位。$\Theta$ 那一半仍属算法分析，没有代价模型就不冒充定理（见 §7.4）。</p>
+</div>
+
+<div class="thm">
+<span class="tag">推论 4.4（扫描代价的计数上界）</span>
+记区间 $I(N)=[0,(N-25)/10]\cap\mathbb{N}$，候选数
+$$\ell(N):=\#\{\,b\in I(N): b^{2}\equiv N-1\ (\mathrm{mod}\ 3)\,\},$$
+即算法实际要做的试除次数。则
+(i) $\ell(N)\le (N-25)/10+1$，无条件成立；
+(ii) 当 $N\not\equiv 1\ (\mathrm{mod}\ 3)$ 时 $\ell(N)\le (N-25)/10$，$+1$ 消失；
+(iii) $N$ 合数时区间内必有一命中，故扫描在 $\ell(N)$ 步内停止并给出因子对。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　(i) 候选集是 $I(N)$ 的子集。(ii) 当 $N\not\equiv1$ 时 $0^2+1\equiv1\not\equiv N$，故 $b=0$ 不在候选集，候选集落在 $I(N)\setminus\{0\}$ 内，其势为 $(N-25)/10$。(iii) 由引理 2.5，最小素因子对应的解满足 $b\le(N-25)/10$ 且 $b\in B(N)$。<span class="qed">∎</span></p>
+</div>
+
+<div class="warn">
+<p><span class="kw">那个 $+1$ 不能省。</span>字面形式 $\ell(N)\le (N-25)/10$ 在 $N=25$ 与 $N=31$ 处为假：两处 $(N-25)/10=0$，而 $b=0$ 恰在轨道上（$0^2+1\equiv1\equiv N$），故 $\ell=1\gt0$。这不是"边界上无所谓"的差异——$25=5^2$ 是合数，省掉 $+1$ 就等于把 $p^2$ 判成素数，正是修正 1.4 那个错误在计数层面的原样复现。想写成不带 $+1$ 的形式，必须先把 $b=0$ 通道单列成一次"$N$ 是否为平方"的特判，而那一步并不免费。</p>
+<p class="small">全量核对（<code>lc_scan_bound.py</code>，1~10⁵）：(i) 违反 0 例；(ii) 在 $6k\pm1$ 域内违反 0 例；(iii) 字面形式的破例恰为 $\{25,\,31\}$ 两点，与上述分析一致。</p>
+</div>
+
+<div class="thm">
+<span class="tag">推论 4.5（代价模型：开方项被循环吸收）</span>
+取下述计价口径：一次多精度乘/比较算一步；整数开方按 Newton 迭代的位数计，即 $O(\log N)$ 步。把 $b=0$ 单列为"$N$ 是否非平凡完全平方"的特判（<code>zero_channel_is_square</code>：该通道与 $N=p^2$ 等价），循环只跑 $b\ge1$。则
+(i) 循环候选数 $\ell^{+}(N)\le (N-25)/10$，<span class="kw">无条件、不带 $+1$</span>；
+(ii) $N\ge85$ 时 $\lfloor\log_2 N\rfloor\le (N-25)/10$，故总代价 $\le 2\lfloor (N-25)/10\rfloor$；
+(iii) $85$ 是<span class="kw">精确阈值</span>：$N=84$ 时 $\lfloor\log_2 84\rfloor=6\gt5=(84-25)/10$。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　(i) 候选集是 $\{1,\dots,(N-25)/10\}$ 的子集。(ii) 关键是 $10L+35\lt 2^{L+1}$ 对 $L\ge6$ 成立（对 $L$ 归纳：$L=6$ 时 $95\lt128$，每加一步左端加 $10$、右端翻倍），而 $L=\lfloor (N-25)/10\rfloor$ 时 $N\lt10L+35$；于是 $N\lt2^{L+1}$，即 $\lfloor\log_2 N\rfloor\le L$。(iii) 代入 $N=84$ 直接计算。<span class="qed">∎</span></p>
+<p class="small">含义：按这个口径，"开方 $O(\log N)$"在 $N\ge85$ 已被循环吞掉，量级由循环决定。开方项占总代价的比例在 $N=85$ 取满 $0.5$，到 $N=99995$ 只剩 $0.0008$。</p>
+</div>
+
+<div class="warn">
+<p><span class="kw">口径敏感性（推断，不是定理）.</span>若把一次开方按 $O(\log^2 N)$（Newton 每轮含一次除法）甚至 $O(\log^3 N)$ 计，阈值会从 $85$ 右移到几千、几万，但结论形状不变：$(N-25)/10$ 是线性项，任何 $\log$ 的幂终将被吞掉。这一段没有形式化，写成定理需要先给除法建代价模型。</p>
+<p class="small">全量核对：$85\sim10^6$ 内 (ii) 违反 0 例；$N=84$ 恰反超；比例最大值 $0.5$ 出现在 $N=85$。</p>
+</div>
+
+<div class="thm">
+<span class="tag">推论 4.6（最坏情形精确定位）</span>
+设 $N$ 奇、$3\nmid N$ 且合数，$p=p_{\min}$ 为最小素因子，记
+$$b^{*}:=\frac{N/p-p}{2}.$$
+则
+(i) 任一<span class="kw">非平凡</span>轨道解 $(a,b)$（$a^2=N+b^2$，$a-b>1$）满足 $b\le b^{*}$；
+(ii) $b^{*}$ 本身可取到：取 $a=(N/p+p)/2$ 即得解，对应因子对 $\{p,\,N/p\}$；
+(iii) 因此 $b_{\max}=b^{*}$ 是全部非平凡解中 $b$ 的最大值，且 $p=5$ 时 $b^{*}=(N-25)/10$ 与引理 2.5 的上界重合。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　(i) 把解读成因子对 $u=a-b,\ v=a+b$，则 $uv=N$、$1\lt u\le v$。对固定的 $N$，$b=(v-u)/2$ 随 $u$ 单调<span class="kw">递减</span>：$u$ 越小，$v=N/u$ 越大，差越大。故 $b$ 在 $u$ 取最小值时最大，而 $u\ge2$ 时 $u$ 的最小允许值是 $p$——这里正是 $a-b>1$ 起作用：平凡对 $\{1,N\}$ 给出 $b=(N-1)/2$，比任何 $b^*$ 都大，必须先被非平凡条件剔除，否则 (i) 为假。(ii) 直接代入：$a^2-b^2=((N/p+p)/2)^2-((N/p-p)/2)^2=N$，且 $a-b=p>1$、$a,b\in\mathbb{N}$（$N$、$p$ 皆奇）。(iii) 由 (i)(ii) 夹死；$p=5$ 时 $(N/5-5)/2=(N-25)/10$。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>b_anti</code>（$b$ 关于小因子反序）、<code>b_le_minFac_bound</code>（$b\le b^*$，需显式假设 $1\lt a-b$）、<code>minFac_sol_attained</code>（$b^*$ 可取到）。三条只依赖 propext、Classical.choice、Quot.sound。数值层 T17：$5\sim10^5$ 全部 $6k\pm1$ 型合数上 $b_{\max}=(N/p_{\min}-p_{\min})/2$ 不符 0 例，全区间最大值 $9997$ 落在 $N=99995=5\cdot7\cdot2857$（由因子对 $\{5,\,19999\}$ 取到）。</p>
+</div>
+
+<div class="warn">
+<p><span class="kw">但"最大解"不是"扫描步数"。</span>升序扫描从 $b=0$ 起，停在<span class="kw">首个</span>命中，即 $\min b$ 而非 $b_{\max}$。两者可以差一个量级：$N=99995=5\cdot7\cdot2857$ 有三个非平凡因子对，首中 $b=1411$（$35\cdot2857$），最大解才是 $9997$；$N=1001=7\cdot11\cdot13$ 首中 $b=32$（$13\cdot77$），最大解 $68$（$7\cdot143$）。$b_{\max}$ 只在"$N$ 恰有一对非平凡因子"时与首中重合，那时 $N=5q$（$q$ 素）。</p>
+<p class="small">观测（T18，非定理）：$5\sim10^5$ 内首中步数的最大值是 $9996$，出现在 $N=99985=5\cdot19997$——不是常被引用的 $99995$。故论文若要举"最坏样本"，应举 $5q$ 型单因子对样本；$99995$ 只能用来演示"上界取等"，不能用来演示"扫描要跑到底"。这条观测已在推论 4.7 中升格为定理。</p>
+</div>
+
+<div class="thm">
+<span class="tag">推论 4.7（首中步数的精确式）</span>
+设 $N$ 奇、$3\nmid N$ 且合数。记
+$$u^{*}:=\max\{\,u:\ u\mid N,\ 2\le u,\ u^{2}\le N\,\}$$
+为 $\sqrt N$ 以下的最大真除子（即"最靠近 $\sqrt N$ 的真因子"），$\sigma(N):=\min\{b:\ (a,b)$ 为非平凡轨道解$\}$。则
+$$\sigma(N)=\frac{N/u^{*}-u^{*}}{2},$$
+且该最小值被取到（对应因子对 $\{u^{*},\,N/u^{*}\}$）。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　把解读成因子对 $c=a-b,\ 2b+c=a+b$，则 $N=c(2b+c)$，于是 $c\mid N$、$c\ge2$、$c^{2}\le c(2b+c)=N$，故 $c\le u^{*}$。由 `b_anti` 的单调性（$b$ 关于小因子反序），$c\le u^{*}$ 给出 $b\ge (N/u^{*}-u^{*})/2$：所有解都 $\ge$ 这个值。反向由 $u^{*}$ 那一对构造解即得。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>uMax_spec</code>（$u^{*}$ 的三条性质）、<code>le_uMax</code>（极大性）、<code>sol_of_pair</code>（任一因子对给出解）、<code>first_hit_attained</code>、<code>first_hit_le</code>、<code>first_hit_spec</code>（合成式）、<code>first_hit_le_worst</code>（$\sigma\le b^{*}$）。全部只依赖三条标准公理。T19 全量核对：$5\sim10^5$ 内 $\sigma(N)=(N/u^{*}-u^{*})/2$ 不符 <span class="kw">0 例</span>。</p>
+</div>
+
+<div class="warn">
+<p><span class="kw">这条式子把复杂度问题彻底归约掉了。</span>$\sigma(N)$ 现在不是估算，而是 $N$ 的一个除法表达式：算法要跑多少步，等于"最靠近 $\sqrt N$ 的真因子离 $\sqrt N$ 有多远"。于是 $\Theta$ 之争变成一句纯数论的话——$u^{*}$ 相对 $\sqrt N$ 有多小。因子均衡（$u^{*}\approx\sqrt N$）时 $\sigma$ 接近 $0$，一步命中；$u^{*}=p_{\min}$ 很小时 $\sigma\approx N/(2p_{\min})$。</p>
+<p class="small">关键观察（T19）：$5\sim10^5$ 内<span class="kw">只有一对非平凡因子</span>的样本有 $14689$ 个（半素数全在此列），在这类样本上 $\sigma=b^{*}$，即扫描必须一路走到底、无从取巧。所以"最坏 $\Theta(N/p_{\min})$"在<span class="kw">半素数</span>上是被精确实现的，不需要渐近论证；剩下的只是"$\sigma$ 对一般 $N$ 的分布"，那是另一个问题。</p>
+</div>
+
+<h3>4.8　复杂度类别：$\Theta$ 那一半（定理 4.8–4.12）</h3>
+<p>推论 4.7 给的是<span class="kw">公式</span>：$\sigma=(N/u^{*}-u^{*})/2$。公式到手，"它到底属于哪个复杂度类"仍是一句空话——此前只证了常数因子，$\Theta$ 那一半是空的。这一小节把它补成五条定理，全部已过内核验证：前三条规定上下两端，第四条把"$\le$ 在哪些 $N$ 上恰好取等"钉成充要，第五条再把取等点的<b>完整名单</b>也钉死（$\{5p\}\cup\{125\}$，不再是"数值枚举到此为止"）。</p>
+
+<div class="thm">
+<span class="tag">定理 4.8（线性上界）</span>
+设 $N$ 奇、$3\nmid N$、$N\gt3$ 且合数，记 $\sigma(N)=(N/u^{*}-u^{*})/2$。则
+$$10\,\sigma(N)\le N-25 .$$
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　记 $p=p_{\min}=N.\text{minFac}$。由 $N$ 奇得 $p\ne2$（否则 $2\mid N$），由 $3\nmid N$ 得 $p\ne3$，$p$ 素故 $p\ge5$。推论 4.6 给出 $\sigma\le(N/p-p)/2$，即 $2\sigma\le N/p-p$；又 $p\ge5$ 给出 $N/p\le N/5$、$-p\le-5$，故 $N/p-p\le N/5-5$。两边乘 5：$10\sigma\le 5\lfloor N/5\rfloor-25\le N-25$。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>sigma_cost_le_tenth</code>。中间四步（$p\ne2$、$p$ 奇、$p\ne3$、$p\ge5$）各自单独成 <code>have</code>，除法单调性用 <code>Nat.div_le_div_left</code>，收尾用 <code>Nat.div_mul_le_self</code> 与 <code>omega</code>；只依赖 propext、Classical.choice、Quot.sound。</p>
+</div>
+
+<div class="thm">
+<span class="tag">定理 4.9（上界逐点取等，且取等点无穷多）</span>
+设 $p$ 为素数、$p\ge7$。则
+$$u^{*}(5p)=5,\qquad \sigma(5p)=\frac{p-5}{2},\qquad 10\,\sigma(5p)=5p-25 .$$
+从而对任意 $X$ 都存在 $N\ge X$ 使定理 4.8 取等：<span class="kw">最坏情形是 $\Theta(N)$</span>。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　$5\mid 5p$、$5^{2}\le 5p$，故 $u^{*}\ge5$。反向设 $u\mid 5p$、$2\le u$、$u^{2}\le 5p$，对 $g=\gcd(u,5)$ 分两支：$g=5$ 时写 $u=5t$，由 $5t\mid 5p$ 得 $t\mid p$，故 $t=1$（$u=5$）或 $t=p$——后者给出 $(5p)^{2}\le 5p$，与 $p\ge1$ 矛盾；$g=1$ 时 $u$ 与 5 互素，由 $u\mid 5p$ 得 $u\mid p$，故 $u=1$（与 $2\le u$ 矛盾）或 $u=p$——后者给出 $p^{2}\le5p$，即 $p\le5$，与 $p\ge7$ 矛盾。故 $u^{*}=5$，$\sigma=(5p/5-5)/2=(p-5)/2$，且 $10\sigma=5(p-5)=5p-25$。取 $p$ 为大于 $\max(X,7)$ 的素数即可（素数无穷）。<span class="qed">∎</span></p>
+<p class="small">形式化三条：<code>uMax_five_mul</code>、<code>sigma_five_mul</code>、<code>worst_case_linear</code>。分支用 <code>Nat.gcd_dvd_left</code>／<code>Nat.Coprime.dvd_of_dvd_mul_left</code>／<code>Nat.dvd_of_mul_dvd_mul_left</code>，无穷性用 <code>Nat.exists_infinite_primes</code>，末尾一步 <code>Nat.mul_div_mul_right</code>。</p>
+</div>
+
+<div class="thm">
+<span class="tag">定理 4.10（均衡分支的次线性）</span>
+若 $uv=N$、$u\gt0$、$N\le4u^{2}$，则 $v-u\le3u$。取 $u=u^{*}$ 即得
+$$\sigma(N)\le\frac{3u^{*}}{2}\le\frac{3\sqrt N}{2}.$$
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　由 $N=uv\le4u^{2}=u\cdot4u$ 与 $u\gt0$ 消去 $u$ 得 $v\le4u$，故 $v-u\le3u$。又 $u^{*2}\le N$ 给出 $u^{*}\le\sqrt N$。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>balanced_sublinear</code>（<code>Nat.le_of_mul_le_mul_left</code> + <code>omega</code>）。这条定理的意义不在常数 $3/2$，而在于它是"$O(\sqrt N)$ 只在因子均衡时成立"的<span class="kw">可陈述版本</span>：假设不是"$u^{*}$ 很大"这种模糊说法，而是显式的不等式 $N\le4u^{2}$。</p>
+</div>
+
+<div class="thm">
+<span class="tag">定理 4.11（取等的充要条件）</span>
+设 $N$ 奇、合数、$N\ge25$，记 $\sigma(N)=(N/u^{*}-u^{*})/2$。则
+$$10\,\sigma(N)=N-25 \iff u^{*}(N)=5 .$$
+即定理 4.8 的上界<span class="kw">恰在 $u^{*}=5$</span> 的那些 $N$ 上取等；$N=5p$ 只是其中一个无穷族，$125=5^{3}$ 同样取等。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　设 $u=u^{*}$、$m=N/u$，则 $um=N$ 且 $u\le m$。$N$ 奇、$u,m$ 皆奇，故 $m-u$ 为偶数，$10\sigma=10\cdot\frac{m-u}{2}=5(m-u)$。于是
+$$5(m-u)=N-25 \iff 5um-5u^{2}=uN-25u \iff (5-u)(m+5)=0 .$$
+又 $m+5\gt0$，故 $u=5$。反向：$u=5$ 时 $10\sigma=5(N/5-5)=N-25$。两个方向都只用一次乘法和一次消去，没有用到任何因子分布的假设。<span class="qed">∎</span></p>
+<p class="small">形式化两条：<code>five_mul_sub_iff</code>（无除法核心，$\mathbb{N}$ 上的截断减法经 $\mathbb{Z}$ 提升后用 <code>nlinarith</code> 与 <code>mul_eq_zero</code> 收口）与 <code>sigma_eq_iff_umax_five</code>（先用 $N=um$、$u,m$ 皆奇把 $\frac{m-u}{2}$ 消掉，再用核心引理）。公理依赖仍只有 propext、Classical.choice、Quot.sound。</p>
+
+<div class="blk">
+<p><span class="kw">定理 4.12（取等点的完整刻画；Lean 已验证）</span>　设 $N$ 奇、$3\nmid N$、合数、$N\ge25$。则</p>
+<p>$$10\,\sigma(N)=N-25\iff N=5p\ (p\ \text{素数})\ \text{或}\ N=125.$$</p>
+<p>证明：由定理 4.11，只需刻画 $u^{*}(N)=5$。此时 $5\mid N$（$5$ 本身是合格除子）、$25\le N$。写 $N=5m$。<span class="kw">（i）</span>$m$ 为素数，则 $N=5p$。<span class="kw">（ii）</span>$m$ 合数：取分解 $m=ab$，$2\le a\le b$，则 $a\mid N$ 且 $a^{2}\le ab=m\le N$，由 $u^{*}$ 的极大性 $a\le u^{*}=5$；又 $N$ 奇排除 $a=2,4$，$3\nmid N$ 排除 $a=3$，故 $a=5$，即 $5\mid m$。写 $N=25k$：若 $N\ge625$，则 $25$ 满足 $25^{2}\le N$，与 $u^{*}=5$ 矛盾，故 $k\le24$；若 $k\ge7$，则 $k\mid N$ 且 $k^{2}\le25k=N$，又一次与 $u^{*}=5$ 矛盾，故 $k\le6$；而 $k$ 奇、$3\nmid k$，在 $2\le k\le6$ 内只剩 $k=5$，即 $N=125$。<span class="kw">反向</span>：$N=5p$ 时因子只有 $1,5,p,5p$，$p\ge7$ 时 $p\gt\sqrt{5p}$，故 $u^{*}=5$（$p=5$ 给 $N=25$，$5^{2}\le25$ 而 $25$ 不是除子，故同样 $u^{*}=5$）；$N=125$ 时 $25^{2}\gt125$，故 $u^{*}=5$。<span class="qed">∎</span></p>
+<p class="small">这条定理把"取等点无穷多"从存在性升级为<b>完整清单</b>：只有一个额外元素 $125$，其余全是 $5p$。它同时钉死一个易犯的混淆——<span class="kw">费马命中不等于取等</span>：$343=7^{3}=28^{2}-21^{2}$ 是干净的一步分解，但 $u^{*}(343)=7$、$\sigma=(49-7)/2=21$、$10\sigma=210\ne318=N-25$，故不是取等点。$p^{3}$ 中只有 $p=5$ 取等（T32 逐个核到 $p\lt100$，T33 扩到 $p\lt1000$）。<span class="kw">Lean 侧已形式化两条</span>：<code>uMax_five_classification</code>（方向 $u^{*}=5\Rightarrow N\in\{5p\}\cup\{125\}$，三道闸门：$a\le5$ 逼出 $5\mid m$、$N\lt625$ 排除 $25$、$k\ge7$ 排除大 $k$）与 <code>equal_set_classification</code>（双向，反方向按 $p\in\{2,3,5\}$ 与 $p\ge7$ 两支）。公理依赖仅 propext／Classical.choice／Quot.sound，无 <code>sorry</code>。注意 <b>$3\nmid N$ 不可省</b>：$45=5\cdot9$、$75=5\cdot15$ 也取等，正是 $3\mid N$ 的那一支。</p>
+</div>
+
+<div class="blk" style="break-inside:auto;page-break-inside:auto">
+<p><span class="kw">引理 4.13（奇素数三次方的一步平方差；Lean 已验证）</span>　对奇素数 $p\ge5$，令 $a=(p^{2}+p)/2$、$b=(p^{2}-p)/2$，则 $a,b\in\mathbb N$ 且</p>
+<p>$$a^{2}-b^{2}=p^{3}.$$</p>
+<p>证明：$p$ 奇故 $p^{2}\pm p=p(p\pm1)$ 为偶，$a,b$ 为自然数；又 $a-b=p$、$a+b=p^{2}$，故 $a^{2}-b^{2}=(a-b)(a+b)=p\cdot p^{2}=p^{3}$。<span class="qed">∎</span></p>
+<p class="small">形式化：<code>cube_eq_sq_sub_sq</code>（内核 <code>LaoChen.cube_eq_sq_sub_sq</code>，公理依赖仅 propext／Classical.choice／Quot.sound）。路线是先把分子写成闭式 $p^{2}\pm p=2(\cdot)$，用 <code>Nat.mul_div_right</code> 消掉 <code>/2</code>，再 <code>Nat.sq_sub_sq</code> 加两条线性 <code>omega</code> 收尾——直接对带除法的目标上 <code>ring_nf</code> 会卡在 $\mathbb N$ 的截断减法上，这是踩过的坑。</p>
+<div style="break-inside:avoid;page-break-inside:avoid">
+<p><span class="kw">推论 4.13.1（但这<b>不是</b>取等）</span>　对奇素数 $p\ge5$，$\sigma(p^{3})=(p^{2}-p)/2=b$，于是（注意被减数顺序）</p>
+<p>$$(p^{3}-25)-10\,\sigma(p^{3})=p^{3}-5p^{2}+5p-25=(p-5)(p^{2}+5),$$</p>
+<p>即 $p^{3}$ 取等 $\iff p=5$；逐个数核到 $p\lt1000$，只有 $p=5$（$125$）取等（T32／T33）。写成 $10\sigma-(p^{3}-25)$ 会差一个负号——这个错我第一版就犯了，是 Lean 的 <code>ring</code> 把符号顶回来的。</p>
+</div>
+<p class="small">这条要钉死一处易混：引理 4.13 给的是<b>平凡因子对</b>——$a-b=p$ 就是最小因子、$a+b=p^{2}=N/p$，对每个合数 $N=pq$ 取 $a=(N/p+p)/2$ 都成立——所以它不构成"取等"的任何证据。<span class="kw">费马命中不等于取等</span>：命中只说明扫到了某个平方，取等说的是 $10\sigma=N-25$ 这条上界被顶到。$343$ 两件事都发生过、只有前者成立（命中在第 $10$ 步）；真正的取等族由定理 4.12 给出：$\{5p\}\cup\{125\}$。</p>
+</div>
+</div>
+
+<div class="blk" style="break-inside:auto;page-break-inside:auto">
+<p><span class="kw">引理 4.14（奇次幂的一步平方差；Lean 已验证）</span>　设 $p$ 为奇数、$k\ge1$，令</p>
+<p>$$A=\frac{p^{2k}+p}{2},\qquad B=\frac{p^{2k}-p}{2},$$</p>
+<p>则 $A,B\in\mathbb N$ 且</p>
+<p>$$A^{2}-B^{2}=p^{2k+1},\qquad A-B=p,\qquad A+B=p^{2k}.$$</p>
+<p>证明：$p$ 奇，故 $p^{2k}$ 亦奇；两奇数之和、之差皆为偶数，故 $A,B\in\mathbb N$。又 $2A=p^{2k}+p$、$2B=p^{2k}-p$，相加得 $2(A+B)=2p^{2k}$、相减得 $2(A-B)=2p$，于是 $A+B=p^{2k}$、$A-B=p$。故
+$$A^{2}-B^{2}=(A-B)(A+B)=p\cdot p^{2k}=p^{2k+1}.$$</p>
+<p class="small">$k=1$ 即引理 4.13（$p^{2}\pm p$ 换成 $p^{2k}\pm p$ 只换了一个幂次，证明骨架一字不改）。$k=0$ 必须排除：此时 $N=p$、$A=(1+p)/2$、$B=(1-p)/2\lt0$，不是自然数。</p>
+<p class="small">形式化：<code>odd_power_one_step (p k : ℕ) (hp : Odd p) (hk : 1 ≤ k) : ((p ^ (2 * k) + p) / 2) ^ 2 - ((p ^ (2 * k) - p) / 2) ^ 2 = p ^ (2 * k + 1)</code>，公理依赖仅 propext／Classical.choice／Quot.sound。路线是<b>不展开 $p^{2k}$</b>：把它当变量 $x$（<code>set x := p ^ (2 * k)</code>），用 <code>Odd.pow</code> 得 $x$ 奇、<code>Nat.le_self_pow</code> 得 $p\le x$；奇 $+$ 奇、奇 $-$ 奇为偶（<code>add_odd</code> 与 <code>Nat.Odd.sub_odd</code>，再用 <code>even_iff_two_dvd</code> 转成 $2\mid\cdot$），<code>Nat.div_mul_cancel</code> 把 $/2$ 消成 $2A=x+p$、$2B=x-p$；再从 $2(A\pm B)$ 用 <code>Nat.mul_left_cancel</code> 反解出两条线性关系，最后一个 <code>Nat.sq_sub_sq</code> 加 <code>pow_succ</code> 收口。踩过的两处坑：<code>Odd.sub_odd</code> 写全名会落到<b>环</b>版本（要求 <code>Ring</code>），$\mathbb N$ 上必须写 <code>Nat.Odd.sub_odd</code>；<code>Nat.sq_sub_sq</code> 在本版是<b>无条件</b>形式 $a^2-b^2=(a+b)(a-b)$，把"$b\le a$"当参数传进去会报 <code>application type mismatch</code>。</p>
+<p class="small">边界（自己写在前）：本引理只给<b>充分</b>方向——奇数 $p$ 的奇次幂必是平方差可分解数，且这一步由因子对 $\{p,\ p^{2k}\}$ 直接写出。它<b>不是</b>"从 $\lceil\sqrt N\rceil$ 起跳第一步命中"。逐个数核：$p=7,k=1$ 时 $A=28$、$\lceil\sqrt{343}\rceil=19$，这一步是第 $10$ 步，且恰为 $343$ 的首中；$p=7,k=2$ 时 $A=1204$、$\lceil\sqrt{16807}\rceil=130$，这一步退到第 $1075$ 步，而 $16807$ 的首中在第 $67$ 步（$196^{2}-147^{2}$，用的是因子对 $\{49,343\}$ 而不是 $\{7,2401\}$）；只有 $p=3,k=1$ 时 $A=6=\lceil\sqrt{27}\rceil$ 才算真正的首步命中。逆方向（首中 $\Rightarrow$ 奇次幂）不成立、不证——首中的数远多于奇次幂。本引理也<b>不</b>涉及"取等"：取等族仍只有 $\{5p\}\cup\{125\}$（定理 4.12），奇次幂里只有 $125$ 取等（推论 4.13.1）。</p>
+<p class="small"><span class="kw">命题 4.14.1（奇次幂的首中闭式；手证，Lean 未形式化，T34 数值一致）</span>　奇数 $p\ge3$、$k\ge1$，则 $u^{*}(p^{2k+1})=p^{k}$、$\sigma(p^{2k+1})=p^{k}(p-1)/2$。证明：$p^{2k+1}$ 的除子只有 $p^{j}$，而 $p^{2j}\le p^{2k+1}\iff j\le k$，故合格除子里最大者是 $p^{k}$；代入推论 4.7 即得。后果两条：$k=1$ 时非平凡因子对只有 $\{p,p^{2}\}$ 一对，故引理 4.13 那一步<b>就是</b>首中（$p=7$ 的 $28^{2}-21^{2}$，第 $10$ 步是首中步号）；$k\ge2$ 时首中改由 $\{p^{k},p^{k+1}\}$ 给出——$7^{5}$ 的 $\sigma=49\cdot3=147$，$10\sigma=1470\ne16782=N-25$，仍不取等。此条走命题档，不进 Lean 定理表。</p>
+</div>
+
+<div class="warn">
+<p><span class="kw">$\Theta$ 那一半的结论，一句话：复杂度类别由 $u^{*}$ 单独决定。</span>$\sigma=(N/u^{*}-u^{*})/2$ 里 $N$ 与 $u^{*}$ 是两个独立参数，所以"这套算法的复杂度"没有单一答案，只有一支二分：$u^{*}$ 有界（如 $u^{*}=5$）时 $\sigma\sim N/10$，<span class="kw">最坏 $\Theta(N)$</span>（定理 4.8 + 4.9 夹死）；$u^{*}\asymp\sqrt N$ 时 $\sigma=O(\sqrt N)$（定理 4.10）。原先论文里"最坏 $O(\sqrt N)$"的说法错的不是常数，而是把均衡分支的条件当成了普遍情形。</p>
+<p class="small">数值复核（T28/T29，<code>lc_complexity.py</code>，$5\sim10^5$ 的 23742 个 $6k\pm1$ 型合数）：$10\sigma\le N-25$ 违反 <span class="kw">0 例</span>；取等 <span class="kw">2261 例</span>，其中 2260 例为 $5p$（含 $p=5$ 的 25），另有 1 例是 $125=5^{3}$。这条"例外"正是定理 4.11 要解释的：<span class="kw">取等的充要条件是 $u^{*}=5$，不是"$N$ 为 $5p$"</span>；$u^{*}(125)=5$，所以它落在定理里，不是反例。T30（<code>lc_t30_equal.py</code>）对同一批 23742 个合数做两方向搜索，<span class="kw">反例各 0 例</span>：取等且 $u^{*}\ne5$ 为 0，$u^{*}=5$ 却不取等也为 0。$\sup\sigma/N=9996/99985=0.099975$（$N=99985=5\cdot19997$），与 $1/10$ 差 $1/39994$；线性族 $N=5p$ 上 $\sigma/N$ 从 $1/35$ 升到该值。<span class="kw">$\sigma\gt\sqrt N$ 的样本占 62.02%</span>，最极端 $N=99985$ 处 $\sigma/\sqrt N\approx31.63$——"最坏 $O(\sqrt N)$"在样本层面即被否掉，不必等渐近论证。均衡分支（$u^{*2}\ge N/4$，7319 个样本）上 $\sigma/\sqrt N$ 最大 $7/9$，远在理论界 $3/2$ 之内。</p>
+</div>
+
+<h2>5　三处需要改写的表述</h2>
+
+<h3>5.1　压缩率不是统一的 $2/3$</h3>
+<p>轨道密度由 $N\bmod 6$ 分档决定，机器实测：</p>
+<table>
+<tr><th>情形</th><th>$B(N)$ 的形态</th><th>候选密度</th><th>压缩率</th></tr>
+<tr><td>$N\equiv 1\ (6)$</td><td>$\{3n\}$</td><td class="num">0.3333</td><td class="num">66.67%</td></tr>
+<tr><td>$N\equiv 5\ (6)$</td><td>$\{b\ge1,\ 3\nmid b\}$</td><td class="num">0.6667</td><td class="num">33.33%</td></tr>
+<tr><td>两类平均</td><td>—</td><td class="num">0.5000</td><td class="num">50.00%</td></tr>
+</table>
+<p>所以 §3、§6 的"候选搜索空间压缩约 $2/3$"只对 $N\equiv1\pmod 6$ 成立；$N\equiv 5\pmod 6$ 时只压缩 $1/3$，平均 $1/2$。建议改写为"依 $N\bmod 6$ 分档压缩 $2/3$ 或 $1/3$，两类平均 $1/2$"。这个修正不削弱结论，反而显得做过实测。</p>
+
+<h3>5.2　"最坏 $O(\sqrt N)$"与同一段的"$b$ 至 $(N-1)/2$"自相矛盾</h3>
+<p>后者本身是 $\Theta(N)$，两者不能同时成立。真实情况按推论 4.6、4.7 分两层：上界由最小素因子钉死，$b_{\max}=(N/p_{\min}-p_{\min})/2$，$N=99995=5\cdot7\cdot2857$ 处取 $9997$ 而 $\sqrt N\approx316$，比值 $31.6$，是 $1\sim10^5$ 内的最大值；但升序扫描停在首中 $\sigma=(N/u^{*}-u^{*})/2$，该 $N$ 的 $u^{*}=35$，故只跑 $1411$ 步。真正拖满步数的是"只有一对非平凡因子"的样本，$5\sim10^5$ 内最大 $\sigma=9996$ 落在 $N=99985=5\cdot19997$。建议改为"最坏 $\Theta(N)$（$p_{\min}$ 小时，且 $N$ 为半素数），因子均衡时 $\sigma$ 接近 $0$"，或明确标为<span class="kw">条件复杂度</span>。<span class="kw">这个"建议"现在已经是 §4.8 的四条定理</span>（定理 4.8 线性上界、定理 4.9 取等且无穷多、定理 4.10 均衡分支次线性、定理 4.11 取等的充要条件 $u^{*}=5$），不再是措辞层面的退让。</p>
+<p>顺带一句：$N=10403=101\times103$ 这种均衡半素数确实一步命中（$b=1$，$102^2-1$），这正是该方法的甜点区，值得在论文里点名。</p>
+
+<h3>5.3　优先权措辞与方向标签</h3>
+<p>两处纯编排问题，不影响正确性，但影响可发表性：</p>
+<p>· "据我们所知，在初等确定性判据中尚属少见"无法由本文内容支撑，且 §6 已自认基于费马平方差，容易被反将一军。建议改为方法学定位："本文给出该筛的显式双射与闭式计数证明，使其从经验技巧变为可陈述的定理。"</p>
+<p>· §4 的两个小标题方向相反：标"必要性"的一段证的是"素数 $\Rightarrow$ 无解"，即 $\lnot$左 $\Rightarrow\lnot$右，等价于"右 $\Rightarrow$ 左"，实为<span class="kw">充分性</span>；标"充分性"的一段证"无解 $\Rightarrow$ 素数"，即 $\lnot$右$\Rightarrow\lnot$左，实为<span class="kw">必要性</span>。两段合起来两个方向都齐了，结论无误，但标签需对调，或直接改成"$\Leftarrow$"与"$\Rightarrow$"两个直接方向，读起来更干净。</p>
+
+<h2>6　机器校验</h2>
+
+<p>下列数据由 <code>lc_orbit_verify.py</code>（T1–T10）、<code>lc_scan_bound.py</code>（T11–T19）、<code>lc_joint_scan.py</code>（T20–T23、M5–M6）、<code>lc_joint_scan5.py</code>（T24）、<code>lc_joint_split13.py</code>（T25）与 <code>lc_joint_product.py</code>（T26–T27）、<code>lc_complexity.py</code>（T28–T29）、<code>lc_t30_equal.py</code>（T30）、<code>lc_t31_125.py</code>（T31）、<code>lc_t32_cubes.py</code>（T32）、<code>lc_t33_cube_identity.py</code>（T33）、<code>lc_t34_odd_power.py</code>（T34）一次运行产出（Python 3.13.16），各自落盘为同名 <code>*_output.txt</code>，可直接复跑比对。</p>
+
+<table>
+<tr><th>编号</th><th>校验项</th><th>范围</th><th>结果</th></tr>
+<tr><td>T1</td><td>充要性（修正版，含 $b=0$）</td><td>$5\sim 10^5$ 全部 $6k\pm1$ 型</td><td class="ok">不一致 0</td></tr>
+<tr><td>T2</td><td>原文 (3.1) 的反例计数</td><td>同上</td><td>63 个（全为 $p^2$）</td></tr>
+<tr><td>T3</td><td>轨道归属（产生平方的 $b$ 是否都在 $B(N)$）</td><td>同上</td><td class="ok">违规 0</td></tr>
+<tr><td>T4</td><td>闭式刻画 $b\in B(N)\iff N+b^2$ 模 3 为剩余</td><td>$N\le3000,\ b<120$</td><td class="ok">不符 0</td></tr>
+<tr><td>T5</td><td>计数闭式 $\lceil d(N)/2\rceil-1$</td><td>$5\sim10^5$</td><td class="ok">不符 0</td></tr>
+<tr><td>T6</td><td>候选密度与压缩率分档</td><td>—</td><td>0.3333 / 0.6667</td></tr>
+<tr><td>T7</td><td>伪代码逐 $b$ 扫描（原文从 $b=3$ 起）</td><td>$N\le 3\times10^4$</td><td>误判 38（全为 $p^2$）</td></tr>
+<tr><td>T7′</td><td>同上（改为从 $b=0$ 起）</td><td>$N\le 3\times10^4$</td><td class="ok">误判 0</td></tr>
+<tr><td>T8</td><td>论文 §7 统计复算</td><td>$1\sim10^5$</td><td class="ok">9590 / 23742 全对</td></tr>
+<tr><td>T9</td><td>统一定义 $b^2\equiv N-1\ (3)$ 与 (3.1) 等价</td><td>$N\le3000,\ b<200$</td><td class="ok">不符 0</td></tr>
+<tr><td>T10</td><td>上界 $b\le (N-25)/10$ 及取等</td><td>$5\sim10^5$</td><td class="ok">越界 0，取等 6666 例</td></tr>
+<tr><td>T11</td><td>候选数 $\ell(N)\le (N-25)/10+1$（无条件）</td><td>$25\sim10^5$</td><td class="ok">违反 0</td></tr>
+<tr><td>T12</td><td>$N\not\equiv1\ (3)$ 时 $\ell(N)\le (N-25)/10$</td><td>$6k\pm1$ 域</td><td class="ok">违反 0</td></tr>
+<tr><td>T13</td><td>字面形式 $\ell(N)\le(N-25)/10$ 的破例点</td><td>$6k\pm1$ 域</td><td>恰 2 处：25、31</td></tr>
+<tr><td>T14</td><td>抽样 $\ell(N)$ 与 $(N-25)/10$ 的差值</td><td>12 个样点</td><td>见推论 4.4 后注</td></tr>
+<tr><td>T15</td><td>开方项被吞：$\lfloor\log_2 N\rfloor\le (N-25)/10$</td><td>$85\sim10^6$</td><td class="ok">违反 0；$N=84$ 恰反超</td></tr>
+<tr><td>T16</td><td>开方项占总代价的比例</td><td>$85\sim10^5$</td><td>最大 0.5（$N=85$），$99995$ 处 0.0008</td></tr>
+<tr><td>T17</td><td>$b_{\max}=(N/p_{\min}-p_{\min})/2$ 全量核对</td><td>$5\sim10^5$ 全部 $6k\pm1$ 型合数</td><td class="ok">不符 0；全区间最大 9997（$N=99995$）</td></tr>
+<tr><td>T18</td><td>首中步数 $\min b$ 的最大值（与 $b_{\max}$ 区分）</td><td>$5\sim10^5$</td><td>9996，落在 $N=99985=5\cdot19997$</td></tr>
+<tr><td>T19</td><td>首中精确式 $\sigma(N)=(N/u^{*}-u^{*})/2$</td><td>$5\sim10^5$ 全部 $6k\pm1$ 型合数</td><td class="ok">不符 0；单因子对样本 14689 个，其上 $\sigma=b^{*}$</td></tr>
+<tr><td>T20</td><td>素数模闭式 $|B_p(N)|=(p-1+t)/2$，$t=2\cdot[(-N)\in Q_p]$</td><td>$p=3,5,7,11$，$6k\pm1$ 域</td><td class="ok">$p\nmid N$ 时违反 0；$p\mid N$ 时 $|B_p|=p$（另计）</td></tr>
+<tr><td>T21</td><td>四组联合模数的精确试除总次数（区间 $[0,\sigma]$）</td><td>$5\sim10^5$，23742 个合数</td><td>1371 万 / 515 万 / 317 万 / 172 万</td></tr>
+<tr><td>T22</td><td>逐级乘数</td><td>同上</td><td>0.3757 → 0.6161 → 0.5432</td></tr>
+<tr><td>T23</td><td>加素模的增益分解：$p\mid N$ 与 $p\nmid N$ 两支</td><td>$p=7,11$</td><td class="ok">两支分别 1.0000 与 0.5017 / 0.5019；预测残差 ≤ 0.0018</td></tr>
+<tr><td>T24</td><td>第五级联合模数 $24024=3\cdot8\cdot7\cdot11\cdot13$ 的精确试除总次数</td><td>同上</td><td>917 137（相对模 3 为 0.0669，逐级乘数 <b>0.5322</b>，总降 14.94 倍）</td></tr>
+<tr><td>T25</td><td>加模 13 的增益分解</td><td>$p=13$</td><td class="ok">$13\mid N$ 支 1.0000（99 572 不变）、$13\nmid N$ 支 0.5035；占比 5.778%，预测 0.5289，残差 0.0033</td></tr>
+<tr><td>T26</td><td>乘积式 $|B_{24024}|=|B_3||B_8||B_7||B_{11}||B_{13}|$</td><td>全部 8008 个与 6 互素的剩余类 + 23742 个样本合数</td><td class="ok">违反 0 例</td></tr>
+<tr><td>T27</td><td>联合密度下界 $\min\rho_{24024}$</td><td>同上 8008 个剩余类</td><td>180 / 24024 = 0.007493（$N\equiv37$），为 $1/M$ 的 180 倍</td></tr>
+<tr><td>T28</td><td>线性上界 $10\sigma\le N-25$ 与取等</td><td>$5\sim10^{5}$ 的 23742 个 $6k\pm1$ 型合数</td><td class="ok">违反 0 例；取等 2261 例（2260 个 $5p$ 含 25，1 个 $125=5^{3}$），均满足 $u^{*}=5$；$\sup\sigma/N=9996/99985$</td></tr>
+<tr><td>T29</td><td>$\sigma\gt\sqrt N$ 的比例与均衡分支上界</td><td>同上</td><td>62.02% 的样本 $\sigma\gt\sqrt N$（最极端 $99985$ 处比值 31.63）；均衡样本 7319 个，$\sigma/\sqrt N$ 最大 $7/9$</td></tr>
+<tr><td>T30</td><td>取等的充要条件：$u^{*}=5\iff 10\sigma=N-25$（两方向）</td><td>同上</td><td class="ok">违反 <b>各 0 例</b>：取等且 $u^{*}\ne5$ 为 0；$u^{*}=5$ 却不取等为 0。取等 2261 例全部满足 $u^{*}=5$</td></tr>
+<tr><td>T31</td><td>$125$ 的逐步核算与 $\{5p\}$ 差集</td><td>$N=125$；$5\sim10^{5}$ 样本</td><td class="ok">第 4 步命中 $15^{2}-10^{2}$；取等但非 $5p$ 的样本只有 $125$ 一个</td></tr>
+<tr><td>T32</td><td>$p^{3}$ 族取等与取等集完整枚举</td><td>奇素数 $p\lt100$；$5\sim10^{5}$ 样本</td><td class="ok">$p^{3}$ 中只有 $p=5$ 取等（$343$ 不是）；取等集 $=\{5p\}\cup\{125\}$，两方向差集均空</td></tr>
+<tr><td>T33</td><td>立方恒等式 $a^{2}-b^{2}=p^{3}$ 与差式符号</td><td>奇素数 $p\lt200$；$p\lt1000$</td><td class="ok">恒等式全部成立；$(p^{3}-25)-10\sigma=(p-5)(p^{2}+5)$，取等 $\iff p=5$</td></tr>
+<tr><td>T34</td><td>奇次幂恒等式 $A^{2}-B^{2}=p^{2k+1}$ 与步号对照（引理 4.14／命题 4.14.1）</td><td>奇 $p\lt200$、$k=1..6$（594 组）</td><td class="ok">恒等式反例 0 例；$A-B=p$、$A+B=p^{2k}$ 全部成立；那一步恰为首中的样本只有 $27=3^{3}$</td></tr>
+</table>
+
+<pre># 复跑
+python lc_orbit_verify.py          # 数值层 T1–T10，约 40 秒
+python lc_scan_bound.py            # 候选计数上界与最坏定位 T11–T19，约 4 秒
+python lc_joint_scan.py            # 联合模数 T20–T23 / M5–M6，约 90 秒
+python lc_joint_scan5.py           # 第五点 24024（T24），秒级
+python lc_joint_split13.py         # 加模 13 的增益分解（T25），约 60 秒
+python lc_joint_product.py         # 乘积式与密度下界（T26–T27），约 30 秒
+python lc_complexity.py            # 复杂度类别：线性上界/取等/均衡（T28–T29），约 6 秒
+python lc_t30_equal.py             # 取等 <=> u*=5 的两方向搜索（T30），约 8 秒
+python lc_t31_125.py               # 125 逐步核算 + {5p} 差集（T31），秒级
+python lc_t32_cubes.py             # p^3 族与取等集完整枚举（T32），约 20 秒
+python lc_t33_cube_identity.py     # 立方恒等式与差式符号（T33），秒级
+python lc_t34_odd_power.py         # 奇次幂恒等式与步号对照（T34），秒级
+python lc_joint_curve.py           # 论文配图 lc_joint_curve.png
+cd lc_orbit &amp;&amp; lake build         # 形式层，Mathlib，七十二命题无 sorry
+
+# Lean 输出尾行（原始）
+some 1                             # hitB 10403 = 101·103，一步命中
+none                               # hitB 1000003，素数
+false                              # verdictLegacy 121：原文版误判
+true                               # verdict 121：修正版</pre>
+
+<h2>7　Lean 4 形式化</h2>
+
+<h3>7.1　环境已就位，主定理与两条推论均已通过内核验证</h3>
+<p>Lean 4.36.0 + Mathlib v4.36.0（commit <code>fc4f59e5</code>，2026-11-16），预编译缓存已落地，不需要从源码重建。工程在 <code>D:\lean\lc_orbit</code>（Mathlib 同盘 <code>D:\lean\mathlib4</code>，相对依赖 <code>../mathlib4</code>，2026-12-11 从系统盘迁出：7.18 GB / 155,075 个文件，逐字节校验一致后才删源），<code>lake build</code> 通过（2088 jobs），<span class="kw">七十二条命题全部无 sorry；<code>#print axioms</code> 显示只依赖 propext、Classical.choice、Quot.sound 三条标准公理</span>。源文件 1,540 行、12 个定义、19 个 example、75,073 字节。</p>
+<p class="small">部署时踩到三处坑，记下来免得重走：默认缓存域 <code>mathlib.lean-cache.cloud</code> 在本机 DNS 不通，真实端点是 <code>cache.mathlib.org</code>；Mathlib master 要求 <code>v4.37.0-rc2</code>，而它的 release 资产经 GitHub 重定向后不可达，于是改切与本机已装 <code>v4.36.0</code> 对齐的标签 <code>v4.36.0</code>；<code>Mathlib.Tactic.Omega</code> 与 <code>Mathlib.Algebra.Parity</code> 在该版本已不存在（<code>omega</code> 进核心，Parity 迁至 <code>Algebra.Ring.Parity</code>）。</p>
+
+<h3>7.2　七十二条命题，逐条已证</h3>
+<table>
+<tr><th>命题</th><th>对应正文</th><th>证明手段</th></tr>
+<tr><td><code>sq_mod_three</code></td><td>引理 2.2 模 3 平方表</td><td><code>Nat.pow_mod</code> + 三分支 <code>norm_num</code></td></tr>
+<tr><td><code>orbit_lock</code></td><td>引理 2.4 轨道锁定（枢纽）</td><td>四象限 <code>omega</code> 穷举</td></tr>
+<tr><td><code>orbit_zero</code></td><td>b = 0 通道：$0\in B(N)\iff N\equiv1\ (3)$</td><td><code>simp</code> + <code>omega</code></td></tr>
+<tr><td><code>diff_sq_to_pair</code></td><td>引理 2.3 正向</td><td>换元 $a=b+c$ + <code>nlinarith</code></td></tr>
+<tr><td><code>pair_to_diff_sq</code></td><td>引理 2.3 反向（奇偶折半）</td><td><code>Nat.odd_mul</code> + 取 $u=2x+1,\ v=2y+1$</td></tr>
+<tr><td><code>orbit_decomposition</code></td><td><span class="kw">定理 3.1 充要性</span></td><td>装配上列五条</td></tr>
+<tr><td><code>exists_sol_bounded</code></td><td>引理 2.5 枚举上界 $b\le(N-25)/10$</td><td><code>Nat.minFac</code> + 恒等式 $4(x-2)(y+3)$</td></tr>
+<tr><td><code>prime_of_no_bounded_sol</code></td><td>推论 4.1 判定—分解合一</td><td>上界定理 + 反证</td></tr>
+<tr><td><code>card_FactorPairs</code></td><td><span class="kw">推论 4.2 计数闭式</span> $s(N)=\lceil d(N)/2\rceil-1$</td><td>反对角线三分 + swap 双射 + 对角至多一元 + <code>Nat.div_eq_of_lt_le</code></td></tr>
+<tr><td><code>not_prime_iff_exists_sol</code></td><td>素数 $\iff$ 无非平凡解</td><td><code>Nat.exists_dvd_of_not_prime</code> 与素数因子性质</td></tr>
+<tr><td><code>prime_iff_no_orbit_sol</code></td><td>定理 3.1 的等价改写</td><td><code>orbit_lock</code> 装配（素数 $\iff$ 无轨道解）</td></tr>
+<tr><td><code>searchIntervalLength_le</code></td><td>推论 4.4(i) 候选数 $\le (N-25)/10+1$</td><td><code>card_filter_le</code> + <code>card_range</code></td></tr>
+<tr><td><code>searchIntervalLength_le_of_ne_one</code></td><td>推论 4.4(ii) $N\not\equiv1\ (3)$ 时去掉 $+1$</td><td>$0\notin$ 候选集 + <code>card_erase_of_mem</code></td></tr>
+<tr><td><code>searchIntervalLength_25</code></td><td>字面 $\le(N-25)/10$ 在 $N=25$ 处失效</td><td><code>decide</code>（值 1）</td></tr>
+<tr><td><code>exists_scan_hit</code></td><td>推论 4.4(iii) 合数时区间内必命中</td><td><code>exists_sol_bounded</code> + <code>mem_range</code></td></tr>
+<tr><td><code>searchIntervalLengthPos_le</code></td><td>推论 4.5(i) 只跑 $b\ge1$ 时 $\le(N-25)/10$</td><td><code>card_filter_le</code> + <code>Nat.card_Icc</code></td></tr>
+<tr><td><code>zero_channel_is_square</code></td><td>$b=0$ 通道 $\iff N$ 为非平凡完全平方</td><td>$\leftrightarrow$ 双向 + <code>pow_two</code></td></tr>
+<tr><td><code>sqrt_cost_absorbed</code></td><td><span class="kw">推论 4.5(ii)</span> $\lfloor\log_2 N\rfloor\le(N-25)/10$（$N\ge85$）</td><td>$10L+35\lt2^{L+1}$ 归纳 + <code>Nat.log_lt_of_lt_pow</code></td></tr>
+<tr><td><code>total_cost_le</code></td><td>推论 4.5(ii) 总代价 $\le2\lfloor(N-25)/10\rfloor$</td><td>上面两条 + <code>omega</code></td></tr>
+<tr><td><code>sqrt_cost_sharp</code></td><td>推论 4.5(iii) 阈值 85 不可降到 84</td><td><code>decide</code>（无公理依赖）</td></tr>
+<tr><td><code>b_anti</code></td><td>推论 4.6(i) 前置：$b$ 关于小因子反序</td><td>单调性 + <code>Nat.div_le_div</code></td></tr>
+<tr><td><code>b_le_minFac_bound</code></td><td><span class="kw">推论 4.6(i)</span> $b\le(N/p_{\min}-p_{\min})/2$（需 $a-b\gt1$）</td><td><code>b_anti</code> + <code>Nat.minFac_le_of_dvd</code></td></tr>
+<tr><td><code>minFac_sol_attained</code></td><td><span class="kw">推论 4.6(ii)</span> $b^*$ 被因子对 $\{p,N/p\}$ 取到</td><td>显式构造 $a=x+y+1$ + <code>nlinarith</code></td></tr>
+<tr><td><code>uMax_spec</code></td><td><span class="kw">推论 4.7</span> $u^{*}$ 整除 $N$、$\ge2$、$u^{*2}\le N$</td><td><code>Nat.findGreatest_spec</code></td></tr>
+<tr><td><code>le_uMax</code></td><td>推论 4.7 前置：$u^{*}$ 的极大性</td><td><code>Nat.le_findGreatest</code> + <code>Nat.le_of_dvd</code></td></tr>
+<tr><td><code>sol_of_pair</code></td><td>任一因子对给出解，$b=(v-u)/2$</td><td>奇偶折半 + <code>nlinarith</code></td></tr>
+<tr><td><code>first_hit_attained</code></td><td><span class="kw">推论 4.7</span> $\sigma$ 被 $u^{*}$ 那一对取到</td><td><code>sol_of_pair</code> + <code>Nat.le_div_iff_mul_le</code></td></tr>
+<tr><td><code>first_hit_le</code></td><td><span class="kw">推论 4.7</span> 所有解 $b\ge\sigma$</td><td>$c^2\le N$ → $c\le u^{*}$ → <code>b_anti</code></td></tr>
+<tr><td><code>first_hit_spec</code></td><td>推论 4.7 合成：$\sigma$ 存在、可取到、最小</td><td>上两条装配</td></tr>
+<tr><td><code>first_hit_le_worst</code></td><td>$\sigma\le b^{*}$（首中 $\le$ 最坏）</td><td><code>first_hit_attained</code> + <code>b_le_minFac_bound</code></td></tr>
+<tr><td><code>mem_sqRes</code></td><td>定理 8.1 前置：平方都是平方剩余</td><td><code>Nat.pow_mod</code></td></tr>
+<tr><td><code>orbit_lock_mod</code></td><td><span class="kw">定理 8.1</span> 任意模数的筛不漏解</td><td>$N+b^2=a^2$ 直接给出</td></tr>
+<tr><td><code>OrbitMod_mod</code></td><td>轨道只看 $N$ 的剩余类</td><td><code>Nat.add_mod</code> + <code>Nat.mod_mod</code></td></tr>
+<tr><td><code>card_orbitMod_three</code></td><td>模 3 复现：$|B_3|=1$ 或 $2$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>card_orbitMod_five</code></td><td><span class="kw">§8.2</span> $|B_5|=3$（$N\equiv\pm1$）或 $2$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>channel_five_one</code></td><td><span class="kw">§8.2</span> 模 5 在 $N\equiv1$ 处双通道</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>card_orbitMod_eight</code></td><td><span class="kw">§8.3</span> $|B_8|=2$（$N\equiv1,5$）或 $4$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>channel_eight</code></td><td><span class="kw">定理 8.2</span> 模 8 单通道：$b^2\equiv\chi_8(N)$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>card_orbitMod_sixteen</code></td><td>§8.3 补：$|B_{16}|=4$（密度 $1/4$）</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>card_orbitMod_of_dvd</code></td><td><span class="kw">定理 8.5</span> $m\mid N$ 时 $|B_m|=m$（筛子失效）</td><td><code>filter_true_of_mem</code> + <code>Nat.mod_eq_zero_of_dvd</code></td></tr>
+<tr><td><code>card_orbitMod_seven</code></td><td><span class="kw">§8.4</span> $|B_7|=3$（$N$ 为模 7 剩余）或 $4$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>channels</code> / <code>channels_mod</code></td><td>通道集定义及其只依赖 $N$ 的剩余类</td><td><code>image_congr</code> + <code>OrbitMod_mod</code></td></tr>
+<tr><td><code>channel_seven</code></td><td><span class="kw">§8.4</span> 模 7 恒双通道</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>card_orbitMod_eleven</code></td><td><span class="kw">§8.4</span> $|B_{11}|=5$（$N$ 为模 11 剩余）或 $6$</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>channel_eleven</code></td><td><span class="kw">§8.4</span> 模 11 恒三通道</td><td>余类穷举 + <code>decide</code></td></tr>
+<tr><td><code>add_sq_modEq</code></td><td>第 46 条前置：$N+b^2$ 模 $m$ 只看 $b\bmod m$</td><td><code>Nat.mod_modEq</code> + <code>ModEq.pow</code></td></tr>
+<tr><td><code>card_orbitMod_mul</code></td><td><span class="kw">定理 8.7（第 46 条）</span> 互素时 $|B_{m_1m_2}|=|B_{m_1}||B_{m_2}|$</td><td><code>Nat.chineseRemainder</code> 双向嵌入 + <code>card_le_card_of_injOn</code></td></tr>
+<tr><td><code>density_mul</code></td><td>第 46 条：$\rho_{m_1m_2}=\rho_{m_1}\rho_{m_2}$</td><td>上一条 + <code>div_mul_div_comm</code></td></tr>
+<tr><td><code>density_pos_of_forall</code></td><td><span class="kw">推论 8.7.1</span> 联合密度正下界</td><td><code>Nat.mul_pos</code> + <code>div_pos</code></td></tr>
+<tr><td><code>card_orbitMod_24/168/1848/24024</code></td><td>五模落地：$|B_{24024}|=|B_3||B_8||B_7||B_{11}||B_{13}|$</td><td><code>card_orbitMod_mul</code> 逐级相乘</td></tr>
+<tr><td><code>sigma_cost_le_tenth</code></td><td><span class="kw">定理 4.8</span> 线性上界 $10\sigma\le N-25$</td><td>$p_{\min}\ge5$ + <code>Nat.div_le_div_left</code> + <code>Nat.div_mul_le_self</code></td></tr>
+<tr><td><code>uMax_five_mul</code></td><td>定理 4.9 前置：$u^{*}(5p)=5$</td><td>$\gcd(u,5)$ 两支 + <code>Nat.Coprime.dvd_of_dvd_mul_left</code></td></tr>
+<tr><td><code>sigma_five_mul</code></td><td>定理 4.9：$\sigma(5p)=(p-5)/2$</td><td><code>Nat.mul_div_right</code></td></tr>
+<tr><td><code>worst_case_linear</code></td><td><span class="kw">定理 4.9</span> 上界逐点取等、取等点无穷多（最坏 $\Theta(N)$）</td><td><code>Nat.exists_infinite_primes</code> + <code>Nat.mul_div_mul_right</code></td></tr>
+<tr><td><code>balanced_sublinear</code></td><td><span class="kw">定理 4.10</span> 均衡分支 $v-u\le3u$，即 $\sigma\le3\sqrt N/2$</td><td><code>Nat.le_of_mul_le_mul_left</code> + <code>omega</code></td></tr>
+<tr><td><code>five_mul_sub_iff</code></td><td>定理 4.11 前置（无除法核心）：$5(N/u-u)=N-25\iff u=5$</td><td>$\mathbb{Z}$ 提升 + <code>nlinarith</code> + <code>mul_eq_zero</code></td></tr>
+<tr><td><code>sigma_eq_iff_umax_five</code></td><td><span class="kw">定理 4.11</span> 取等的充要条件：$10\sigma=N-25\iff u^{*}=5$</td><td>奇偶消半（$m-u=2(y-x)$）+ <code>five_mul_sub_iff</code></td></tr>
+<tr><td><code>cube_eq_sq_sub_sq</code></td><td>引理 4.13 奇素数三次方的一步平方差：$a^{2}-b^{2}=p^{3}$</td><td>闭式写分子 + <code>Nat.mul_div_right</code> 消 <code>/2</code> + <code>Nat.sq_sub_sq</code> + 两条 <code>omega</code></td></tr>
+<tr><td><code>odd_power_one_step</code></td><td>引理 4.14 奇次幂的一步平方差：$A^{2}-B^{2}=p^{2k+1}$（$k\ge1$）</td><td>不展开 $p^{2k}$：当变量 $x$ + <code>Odd.pow</code>／<code>Nat.Odd.sub_odd</code> 取偶 + <code>Nat.div_mul_cancel</code> 消 <code>/2</code> + <code>Nat.mul_left_cancel</code> 反解线性关系 + <code>Nat.sq_sub_sq</code></td></tr>
+<tr><td><code>uMax_five_classification</code></td><td><span class="kw">定理 4.12</span> 核心方向：$u^{*}=5\Rightarrow N\in\{5p\}\cup\{125\}$</td><td>三道闸门：$a\le5$ 逼出 $5\mid m$、$N\lt625$ 排除 25、$k\ge7$ 排除大 $k$</td></tr>
+<tr><td><code>equal_set_classification</code></td><td><span class="kw">定理 4.12</span> 双向：$10\sigma=N-25\iff N=5p$ 或 $N=125$</td><td>定理 4.11 换元 + <code>uMax_five_mul</code>（$p\ge7$）+ 小 $p$ 三支 <code>decide</code></td></tr>
+</table>
+
+<pre class="keep">theorem sq_mod_three (x : ℕ) : x ^ 2 % 3 = 0 ∨ x ^ 2 % 3 = 1
+
+theorem orbit_lock {N a b : ℕ} (h3 : N % 3 ≠ 0) (h : a ^ 2 = N + b ^ 2) :
+    b ∈ Orbit N
+
+theorem orbit_zero {N : ℕ} : (0 : ℕ) ∈ Orbit N ↔ N % 3 = 1
+
+theorem diff_sq_to_pair {N a b : ℕ} (hb : b ≤ a) (h : a ^ 2 = N + b ^ 2)
+    (hlt : 1 &lt; a - b) : IsCompositeN N
+
+theorem pair_to_diff_sq {N u v : ℕ} (hNodd : Odd N) (huv : u * v = N)
+    (hu : 1 &lt; u) (hle : u ≤ v) :
+    ∃ a b, b ≤ a ∧ a ^ 2 = N + b ^ 2 ∧ 1 &lt; a - b
+
+theorem orbit_decomposition {N : ℕ} (_hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0) :
+    IsCompositeN N ↔ NonTrivOrbitSol N</pre>
+
+<p class="small">另有五条覆盖上界、计数与素性，其陈述如下（证明见下两节）：</p>
+
+<pre class="keep">theorem exists_sol_bounded {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (hcomp : IsCompositeN N) :
+    ∃ b : ℕ, b ∈ Orbit N ∧ b ≤ (N - 25) / 10 ∧
+      ∃ a : ℕ, b ≤ a ∧ a ^ 2 = N + b ^ 2 ∧ 1 &lt; a - b
+
+theorem prime_of_no_bounded_sol {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (h : ∀ b : ℕ, b ≤ (N - 25) / 10 → ∀ a : ℕ, a ^ 2 = N + b ^ 2 → a - b ≤ 1) :
+    Nat.Prime N
+
+theorem card_FactorPairs (N : ℕ) (hN : 1 &lt; N) :
+    (FactorPairs N).card = (N.divisors.card + 1) / 2 - 1
+
+theorem not_prime_iff_exists_sol (N : ℕ) (hN : 1 &lt; N) (hodd : Odd N) :
+    ¬ Nat.Prime N ↔ ∃ a b : ℕ, b ≤ a ∧ a ^ 2 = N + b ^ 2 ∧ 1 &lt; a - b
+
+theorem prime_iff_no_orbit_sol (N : ℕ) (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0) :
+    Nat.Prime N ↔ ¬ NonTrivOrbitSol N</pre>
+
+<p class="small">代价模型这一组（推论 4.4）的陈述：</p>
+
+<pre>def searchIntervalLength (N : ℕ) : ℕ :=
+  ((Finset.range ((N - 25) / 10 + 1)).filter (fun b => (b ^ 2 + 1) % 3 = N % 3)).card
+
+theorem searchIntervalLength_le (N : ℕ) :
+    searchIntervalLength N ≤ (N - 25) / 10 + 1
+
+theorem searchIntervalLength_le_of_ne_one (N : ℕ) (h : N % 3 ≠ 1) :
+    searchIntervalLength N ≤ (N - 25) / 10
+
+theorem searchIntervalLength_25 : searchIntervalLength 25 = 1
+
+theorem exists_scan_hit {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (hcomp : IsCompositeN N) :
+    ∃ b ∈ Finset.range ((N - 25) / 10 + 1), b ∈ Orbit N ∧
+      ∃ a : ℕ, b ≤ a ∧ a ^ 2 = N + b ^ 2 ∧ 1 &lt; a - b</pre>
+
+<p class="small">代价模型这一组（推论 4.5，按"开方 $O(\log N)$"计价）的陈述：</p>
+
+<pre class="keep">def searchIntervalLengthPos (N : ℕ) : ℕ :=
+  ((Finset.Icc 1 ((N - 25) / 10)).filter (fun b => (b ^ 2 + 1) % 3 = N % 3)).card
+
+theorem searchIntervalLengthPos_le (N : ℕ) :
+    searchIntervalLengthPos N ≤ (N - 25) / 10
+
+theorem zero_channel_is_square (N : ℕ) :
+    (∃ a : ℕ, 1 &lt; a ∧ a ^ 2 = N) ↔ ∃ p : ℕ, 1 &lt; p ∧ p * p = N
+
+theorem sqrt_cost_absorbed (N : ℕ) (hN : 85 ≤ N) :
+    Nat.log2 N ≤ (N - 25) / 10
+
+theorem total_cost_le (N : ℕ) (hN : 85 ≤ N) :
+    Nat.log2 N + searchIntervalLengthPos N ≤ 2 * ((N - 25) / 10)
+
+theorem sqrt_cost_sharp : ¬ (Nat.log2 84 ≤ (84 - 25) / 10)</pre>
+
+<p class="small">最坏情形定位这一组（推论 4.6）的陈述——注意 <code>hnt : 1 &lt; a - b</code> 不可省，省掉它命题就是假的（平凡对 $\{1,N\}$ 给出更大的 $b$）：</p>
+
+<pre class="keep">theorem b_anti {N u v u' v' : ℕ} (huv : u * v = N) (hu'v' : u' * v' = N)
+    (hu : 0 &lt; u) (hu' : 0 &lt; u') (huu' : u ≤ u') :
+    (v' - u') / 2 ≤ (v - u) / 2
+
+theorem b_le_minFac_bound {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (hcomp : IsCompositeN N) {a b : ℕ} (hb : b ≤ a) (hsq : a ^ 2 = N + b ^ 2)
+    (hnt : 1 &lt; a - b) :
+    b ≤ (N / N.minFac - N.minFac) / 2
+
+theorem minFac_sol_attained {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (hcomp : IsCompositeN N) :
+    ∃ a : ℕ, (N / N.minFac - N.minFac) / 2 ≤ a ∧
+      a ^ 2 = N + ((N / N.minFac - N.minFac) / 2) ^ 2 ∧
+      1 &lt; a - (N / N.minFac - N.minFac) / 2
+
+example : (99995 / 5 - 5) / 2 = 9997 := by norm_num</pre>
+
+<p class="small">首中定位这一组（推论 4.7）的陈述——`uMax` 用 `Nat.findGreatest` 定义，避免引入实数：</p>
+
+<pre class="keep">def uMax (N : ℕ) : ℕ := Nat.findGreatest (fun u => u ∣ N ∧ 2 ≤ u ∧ u * u ≤ N) N
+
+theorem uMax_spec {N : ℕ} (hcomp : IsCompositeN N) :
+    uMax N ∣ N ∧ 2 ≤ uMax N ∧ uMax N * uMax N ≤ N
+
+theorem le_uMax {N u : ℕ} (h : u ∣ N) (h2 : 2 ≤ u) (hsq : u * u ≤ N) :
+    u ≤ uMax N
+
+theorem sol_of_pair {N u v : ℕ} (hNodd : Odd N) (huv : u * v = N) (hu : 2 ≤ u)
+    (hle : u ≤ v) :
+    ∃ a : ℕ, a ^ 2 = N + ((v - u) / 2) ^ 2 ∧ 1 &lt; a - (v - u) / 2
+
+theorem first_hit_attained {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (hcomp : IsCompositeN N) :
+    ∃ a : ℕ, a ^ 2 = N + ((N / uMax N - uMax N) / 2) ^ 2 ∧
+      1 &lt; a - (N / uMax N - uMax N) / 2
+
+theorem first_hit_le {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (hcomp : IsCompositeN N)
+    {a b : ℕ} (hb : b ≤ a) (hs : a ^ 2 = N + b ^ 2) (hnt : 1 &lt; a - b) :
+    (N / uMax N - uMax N) / 2 ≤ b
+
+theorem first_hit_spec {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (hcomp : IsCompositeN N) :
+    (∃ a : ℕ, a ^ 2 = N + ((N / uMax N - uMax N) / 2) ^ 2 ∧
+        1 &lt; a - (N / uMax N - uMax N) / 2) ∧
+      ∀ a b : ℕ, b ≤ a → a ^ 2 = N + b ^ 2 → 1 &lt; a - b → (N / uMax N - uMax N) / 2 ≤ b
+
+theorem first_hit_le_worst {N : ℕ} (hN : 3 &lt; N) (hodd : Odd N) (h3 : N % 3 ≠ 0)
+    (hcomp : IsCompositeN N) :
+    (N / uMax N - uMax N) / 2 ≤ (N / N.minFac - N.minFac) / 2
+
+example : uMax 99985 = 5 := by native_decide      -- 5·19997，只有一对非平凡因子
+example : uMax 99995 = 35 := by native_decide     -- 5·7·2857，首中提前落在 35·2857</pre>
+
+<p>也就是说：<span class="kw">定理 3.1 现在是一个内核验证过的定理，不再依赖人工审读。</span>轨道定义为 <code>(b^2 + 1) % 3 = N % 3</code>，与 $b^2\equiv N-1$ 同义，但避开了 $\mathbb{N}$ 上的截断减法，证明才在 <code>Nat</code> 上闭合。</p>
+
+<h3>7.3　计数闭式与枚举上界怎么证的</h3>
+<p>第一步把"解"换成"因子对"：<code>FactorPairs N</code> 取反对角线 <code>N.divisorsAntidiagonal</code> 上满足 $1&lt;u\le v$ 的元素；配合引理 2.3 的双射，它的基数就是 $s(N)$，即轨道解的个数。于是问题变成数对子。</p>
+<p>设 $A$ 为全部因子对，$|A|=d(N)$（<code>card_divisorsAntidiagonal_eq</code>：用 <code>Prod.fst</code> 作双射，单射性靠 <code>Nat.eq_of_mul_eq_mul_left</code>）。把 $A$ 按 $u&lt;v$、$u&gt;v$、$u=v$ 三分：交换坐标给出前两块之间的双射（<code>card_lt_eq_card_gt</code>），对角块由 $u^2=N$ 至多一元（<code>card_diag_le_one</code>，用 <code>Nat.mul_self_inj</code>）。故</p>
+$$ d(N)=2B+E,\qquad E\in\{0,1\} $$
+<p>再扣掉"$1&lt;u$"：$u&lt;v$ 且 $u=1$ 的对子只有 $(1,N)$ 一个（<code>card_lt_filter_one_lt</code>），于是 $s(N)=B-1+E$。对 $E=0,1$ 分情形，用 <code>Nat.div_eq_of_lt_le</code> 定出 $(d+1)/2$，即得 $s(N)=\lceil d(N)/2\rceil-1$。</p>
+<p class="small">抽查与数值层一致：$175\mapsto2$、$325\mapsto2$、$1001\mapsto3$、$15\mapsto1$、$25\mapsto1$、$45\mapsto2$、$105\mapsto3$，与 Python 的多解样本逐一对上（<code>native_decide</code> 内核核验）。</p>
+
+<p>上界（引理 2.5）的机器证明换了写法。取 $p=N.$<code>minFac</code>，先由"奇 + $3\nmid N$ + 素"逼出 $p\ge5$，再由 <code>minFac_le_div</code> 得 $p\le N/p$，于是可写 $p=2x+1$、$N/p=2y+1$、$x\le y$，解为 $a=x+y+1$、$b=y-x$。代入展开得恒等式</p>
+$$ N-(10b+25)=4(x-2)(y+3), $$
+<p>而 $x\ge2$ 正是 $p\ge5$，故 $10b+25\le N$，即 $b\le(N-25)/10$。这条恒等式比正文的"$v\le N/5$"更好收尾：非负性完全落在 $(x-2)(y+3)$ 上，$p=5$ 时自动取等。</p>
+
+<h3>7.4　形式化边界</h3>
+<p>§2–§4、§4.8 与 §8 的七十二条断言——模 3 平方表、轨道锁定、平方差双射、充要性、枚举上界、判定—分解合一、计数闭式、素数判据、候选计数上界、开方项被循环吸收、最坏情形定位、首中步数精确式、任意模数不漏解、模 3/5/7/8/11/16 的密度表与通道数、联合筛的密度乘积性与正下界（第 46 条）、三次方的一步平方差（引理 4.13）、奇次幂的一步平方差（引理 4.14）——现在全部是内核定理，不再有"待证"的条目。</p>
+<p>代价模型分三层，前两层全部、第三层两端全部已是定理，剩下的是"分布"而非"公式"。<span class="kw">第一层：候选计数</span>——<code>searchIntervalLength</code> 把"试除次数"定义成可数的基数，<code>searchIntervalLength_le</code>／<code>_le_of_ne_one</code> 给出上界，<code>exists_scan_hit</code> 保证合数时区间内必命中。<span class="kw">第二层：把 $b=0$ 拆出去后的严格形式</span>——<code>searchIntervalLengthPos_le</code> 让循环次数无条件 $\le(N-25)/10$，<code>sqrt_cost_absorbed</code> 与 <code>total_cost_le</code> 在"开方按 $O(\log N)$ 计"的口径下证明开方项被循环吞掉，阈值 $85$ 由 <code>sqrt_cost_sharp</code> 钉死。<span class="kw">第三层：上界 $b^{*}$ 与实测步数 $\sigma$ 两端都钉住了</span>——$b^{*}=(N/p_{\min}-p_{\min})/2$（推论 4.6）是最大解，$\sigma=(N/u^{*}-u^{*})/2$（推论 4.7）是首中，两者都精确、都可取到，且 $\sigma\le b^{*}$ 已证。于是<span class="kw">"算法跑几步"这句话现在有闭式答案</span>，不再是估算：步数由"离 $\sqrt N$ 最近的真因子"决定。</p>
+<p>§4.8 把原先空着的那一半也补上了。<span class="kw">第四层：复杂度类别</span>——<code>sigma_cost_le_tenth</code> 给出全体 $6k\pm1$ 型合数上的线性上界 $10\sigma\le N-25$；<code>uMax_five_mul</code>＋<code>sigma_five_mul</code>＋<code>worst_case_linear</code> 证明 $N=5p$ 时逐点取等且取等点无穷多，故最坏情形为 $\Theta(N)$；<code>balanced_sublinear</code> 给出均衡分支（$N\le4u^{*2}$）的 $\sigma\le3\sqrt N/2$；<code>sigma_eq_iff_umax_five</code> 把"哪些 $N$ 恰好取等"补成充要条件 $u^{*}=5$。<span class="kw">上下两端都成了定理，"最坏 $O(\sqrt N)$"在形式层已被否掉，不再是文字判断。</span></p>
+<p>仍未形式化的只剩两件事，且都不再是"缺一条不等式"：一是 $\sigma$ 作为 $N$ 的函数<span class="kw">在什么集合上取多大</span>——这是因子分布的统计问题（$u^{*}$ 的分布），属解析数论地盘，不能靠组合恒等式解决；二是"一步"的计价需与除法相容。<span class="kw">类别已证、分布未证，这条线现在退到了统计层</span>。原先挂在"未形式化"里的"取等 $\iff u^{*}=5"已由定理 4.11 收口，不再是欠账；随之 $125=5^{3}$ 也不再是例外，而是定理的一个正常用例。</p>
+<p class="small">还要单列一条<span class="kw">命题档</span>（手证、未进核）：命题 4.14.1 说 $u^{*}(p^{2k+1})=p^{k}$、$\sigma(p^{2k+1})=p^{k}(p-1)/2$。论证只有两行（除子只有 $p^{j}$，$2j\le2k+1\iff j\le k$），T34 在奇 $p\lt200$、$k\le6$ 上数值一致；但它<b>没有</b>形式化——卡点是把 $u^{*}$ 在 $p^{2k+1}$ 上算出来，需要对 <code>Nat.findGreatest</code> 做一次"除子形状"的归纳，与引理 4.14 的纯代数路线不是一回事。所以它写在命题档，不写进定理表，也不改 72 这个数。</p>
+<p>顺带一个反直觉的副产品：半素数（含全部 $5q$）只有一对非平凡因子，故 $\sigma=b^{*}$，扫描必须一路走到底；而 $99995$ 这种多因子数反而提前停在 $1411$。<span class="kw">"因子越多越难分解"在这套算法里是错的，恰好相反。</span></p>
+<p>另一项留在系统之外的是经验记录：论文 §7.1 的抽样表、Python 的 T1–T34，以及 §8 的模数扩张观测 M1–M6（<code>lc_modulus_scan.py</code>、<code>lc_joint_scan.py</code>），由脚本复跑保障。</p>
+
+<h2>8　模数扩张：从模 5 到模 13，与联合拐点</h2>
+
+<h3>8.1　通用轨道定义与"不漏解"定理</h3>
+<p>把"模 3 的单一同余式"换成"平方剩余判据"，即可对任意模数定义轨道：</p>
+$$ Q_m:=\{x^{2}\bmod m\},\qquad B_m(N):=\{\,b\in[0,m):\ N+b^{2}\in Q_m\,\}. $$
+<div class="thm">
+<span class="tag">定理 8.1（万能锁定）</span>
+设 $m\ge1$，$a^{2}=N+b^{2}$。则 $b\bmod m\in B_m(N)$。
+</div>
+<p>证明只有一行：$N+b^{2}=a^{2}$ 本身是平方，故右边自动属于 $Q_m$。形式上 <code>orbit_lock_mod</code>。</p>
+<p>这条看似平凡，却是整个多模筛的合法性来源：<span class="kw">任何模数的筛都只剪枝、绝不漏解</span>，于是多个模数可以随意叠加（用 CRT 合并），正确性不需要重新验证。换模数只可能改变剪枝率，不可能破坏判断。<span class="qed">∎</span></p>
+<p class="small">模 3 是这个框架的特例：<code>card_orbitMod_three</code> 给出 $|B_3(N)|=1$（$N\equiv1$）或 $2$（$N\equiv2$），正是原来的"单通道 $b^{2}\equiv N-1$"。</p>
+
+<h3>8.2　模 5：密度 $3/5$ 确实出现，但没有同构闭式</h3>
+<table>
+<tr><th>$N\bmod 5$</th><th>$B_5(N)$ 的 $b^2$ 取值</th><th>候选数</th><th>密度</th><th>通道</th></tr>
+<tr><td>1</td><td>$\{0,\,4\}$</td><td class="num">3</td><td class="num">3/5</td><td>双通道</td></tr>
+<tr><td>2</td><td>$\{4\}$</td><td class="num">2</td><td class="num">2/5</td><td>单通道</td></tr>
+<tr><td>3</td><td>$\{1\}$</td><td class="num">2</td><td class="num">2/5</td><td>单通道</td></tr>
+<tr><td>4</td><td>$\{0,\,1\}$</td><td class="num">3</td><td class="num">3/5</td><td>双通道</td></tr>
+</table>
+<p>你猜的 $3/5$ 是对的——它出现在 $N\equiv\pm1\pmod 5$。<span class="kw">但"同构闭式"在这一支上不成立</span>：模 3 的闭式是"$b^{2}$ 被 $N$ 唯一钉死"，而模 5 在 $N\equiv\pm1$ 时有<span class="kw">两条平方类同时可行</span>（$b^{2}\equiv0$ 与 $b^{2}\equiv4$，或 $0$ 与 $1$），候选集是两个平方类之并，不是一条同余式的解集。</p>
+<p>机制很清楚：模 5 里 $-1\equiv4$ 本身就是平方剩余，于是 $(a^{2},b^{2})=(1,0)$ 与 $(0,4)$ 同时给出 $a^{2}-b^{2}\equiv1$——同一个 $N$ 有了两套锁定方式。模 3 不会有这种交换，因为 $-1\equiv2\notin\{0,1\}$。形式上 <code>channel_five_one</code> 把这一支写成 $b\bmod5\in B_5(N)\iff b^{2}\equiv0\lor b^{2}\equiv4$，双通道就摆在陈述里。</p>
+<p class="small">代价：平均密度 $=(3+2+2+3)/4/5=1/2$，与模 3 完全相同。所以<span class="kw">模 5 不提供任何额外压缩</span>，它只是把 3 条通道切成 2+2 的形状。</p>
+
+<h3>8.3　模 8：单通道，且比模 3 更紧</h3>
+<table>
+<tr><th>$N\bmod 8$</th><th>$b^{2}\bmod 8$</th><th>候选数</th><th>密度</th></tr>
+<tr><td>1</td><td>0（$b\equiv0,4$）</td><td class="num">2</td><td class="num">1/4</td></tr>
+<tr><td>3</td><td>1（$b$ 奇）</td><td class="num">4</td><td class="num">1/2</td></tr>
+<tr><td>5</td><td>4（$b\equiv2,6$）</td><td class="num">2</td><td class="num">1/4</td></tr>
+<tr><td>7</td><td>1（$b$ 奇）</td><td class="num">4</td><td class="num">1/2</td></tr>
+</table>
+<div class="thm">
+<span class="tag">定理 8.2（模 8 单通道）</span>
+设 $N$ 奇，记 $\chi_8(N)=0$（$N\equiv1$）、$4$（$N\equiv5$）、$1$（$N\equiv3,7$）。则
+$$b\bmod 8\in B_8(N)\iff b^{2}\equiv\chi_8(N)\pmod 8.$$
+</div>
+<p>这正是"与模 3 同构"的精确含义：<span class="kw">$b^{2}$ 被 $N$ 唯一钉死</span>，结构完全平行，差别只在通道宽度——模 3 的通道含 1 或 2 个剩余，模 8 的含 2 或 4 个。形式上 <code>channel_eight</code>，公共函数 <code>chEight</code>。</p>
+<p>原因：$Q_8=\{0,1,4\}$，且 $-1\equiv7$ 不是平方剩余，差映射 $x^{2}-y^{2}$ 在每个奇剩余上只有一个原像——与模 5 恰好相反。</p>
+<p class="small">平均密度 $=3/8$，压缩 $62.5\%$，<span class="kw">优于模 3 的 $50\%$</span>。这是本次扩张唯一真正的增益。模 16 更紧：单通道且均匀 $1/4$（<code>card_orbitMod_sixteen</code>，压缩 $75\%$）。</p>
+
+<h3>8.4　模 7 与模 11：密度表与通道数</h3>
+<table>
+<tr><th>$p$</th><th>$Q_p$</th><th>$|B_p(N)|$</th><th>密度</th><th>通道数</th><th>Lean</th></tr>
+<tr><td>7</td><td>$\{0,1,2,4\}$</td><td>$N\in Q_7$ 时 3，否则 4</td><td class="num">3/7 或 4/7</td><td class="num">2</td><td><code>card_orbitMod_seven</code> / <code>channel_seven</code></td></tr>
+<tr><td>11</td><td>$\{0,1,3,4,5,9\}$</td><td>$N\in Q_{11}$ 时 5，否则 6</td><td class="num">5/11 或 6/11</td><td class="num">3</td><td><code>card_orbitMod_eleven</code> / <code>channel_eleven</code></td></tr>
+</table>
+<p>两张表都只对 $p\nmid N$ 成立（$N$ 的 $p$ 倍支见 8.5）。判定条件极简：<span class="kw">$|B_p(N)|$ 只取决于 $N$ 是否为模 $p$ 的二次剩余</span>，是剩余就取小值 $(p-1)/2$，不是就取大值 $(p+1)/2$。</p>
+<p>通道数则是另一回事：模 7 恒 2 通道，模 11 恒 3 通道，都不随 $N$ 变。形式上由 <code>channels</code>（通道集）与 <code>channels_mod</code>（只依赖 $N$ 的剩余类）定义，再对 $k<7$、$k<11$ 的具体余类穷举——12 + 12 个 <code>decide</code>，无一处手推。</p>
+<p>注意这两条的"密度不增"：$3/7$、$5/11$ 都小于 $1/2$，$4/7$、$6/11$ 都大于 $1/2$，<span class="kw">平均正好 $1/2$</span>。算术上 $(p-1)/2+(p+1)/2=p$，一半一半。</p>
+
+<h3>8.5　被整除时筛子失效，与素数模密度的闭式</h3>
+<div class="thm">
+<span class="tag">定理 8.5（整除即失效）</span>
+若 $m\mid N$，则 $B_m(N)$ 是全部剩余类，$|B_m(N)|=m$，密度 $1$——该模数在 $N$ 上完全不起筛子作用。
+</div>
+<p>一行证明：$m\mid N$ 时 $N+b^{2}\equiv b^{2}$，右边永远是平方，故每个 $b$ 都合格。形式上 <code>card_orbitMod_of_dvd</code>。这条不是瑕疵，而是必须写进论文的一句话：<span class="kw">小素数模对它自己的倍数天然无效</span>，实测里 $28\%$ 的合数被 5 整除、$20\%$ 被 7 整除、$12.8\%$ 被 11 整除（T21 样本），所以"模 5 平均密度 $0.64$"这种读数，全部来自这一支，不是结构。</p>
+<div class="thm">
+<span class="tag">命题 8.6（素数模密度的闭式，$p\nmid N$）</span>
+设 $p$ 为奇素数，$p\nmid N$，$t=2\cdot[\,-N\in Q_p\,]$。则
+$$|B_p(N)|=\frac{p-1+t}{2}\in\left\{\frac{p-1}{2},\ \frac{p+1}{2}\right\}.$$
+对 $N$ 在 $\{1,\dots,p-1\}$ 上取平均，恰好一半的 $N$ 使 $-N$ 为剩余，故 $\overline{|B_p|}=\frac{p}{2}$，<span class="kw">平均密度恒为 $\frac12$，与 $p$ 无关</span>。
+</div>
+<div class="proof">
+<p><span class="tag">证明.</span>　记 $\chi$ 为模 $p$ 的二次特征（$\chi(0)=0$），则 $b\in B_p(N)\iff\chi(b^{2}+N)\ge0$，于是
+$$|B_p(N)|=\tfrac12\Big(p+\sum_{b\bmod p}\chi(b^{2}+N)+t\Big),\qquad t=\#\{b:\ b^{2}\equiv-N\}.$$
+多项式 $b^{2}+N$ 的判别式 $-4N\not\equiv0$（因 $p\nmid N$），完整特征和 $\sum_b\chi(b^{2}+N)=-1$ 是标准恒等式。又 $p$ 奇、$-N\not\equiv0$，故 $b^{2}\equiv-N$ 或有两解或无数解，$t\in\{0,2\}$，且 $t=2\iff-N\in Q_p$。代入得 $|B_p(N)|=\frac{p-1+t}{2}$。</p>
+<p>平均：$N$ 遍历 $\{1,\dots,p-1\}$ 时 $-N$ 同样遍历，恰有 $\frac{p-1}{2}$ 个 $N$ 落入 $Q_p$，故 $\bar t=2\cdot\frac{p-1}{2}/(p-1)=1$，$\overline{|B_p|}=\frac{p-1+1}{2}=\frac{p}{2}$，密度 $\frac12$。<span class="qed">∎</span></p>
+</div>
+<p class="small">这条把先前标为"数值观测"的平均密度升级成<span class="kw">定理</span>——它本来就该是定理，字符和只有一步。但<span class="kw">Lean 侧未形式化</span>（字符和不在当前形式化范围内），故在 Lean 清单里只能引用 $p=3,5,7,11$ 的四张具体表；正文引用请引命题 8.6，不要引 Lean 定理名。数值核对 T20：$p=3,5,7,11$ 的 $p\nmid N$ 支，闭式违反 0 例。</p>
+<p>于是三条读数可以钉死了：</p>
+<p>· <span class="kw">奇素数模的平均密度恒为 $1/2$，只改通道划分，不改剪枝量。</span>$3/5$ 与 $5/11$ 这些"好看"的密度都是单边读数，另一边被 $4/7$、$6/11$ 抵掉。素数模的价值不在单模压缩率，而在<span class="kw">互素可乘</span>：多一个互素模，就多乘一个 $1/2$。</p>
+<p>· <span class="kw">2-幂模数单调变好</span>：$4\mapsto1/2$，$8\mapsto3/8$，$16\mapsto1/4$。真要压密度，方向是 $2^{k}$。</p>
+<p>· <span class="kw">单通道只发生在 $3$ 与 $2^{k}$</span>：$m=3,4,8,16$ 上通道数恒为 1（全部 23742 个样本无一例外）；$m=5$ 出现 1、2、3 通道，$m=7$ 恒 2，$m=11$ 恒 3。<span class="kw">"同构闭式"不是普遍现象，而是 $m=3$ 与 $2$-幂模数的特权</span>——这一句必须写进正文，否则模 5 的双通道就是现成的反例。</p>
+
+<h3>8.6　联合拐点：曲线在模 8 处折，之后四个素数模只值 $0.616\to0.532$</h3>
+<p>表 8.2　单模总表（$5\sim10^5$ 实测，T20 / M5 / M6；"实测密度"含 $p\mid N$ 那一支，故素数模都高于 $1/2$）</p>
+<table>
+<tr><th>$m$</th><th>$Q_m$</th><th>$|B_m(N)|$</th><th>密度（$m\nmid N$）</th><th>实测密度（全样本）</th><th>通道数</th></tr>
+<tr><td>3</td><td>$\{0,1\}$</td><td>1 或 2</td><td class="num">1/3 或 2/3</td><td class="num">0.4999</td><td class="num">1</td></tr>
+<tr><td>4</td><td>$\{0,1\}$</td><td>2</td><td class="num">1/2</td><td class="num">0.5000</td><td class="num">1</td></tr>
+<tr><td>5</td><td>$\{0,1,4\}$</td><td>2 或 3（$5\mid N$ 时 5）</td><td class="num">2/5 或 3/5</td><td class="num">0.6405</td><td class="num">1 / 2 / 3</td></tr>
+<tr><td>7</td><td>$\{0,1,2,4\}$</td><td>3 或 4（$7\mid N$ 时 7）</td><td class="num">3/7 或 4/7</td><td class="num">0.6002</td><td class="num">2</td></tr>
+<tr><td>8</td><td>$\{0,1,4\}$</td><td>2 或 4</td><td class="num">1/4 或 1/2</td><td class="num">0.3751</td><td class="num">1</td></tr>
+<tr><td>11</td><td>$\{0,1,3,4,5,9\}$</td><td>5 或 6（$11\mid N$ 时 11）</td><td class="num">5/11 或 6/11</td><td class="num">0.5638</td><td class="num">3</td></tr>
+<tr><td>16</td><td>$\{0,1,4,9\}$</td><td>4</td><td class="num">1/4</td><td class="num">0.2500</td><td class="num">1</td></tr>
+</table>
+<p>单模密度给完之后，真正要回答的是<span class="kw">叠加之后还剩多少</span>，以及<span class="kw">再加一个模还值不值</span>。这里不用密度估计，直接按推论 4.7 的口径做<span class="kw">精确计数</span>：</p>
+<p class="small">计数口径：对每个 $6k\pm1$ 型合数，取区间 $b\in[0,\sigma(N)]$，$\sigma(N)=(N/u^{*}-u^{*})/2$ 是首中步数（推论 4.7，已证）；一次试除 $=$ 扫到一个通过全部模数筛的 $b$。故"试除次数" $=\#\{b\le\sigma(N):\ \forall m\in M,\ b\bmod m\in B_m(N)\}$，用周期 $P=\operatorname{lcm}M$ 逐余类精确求和，<span class="kw">不含任何概率假设</span>。样本为 $5\sim 10^5$ 的 23742 个 $6k\pm1$ 型合数（T21）。</p>
+<table>
+<tr><th>配置</th><th>联合模数</th><th>精确试除总次数</th><th>相对模 3</th><th>逐级乘数</th></tr>
+<tr><td>模 3</td><td class="num">3</td><td class="num">13 705 985</td><td class="num">1.000</td><td>—</td></tr>
+<tr><td>模 3+8</td><td class="num">24</td><td class="num">5 148 923</td><td class="num">0.376</td><td class="num">0.3757</td></tr>
+<tr><td>模 3+8+7</td><td class="num">168</td><td class="num">3 172 297</td><td class="num">0.231</td><td class="num">0.6161</td></tr>
+<tr><td>模 3+8+7+11</td><td class="num">1848</td><td class="num">1 723 297</td><td class="num">0.126</td><td class="num">0.5432</td></tr>
+<tr><td>模 3+8+7+11+13</td><td class="num">24 024</td><td class="num">917 137</td><td class="num">0.0669</td><td class="num"><b>0.5322</b></td></tr>
+</table>
+<img src="lc_joint_curve.png" alt="联合模数 vs 精确试除次数" style="width:100%;margin:8px 0 4px;border:1px solid #e2dccd;">
+<p class="small">图 8.1　(a) 双对数坐标下的五级联合模数 $3\to24\to168\to1848\to24024$；(b) 每加一个模数的乘数，虚线为 $1/2$。模 8 那一步是 $3/8$（几何），之后三步是 $0.616$、$0.543$、$0.532$，都卡在 $1/2$ 之上且单调压向它。</p>
+<p><span class="kw">读数一：拐点在模 8。</span>从 3 到 3+8 只乘 $0.3757$，比 $1/2$ 还便宜——因为 8 与 3 互素且是 $2$-幂，密度 $3/8$ 是纯几何，没有任何"被整除失效"的漏洞（$8\nmid N$ 恒成立，$N$ 奇）。<span class="kw">这是整条曲线唯一一段便宜的路。</span></p>
+<p><span class="kw">读数二：之后每加一个素数模只值 $0.616$、$0.543$、$0.532$，永远略差于 $1/2$。</span>原因是定理 8.5 与命题 8.6 直接给出的分解：$p\mid N$ 的那一支模 $p$ 完全失效（乘 1），$p\nmid N$ 的那一支正好乘 $1/2$。于是
+$$\text{乘数}=\frac12+\frac12\cdot(\text{“}p\mid N\text{”的试除量占比}),$$
+恒在 $(1/2,\,1)$ 内，且随 $p$ 增大单调趋近 $1/2$（占比 $\approx 1/p$）。T23 把两支分开数：加模 7 时两支分别 $1.0000$ 与 $0.5017$，加模 11 时 $1.0000$ 与 $0.5019$，加权预测与实测残差 $0.0013$、$0.0018$；T25 加模 13：$13\mid N$ 那一支试除量 $99\,572$ 一点没变（乘数 $1.0000$），$13\nmid N$ 那一支 $1\,623\,725\to817\,565$（乘数 $0.5035$），总乘数 $0.5322$，占比 $5.778\%$，预测 $0.5289$，残差 $0.0033$。<span class="kw">这条分解是精确的，不是拟合。</span></p>
+<p><span class="kw">读数三：代价在模数一侧线性涨。</span>联合模数按 $3\to24\to168\to1848\to24024$ 走，每加一个模，周期表就乘 $p$；收益却只有 $0.53$ 倍。<span class="kw">所以"继续加素数模"是线性付费、指数级收窄的买卖</span>；能用 $2$-幂就用 $2$-幂，素数模留到必须互素的时候再加。</p>
+<div class="warn">
+<p><span class="kw">但增益只进常数因子。</span>$b$ 的上界 $(N-25)/10$ 来自 $p_{\min}\ge5$，与模数无关；$\sigma(N)=(N/u^{*}-u^{*})/2$（推论 4.7）也与模数无关。<span class="kw">筛子只是让你在 $0\ldots\sigma$ 这段路上少做几次试除，不能让你少走这段路。</span>四级配置合计把试除压到原来的 $1/14.94$，量级仍是 $\Theta(N/p_{\min})$，一个 $\Theta$ 都没动。</p>
+<p class="small">补一句更早的口径对照：若用 $(N-25)/10$ 而非 $\sigma$ 作区间，模 3 的期望试除总数是 $6.06\times10^{7}$（M4，旧脚本按密度积估算）；本节的 $1.37\times10^{7}$ 用 $\sigma$，是精确计数。两个数不能混用，论文里请统一用后者，并在脚注说明取舍。</p>
+</div>
+
+<h3>8.7　定理、命题、观测：三档分界</h3>
+<p>为避免"哪些能引作定理"的含糊，本节所有断言按证据强度分三档：</p>
+<p>· <span class="kw">定理（Lean 内核已证，只依赖三条标准公理）</span>：定理 8.1 万能锁定、定理 8.2 模 8 单通道、定理 8.5 整除即失效、<span class="kw">定理 8.7 联合筛密度乘积性（第 46 条）</span>、模 3/5/7/8/11/16 的基数表与通道数（<code>orbit_lock_mod</code>、<code>channel_eight</code>、<code>card_orbitMod_of_dvd</code>、<code>card_orbitMod_mul</code>、<code>density_mul</code>、<code>density_pos_of_forall</code>、<code>card_orbitMod_three/five/seven/eight/eleven/sixteen</code>、<code>card_orbitMod_24/168/1848/24024</code>、<code>channel_five_one</code>、<code>channel_seven</code>、<code>channel_eleven</code>）。</p>
+<p>· <span class="kw">命题（正文已证，Lean 未形式化）</span>：命题 8.6 素数模密度闭式 $|B_p(N)|=(p-1+t)/2$。<span class="kw">这条可以引，但不要写成"Lean 已验证"</span>；数值侧由 T20（闭式违反 0）支撑。（原列在此处的"8.4 乘积关系"已升级为定理 8.7，见下。）</p>
+<p>· <span class="kw">数值观测（只在 $5\sim10^{5}$ 上成立，未证明）</span>：M1–M6 的样本读数、T21–T25 的五级试除总量与乘数、T26/T27 的乘积式复核与密度下界实测值、以及"$m=5,7,11$ 恒非单通道"这一形态判断。<span class="kw">这些不当定理引用</span>；它们的作用是定位拐点与标定常数，不是给出复杂度结论。</p>
+
+<h3>第 46 条　联合筛的密度乘积性与正下界</h3>
+<p><span class="kw">定理 8.7（密度乘积性，Lean 已证）</span>　设 $m_1,m_2$ 互素，$M=m_1m_2$。则对一切 $N$，
+$$|B_M(N)|=|B_{m_1}(N)|\cdot|B_{m_2}(N)|.$$</p>
+<p>证明是 CRT 双射，两侧都用得上：<span class="kw">（$\le$）</span>映射 $b\mapsto(b\bmod m_1,\,b\bmod m_2)$ 把 $B_M(N)$ 送进积 $B_{m_1}(N)\times B_{m_2}(N)$——因为 $N+b^2$ 在模 $M$ 下是平方剩余，就被 $m_i\mid M$ 压到模 $m_i$ 也是平方剩余；再由 $b,b'<M$ 与两次同余相等推出 $b=b'$（$b\equiv b'\pmod{m_1m_2}$，只有 $b=b'$）。<span class="kw">（$\ge$）</span>反向取两个模下的平方根 $x_1,x_2$，用 CRT 合成 $x$，则 $x^2\equiv N+b^2$ 同时模 $m_1$、$m_2$，由 $\text{互素}\Rightarrow$ 模 $m_1m_2$ 成立，故合成值确实落在 $B_M(N)$ 里，且合成映射本身单射（两个坐标定死 $b$）。两边夹住即为等式。</p>
+<p><span class="kw">推论 8.7.1（正下界）</span>　记 $\rho_m(N)=|B_m(N)|/m$。则 $\rho_{m_1m_2}(N)=\rho_{m_1}(N)\rho_{m_2}(N)$；$\rho_M$ 只依赖 $N\bmod M$，在周期内取有限个值；<span class="kw">只要每个因子非空，就有 $\rho_M(N)\ge 1/M>0$ 对一切 $N$ 成立</span>——筛子既不会把真解筛掉（定理 8.1），候选集也不会被筛空。</p>
+<p>落地到本文的五模 $M=24024=3\cdot8\cdot7\cdot11\cdot13$：$|B_{24024}(N)|=|B_3||B_8||B_7||B_{11}||B_{13}|$（Lean：<code>card_orbitMod_24024</code>）。T27 在全部 $8008$ 个与 $6$ 互素的剩余类上实测：最小值 $180$（$N\equiv37$），\(\rho_{\min}=180/24024=0.007493\)，是粗糙界 $1/M=4.163\times10^{-5}$ 的 $180$ 倍；T26 在同样的 $8008$ 个剩余类与 $23742$ 个样本合数上复核乘积式，<span class="kw">违反 0 例</span>。</p>
+<div class="warn">
+<p><span class="kw">口径必须钉住：这里的"正下界"是关于 $N$ 一致，不是关于模数个数。</span>随模数个数增加，每加一个素数模乘数约乘 $1/2$（T22/T24 实测 $0.616\to0.543\to0.532$），总乘数<b>必然</b>趋于 $0$——这是乘法本身决定的，不是算法缺陷。因此任何"<b>随模数增加</b>而乘数不趋于零"的说法都是假命题，本文件不予采用；能证、也确已证的是"对<b>固定</b>有限 $M$，$\rho_M(N)$ 关于 $N$ 有与 $N$ 无关的正下界，且候选集永不为空"。</p>
+<p class="small">这也顺带解释了 §7.4 那条分界：$\Theta$ 那一半（$b$ 的上界、$\sigma(N)$ 与模数无关）没有动，动的只是常数因子——$1/M$ 的正下界保证了"常数因子不会退化成零"，但退化到多小，由模数个数决定，正是上面那条下降律。</p>
+</div>
+<p class="small">一句话概括本节：<span class="kw">模 3 的特权真实存在但很窄</span>——单通道只属于 $3$ 与 $2^{k}$，密度优势只属于 $2^{k}$，素数模除了"可乘"之外不贡献任何压缩，而"可乘"这件事现在有了定理 8.7 撑腰。谁想用"模 5 密度 $3/5$"来推翻这套说法，命题 8.6 就是挡箭牌：另一边 $2/5$，平均恰好 $1/2$。</p>
+
+<h3>8.8　与既有方法的对照：这套筛子站在哪条线上</h3>
+<p>投稿时躲不过的第一个问题不是"证明对不对"，而是"<span class="kw">这跟已有的东西有什么不同</span>"。这一节把它一次说清，宁可自己先说穿，也不要等审稿人替我们说。</p>
+<p><span class="kw">第一，同余式不是新的。</span>本文的轨道条件 $N+b^{2}\in Q_m$ 等价于"$b^{2}$ 是 $N$ 的移位平方剩余"，而 $x^{2}\equiv N\ (\mathrm{mod}\ m)$ 的平方剩余筛选正是 CFRAC／二次筛的起点。区别在用途：CFRAC／QS 用这条同余式<span class="kw">收集光滑关系</span>，再解线性方程组反推因子；本文只用它<span class="kw">排除候选</span>，从不尝试从同余式中直接读出因子。所以本文的筛子只承担剪枝，不承担"从同余式直接读出因子"的任务；判定力自始至终在引理 2.3 的双射上，这条分工在 §3 已写明，也是后文一切代价结论能成立的前提。</p>
+<p><span class="kw">第二，联合模就是轮子。</span>$24024=2^{3}\cdot3\cdot7\cdot11\cdot13$ 恰好是把 $2,3,7,11,13$ 的剩余类拼成一个周期的标准轮（wheel），$2,3,5$ 轮在任何一本计算数论的试除实现里都是标准件。本文在这一层的真实增量只有三条，且都是"精确化"而非"新构造"：①把轮子推广成任意模的 $B_m(N)$ 并证明不漏解（定理 8.1）；②证明互素可乘的密度乘积性（定理 8.7）；③给出逐余类的<span class="kw">精确计数</span>，而不是概率密度估计（T21–T27 全是精确整数）。</p>
+<p><span class="kw">第三，算法本身就是费马分解加剪枝。</span>从 $b=0$ 起升序扫描 $a^{2}=N+b^{2}$ 就是费马分解；本文做的两件事——把 $b$ 的上界从 $(N-1)/2$ 收到 $(N-25)/10$（引理 2.5）、只用落在轨道上的 $b$——分别是一次约 $5$ 倍的剪枝和一次按模的剪枝。把这一层写明，定理的名字才不会透支：它给的是判据的分解结构（引理 2.3 的因子对双射）与扫描的精确计价，而不是一条更快的分解流水线。</p>
+
+<table>
+<tr><th>方法</th><th>判据</th><th>最坏复杂度</th><th>与本文的关系</th></tr>
+<tr><td>试除法</td><td>枚举 $p\le\sqrt N$</td><td>$O(\sqrt N)$</td><td>判据更弱但代价更低；本文不与它竞争</td></tr>
+<tr><td>费马分解（1643）</td><td>$a^{2}-N=b^{2}$，$b$ 升序</td><td>$O(N)$（$b$ 至 $(N-1)/2$）</td><td><span class="kw">本文的直接祖先</span>；本文把上界收到 $(N-25)/10$ 并加模轮</td></tr>
+<tr><td>Lehman（1974）</td><td>小因子试除 + 连分数</td><td>$O(N^{1/3})$</td><td>同一"$a-b$、$a+b$"骨架，用连分数跳过中段</td></tr>
+<tr><td>Hart 一行法（2012）</td><td>$\lceil\sqrt{kN}\rceil$ 附近搜索</td><td>$O(N^{1/3})$（$k$ 至 $N^{1/3}$）</td><td>同样在 $\sqrt N$ 附近搜索，用小乘数抬高起点</td></tr>
+<tr><td>轮筛（Pritchard 1982）</td><td>$2,3,5,\dots$ 周期剩余类</td><td>—</td><td>§8 的联合模是其一个实例；本文贡献在逐余类精确计数</td></tr>
+<tr><td>CFRAC／二次筛</td><td>$x^{2}\equiv N\ (\mathrm{mod}\ m)$ 收集关系</td><td>亚指数 $L_N[1/2,\ 1]$</td><td>同一条同余式，目标不同（收集 vs 剪枝）</td></tr>
+</table>
+
+<p><span class="kw">结论：与上表是分层关系，不是并列竞争。</span>它们回答"多快分解"，本文回答"这条判据在什么条件下成立、代价的闭式是什么、取等何时发生"。同一条同余式，在 CFRAC／QS 里是收集关系的工具，在这里是被证明的判定判据并带精确计价；同一个轮子，在实现里是工程技巧，在这里成了定理 8.1（不漏解）与定理 8.7（互素可乘）。这一步正是"经验剪枝 → 可陈述、可机器验证的定理"。代价同时写在明处：最坏 $\Theta(N)$，比 Lehman、Hart 的 $O(N^{1/3})$ 慢一个 $N^{2/3}$ 量级——判据强度是用扫描代价换的，本文把两者分别定成定理，而不是把它们混成一个"更快"的承诺。</p>
+<p class="small">文献：P. de Fermat 的平方差法见任何初等数论教材（如 Hardy &amp; Wright, <i>An Introduction to the Theory of Numbers</i>, §XIV）；R. S. Lehman, <i>Factoring large integers</i>, Math. Comp. 28 (1974) 637–646；S. Hart, <i>A one line factoring algorithm</i>, J. Ramanujan Math. Soc. 27 (2012) 1–6；P. Pritchard, <i>Explaining the wheel sieve</i>, Acta Informatica 17 (1982) 477–485；C. Pomerance, <i>A tale of two sieves</i>, Notices Amer. Math. Soc. 43 (1996) 1473–1485。本文与上述工作无定理级冲突，差别集中在"用途"与"精确定价"两点。</p>
+
+<h2 class="pb">9　附：LaTeX 定稿（可直接粘贴）</h2>
+
+<p class="small">① 主定义与引理</p>
+
+<pre class="tex">\begin{definition}[模幂轨道]
+设 $N>3$ 为奇数且 $3\nmid N$。称
+\[ B(N):=\{\,b\in\mathbb{N}: b^{2}\equiv N-1 \pmod 3\,\} \]
+为 $N$ 的\emph{模幂轨道}；若 $a^2=N+b^2$ 且 $a>b\ge0$，称 $(a,b)$ 为\emph{轨道解}，
+进一步 $a-b>1$ 时称为\emph{非平凡轨道解}。
+\end{definition}
+
+\begin{lemma}[轨道锁定]
+设 $N$ 奇、$3\nmid N$，$a>b\ge0$ 且 $a^{2}-b^{2}=N$。则 $b^{2}\equiv N-1\pmod 3$。
+更强地，$(a\bmod 3,\,b\bmod 3)$ 由 $N\bmod 3$ 唯一决定：$N\equiv1$ 时
+$a\equiv\pm1,\,b\equiv0$；$N\equiv2$ 时 $a\equiv0,\,b\equiv\pm1$。
+\end{lemma}
+\begin{proof}
+模 $3$ 有 $a^{2},b^{2}\in\{0,1\}$，四组取值给出 $a^{2}-b^{2}\equiv0,-1,1,0$。
+由 $3\nmid N$ 排除 $N\equiv0$ 的两组，余下 $(a^{2},b^{2})\equiv(0,1)$（此时 $N\equiv2$）
+与 $(1,0)$（此时 $N\equiv1$），二者均有 $b^{2}\equiv N-1$。
+又 $a^{2}\equiv N+b^{2}\equiv 2N-1$，故 $N\equiv1$ 时 $a^{2}\equiv1$，$N\equiv2$ 时 $3\mid a$。
+\end{proof}</pre>
+
+<p class="small">② 主定理与证明</p>
+
+<pre class="tex">\begin{theorem}[模幂轨道分解定理]
+设 $N>3$ 为奇数、$3\nmid N$。则
+\[ N \text{ 为合数} \iff \exists\, b\in B(N),\ \exists\, a\in\mathbb{N}:\
+   a^{2}=N+b^{2},\ a-b>1 . \]
+且右端成立时 $N=(a-b)(a+b)$ 为非平凡分解。
+\end{theorem}
+\begin{proof}
+($\Leftarrow$) 取 $u=a-b,\ v=a+b$，则 $uv=N$ 且 $1\lt u\le v$。
+($\Rightarrow$) 设 $N$ 合数，$p$ 为最小素因子，令
+$a=(p+N/p)/2,\ b=(N/p-p)/2$，由奇偶性 $a,b\in\mathbb{N}$，
+$a^{2}-b^{2}=N$，$a-b=p>1$；由引理 2.4，$b\in B(N)$。
+\end{proof}</pre>
+
+<p class="small">③ 推论组：计数、上界、代价、判定—分解合一</p>
+
+<pre class="tex">\begin{corollary}[计数闭式]
+记 $s(N)$ 为非平凡轨道解个数，$d(N)$ 为 $N$ 的正因子个数，则
+$s(N)=\lceil d(N)/2\rceil-1$。特别地 $N$ 素 $\iff s(N)=0$；
+$N=p^{2}\iff s(N)=1$，其唯一解为 $b=0$。
+\end{corollary}
+
+\begin{corollary}[枚举上界]
+若 $N$ 合数，则存在非平凡轨道解且 $b\le (N-25)/10$，$5\mid N$ 时上界可达。
+故枚举步数的上界为 $O(N/p_{\min})$，$p_{\min}=O(1)$ 时为 $O(N)$。
+\end{corollary}
+
+\begin{corollary}[最坏情形定位]
+设 $N$ 奇、$3\nmid N$ 且合数，$p=p_{\min}$。任一非平凡轨道解满足
+\[ b\le b^{*}:=\frac{N/p-p}{2}, \]
+且 $b^{*}$ 本身由因子对 $\{p,N/p\}$ 取到；故 $b_{\max}=b^{*}$，$p=5$ 时 $b_{\max}=(N-25)/10$。
+若把扫描步数记为 $\sigma(N)$（升序首中），则 $\sigma(N)\le b^{*}$；等式不必成立——$N$ 有多个非平凡因子对时 $\sigma(N)$ 严格更小（$99995\mapsto1411$ 而 $b^{*}=9997$）。
+\end{corollary}
+
+\begin{corollary}[首中步数的精确式]
+设 $N$ 奇、$3\nmid N$ 且合数，记 $u^{*}=\max\{u: u\mid N,\ 2\le u,\ u^{2}\le N\}$ 为 $\sqrt N$ 以下的最大真除子。则
+\[ \sigma(N)=\frac{N/u^{*}-u^{*}}{2}, \]
+且该最小值由因子对 $\{u^{*},\,N/u^{*}\}$ 取到。特别地，若 $N$ 只有一对非平凡因子（含全部半素数），则 $\sigma(N)=b^{*}=(N/p_{\min}-p_{\min})/2$，扫描无从短路。
+\end{corollary}
+
+\begin{corollary}[扫描代价]
+记 $\ell(N)=\#\{\,b\in[0,(N-25)/10]: b^{2}\equiv N-1\ (\mathrm{mod}\ 3)\,\}$。则
+$\ell(N)\le (N-25)/10+1$；若 $N\not\equiv1\ (\mathrm{mod}\ 3)$ 则 $\ell(N)\le (N-25)/10$。
+$+1$ 不可省：$\ell(25)=1>(25-25)/10$。
+\end{corollary}
+
+\begin{corollary}[代价模型]
+计价口径：一次乘/比较为一步，开方按 $O(\log N)$ 步计。把 $b=0$ 单列为平方特判后，
+循环候选数 $\le (N-25)/10$，且 $N\ge85$ 时 $\lfloor\log_2N\rfloor\le (N-25)/10$，
+故总代价 $\le 2\lfloor (N-25)/10\rfloor$；$85$ 为精确阈值（$N=84$ 时 $6>5$）。
+\end{corollary}
+
+\begin{corollary}[判定—分解合一]
+若对一切 $b\le (N-25)/10$ 与一切 $a\in\mathbb{N}$ 都有 $a^{2}=N+b^{2}\Rightarrow a-b\le1$，
+则 $N$ 为素数。连同定理 3.1，遍历 $b\in B(N)\cap[0,(N-25)/10]$ 即可同时完成判定与分解。
+\end{corollary}</pre>
+
+<p class="small">④ 模 $m$ 的轨道与万能锁定</p>
+
+<pre class="tex">\begin{definition}[模 $m$ 的轨道]
+设 $m\ge1$，$Q_m=\{x^{2}\bmod m:0\le x&lt;m\}$。称
+\[ B_m(N):=\{\,b\in[0,m):\ N+b^{2}\in Q_m\,\} \]
+为 $N$ 的\emph{模 $m$ 轨道}；$m=3$ 时 $B_3(N)$ 即定义 1.2 的 $B(N)$。
+\end{definition}
+
+\begin{theorem}[万能锁定]
+设 $m\ge1$，$a^{2}=N+b^{2}$。则 $b\bmod m\in B_m(N)$。故任何模数的筛都只剪枝、不漏解，
+多个互素模数的筛可经 CRT 叠加而不损正确性。
+\end{theorem}
+\begin{proof}
+$N+b^{2}=a^{2}$ 为平方，故 $N+b^{2}\bmod m\in Q_m$。
+\end{proof}</pre>
+
+<p class="small">⑤ 模 $5$、模 $8$、模 $16$ 的密度</p>
+
+<pre class="tex">\begin{theorem}[模 5 与模 8 的候选密度]
+设 $5\nmid N$，则 $|B_5(N)|=3$（$N\equiv\pm1\pmod 5$）、$|B_5(N)|=2$（$N\equiv\pm2\pmod 5$），
+平均密度 $1/2$；且 $N\equiv1\pmod 5$ 时 $b\bmod 5\in B_5(N)\iff b^{2}\equiv0$ 或 $4\pmod 5$
+（\emph{双通道}，与 $m=3$ 的单通道不同构）。
+
+设 $N$ 奇，记 $\chi_8(N)=0,4,1$ 当 $N\equiv1,5,3\text{ 或 }7\pmod 8$。则
+\[ b\bmod 8\in B_8(N)\iff b^{2}\equiv\chi_8(N)\pmod 8, \]
+即模 $8$ 与模 $3$ 同为\emph{单通道}，平均密度 $3/8$；模 $16$ 进一步均匀为 $1/4$。
+\end{theorem}
+\begin{proof}
+逐剩余类穷举（$m=5$：$4$ 类；$m=8$：$4$ 个奇剩余；$m=16$：$8$ 个奇剩余），已在 Lean 内核中
+以有限情形判定完成（\texttt{card\_orbitMod\_five}、\texttt{channel\_five\_one}、
+\texttt{card\_orbitMod\_eight}、\texttt{channel\_eight}、\texttt{card\_orbitMod\_sixteen}）。
+\end{proof}</pre>
+
+<p class="small">⑥ 模 $7$、模 $11$ 的密度与通道数</p>
+
+<pre class="tex">\begin{theorem}[模 $7$ 与模 $11$ 的候选密度与通道数]
+设 $7\nmid N$，则 $|B_7(N)|=3$ 当 $N\in Q_7=\{1,2,4\}$，$|B_7(N)|=4$ 当 $N\in\{3,5,6\}$；
+且 $B_7(N)$ 恒为\emph{双通道}（$a^{2}$ 在轨道上只取两个值）。
+
+设 $11\nmid N$，则 $|B_{11}(N)|=5$ 当 $N\in Q_{11}=\{1,3,4,5,9\}$，$|B_{11}(N)|=6$ 当 $N\in\{2,6,7,8,10\}$；
+且 $B_{11}(N)$ 恒为\emph{三通道}。
+\end{theorem}
+\begin{proof}
+逐剩余类穷举（$m=7$：$6$ 类；$m=11$：$10$ 类），Lean 中为 \texttt{card\_orbitMod\_seven}、
+\texttt{channel\_seven}、\texttt{card\_orbitMod\_eleven}、\texttt{channel\_eleven}；
+通道集由 \texttt{channels} 定义、\texttt{channels\_mod} 归约到剩余类。
+\end{proof}
+
+\begin{theorem}[整除即失效]
+若 $m\mid N$，则 $B_m(N)=[0,m)$，$|B_m(N)|=m$，密度为 $1$；
+即该模数在 $N$ 上不产生任何剪枝（\texttt{card\_orbitMod\_of\_dvd}）。
+\end{theorem}
+\begin{proof}
+$m\mid N\Rightarrow N+b^{2}\equiv b^{2}\pmod m$，右边恒为平方剩余，故每个剩余类都合格。
+\end{proof}</pre>
+
+<p class="small">⑦ 命题 8.6：素数模密度闭式与平均密度</p>
+
+<pre class="tex">\begin{proposition}[素数模密度闭式与平均密度]
+设 $p$ 为奇素数、$p\nmid N$，$t=2\cdot[\,-N\in Q_p\,]$。则
+\[ |B_p(N)|=\frac{p-1+t}{2}\in\Bigl\{\tfrac{p-1}{2},\ \tfrac{p+1}{2}\Bigr\}, \]
+故在 $\{1,\dots,p-1\}$ 上平均，$\overline{|B_p(N)|}=\frac{p}{2}$，\emph{平均密度恒为 $\frac12$}。
+特别地 $p=3$ 时 $\frac{p-1}{2}=1$、$\frac{p+1}{2}=2$，与引理 1.3 的 $1/3$、$2/3$ 一致。
+\end{proposition}
+\begin{proof}
+记 $\chi$ 为模 $p$ 的二次特征（$\chi(0)=0$）。$b\in B_p(N)\iff\chi(b^{2}+N)\ge0$，故
+$|B_p(N)|=\frac12\bigl(p+\sum_{b}\chi(b^{2}+N)+t\bigr)$，其中 $t=\#\{b:b^{2}\equiv-N\}$。
+因 $p\nmid N$，多项式 $b^{2}+N$ 的判别式 $-4N\not\equiv0$，完整特征和
+$\sum_{b\bmod p}\chi(b^{2}+N)=-1$；又 $p$ 奇且 $-N\not\equiv0$，故 $t\in\{0,2\}$，
+$t=2\iff-N\in Q_p$。代入即得闭式。平均：$N\mapsto-N$ 是 $\{1,\dots,p-1\}$ 上的置换，
+故恰有 $\frac{p-1}{2}$ 个 $N$ 使 $t=2$，$\bar t=1$，$\overline{|B_p|}=\frac{p}{2}$。
+\end{proof}</pre>
+
+<p class="small">⑧ 定理 8.7（第 46 条）：联合筛密度的乘积性</p>
+
+<pre class="tex">\begin{theorem}[联合筛密度的乘积性]
+设 $m_1,m_2\ge2$ 互素，$M=m_1m_2$。则对一切 $N$，
+\[ |B_{M}(N)|=|B_{m_1}(N)|\cdot|B_{m_2}(N)|. \]
+\end{theorem}
+\begin{proof}
+($\le$) 映射 $\varphi(b)=(b\bmod m_1,\,b\bmod m_2)$ 把 $B_M(N)$ 送入 $B_{m_1}(N)\times B_{m_2}(N)$：
+因 $m_i\mid M$，$N+b^{2}$ 模 $M$ 为平方剩余 $\Rightarrow$ 模 $m_i$ 亦然。又 $b,b'&lt;M$ 且 $\varphi(b)=\varphi(b')$
+给出 $b\equiv b'\pmod{m_1}$ 与 $\pmod{m_2}$，由 $(m_1,m_2)=1$ 得 $b\equiv b'\pmod M$，故 $b=b'$。
+($\ge$) 取 $b_i\in B_{m_i}(N)$ 及平方根 $x_i$（$x_i^{2}\equiv N+b_i^{2}\pmod{m_i}$），令 $b$、$x$ 分别为
+$(b_1,b_2)$、$(x_1,x_2)$ 的 CRT 合成值，则 $b&lt;M$ 且 $x^{2}\equiv N+b^{2}\pmod{m_i}$（$i=1,2$），
+故 $x^{2}\equiv N+b^{2}\pmod M$，即 $b\in B_M(N)$；合成映射单射（两个坐标定死 $b$）。
+\end{proof}</pre>
+
+<p class="small">⑨ 推论 8.7.1（正下界）与两条口径注</p>
+
+<pre class="tex">\begin{corollary}[正下界]
+记 $\rho_m(N)=|B_m(N)|/m$。则 $\rho_{m_1m_2}(N)=\rho_{m_1}(N)\rho_{m_2}(N)$，且 $\rho_M$ 仅依赖 $N\bmod M$；
+若各因子非空，则 $\rho_M(N)\ge 1/M>0$ 对一切 $N$ 成立，联合候选集永不为空。
+对 $M=24024=3\cdot8\cdot7\cdot11\cdot13$，实测 $\min\rho_M=180/24024=0.007493$，
+出现在 $N\equiv37\pmod{24024}$，为粗糙界 $1/M$ 的 $180$ 倍。
+\end{corollary}
+
+\begin{remark}[正下界关于 $N$，不关于模数个数]
+$\rho_M$ 关于 $N$ 有与 $N$ 无关的正下界；但随模数个数增加，每加一个素数模乘数约乘 $1/2$，总乘数必然趋于 $0$。
+故“随模数增加而乘数不趋于零”为假命题；可证且已证的是“固定有限 $M$ 时 $\rho_M$ 不随 $N$ 塌缩、候选集不空”。
+\end{remark}
+
+\begin{remark}[模数扩张的边际收益]
+加一个素数模 $p$ 的乘数为 $\mu_p=\frac12+\frac12\cdot(\text{“}p\mid N\text{”的试除量占比})\in(\frac12,1)$。
+五级总试除次数 $1.371\times10^{7}\to5.149\times10^{6}\to3.172\times10^{6}\to1.723\times10^{6}\to9.171\times10^{5}$，
+逐级乘数 $0.3757,\ 0.6161,\ 0.5432,\ 0.5322$：拐点在模 $8$，此后每加一个素数模只值约 $0.53$。
+此段为数值观测（T21--T25），不作定理引用。
+\end{remark}</pre>
+
+<div class="blk">
+<p class="small">⑩ 定理 4.8–4.12：复杂度类别（$\Theta$ 那一半）</p>
+<pre class="tex keep">\begin{theorem}[线性上界]
+设 $N$ 奇、$3\nmid N$、$N\gt3$ 且合数，记 $\sigma(N)=(N/u^{*}-u^{*})/2$。则
+\[ 10\,\sigma(N)\le N-25. \]
+\end{theorem}
+\begin{proof}
+设 $p=p_{\min}$。由 $N$ 奇得 $p\neq2$，由 $3\nmid N$ 得 $p\neq3$，故 $p\ge5$。
+由推论 4.6，$2\sigma\le N/p-p$；又 $N/p\le N/5$、$p\ge5$，故 $N/p-p\le N/5-5$。
+于是 $10\sigma\le5\lfloor N/5\rfloor-25\le N-25$。
+\end{proof}
+\begin{theorem}[逐点取等，且取等点无穷多]
+设 $p$ 为素数、$p\ge7$。则 $u^{*}(5p)=5$、$\sigma(5p)=(p-5)/2$，从而 $10\sigma(5p)=5p-25$。
+特别地，对任意 $X$ 存在 $N\ge X$ 使上式取等，故最坏情形为 $\Theta(N)$。
+\end{theorem}
+\begin{proof}
+$5\mid5p$、$5^{2}\le5p$ 给出 $u^{*}\ge5$。反向设 $u\mid5p$、$2\le u$、$u^{2}\le5p$。
+若 $5\mid u$，写 $u=5t$，由 $5t\mid5p$ 得 $t\mid p$，于是 $t=1$（$u=5$）或 $t=p$
+（此时 $(5p)^{2}\le5p$，矛盾）。若 $5\nmid u$，则 $u$ 与 $5$ 互素，由 $u\mid5p$ 得 $u\mid p$，
+于是 $u=1$（与 $2\le u$ 矛盾）或 $u=p$（此时 $p^{2}\le5p$，即 $p\le5$，与 $p\ge7$ 矛盾）。
+故 $u^{*}=5$，$\sigma=(5p/5-5)/2=(p-5)/2$。取 $p$ 为大于 $\max(X,7)$ 的素数即得。
+\end{proof}
+\begin{lemma}[均衡分支]
+若 $uv=N$、$u\gt0$、$N\le4u^{2}$，则 $v-u\le3u$。
+\end{lemma}
+\begin{proof}
+由 $N=uv\le4u^{2}=u\cdot4u$ 与 $u\gt0$ 消去 $u$ 得 $v\le4u$，故 $v-u\le3u$。
+取 $u=u^{*}$（$u^{*2}\le N$）即得 $\sigma\le3u^{*}/2\le3\sqrt N/2$。
+\end{proof}
+\begin{remark}[口径]
+定理 4.9 只给充分方向（$N=5p\Rightarrow$ 取等）；逆方向由定理 4.11 给出，
+故“取等 $\iff u^{*}=5$”成立，而非“$N$ 为 $5p$”。
+样本内取等 $2261$ 例中 $1$ 例为 $125=5^{3}$，即非 $5p$ 而仍取等（T28/T30）。
+\end{remark}</pre>
+</div>
+
+<div class="blk">
+<p class="small">⑪ 定理 4.11：取等的充要条件（$\Theta$ 那一半的收口）</p>
+<pre class="tex keep">\begin{theorem}[取等的充要条件]
+设 $N$ 奇、合数、$N\ge25$，记 $\sigma(N)=(N/u^{*}-u^{*})/2$。则
+\[ 10\,\sigma(N)=N-25 \iff u^{*}(N)=5. \]
+\end{theorem}
+\begin{proof}
+设 $u=u^{*}$、$m=N/u$，则 $um=N$ 且 $u\le m$。$N$ 奇、$u,m$ 皆奇，故 $m-u$ 为偶数，
+$10\sigma=10\cdot\frac{m-u}{2}=5(m-u)$。于是
+\[ 5(m-u)=N-25 \iff 5um-5u^{2}=uN-25u \iff (5-u)(m+5)=0, \]
+又 $m+5\gt0$，故 $u=5$。反向：$u=5$ 时 $10\sigma=5(N/5-5)=N-25$。
+\end{proof}
+\begin{remark}[为什么这条值钱]
+定理 4.8 给上界、定理 4.9 给无穷多个取等点，本条把“取等”的集合完整刻画，
+于是 $125=5^{3}$ 不再是 $5p$ 之外的例外，而是正常用例（$u^{*}(125)=5$）。
+形式化为 \texttt{sigma\_eq\_iff\_umax\_five}（核心引理 \texttt{five\_mul\_sub\_iff}），
+数值两方向复核见 T30（\texttt{lc\_t30\_equal.py}），反例各 $0$ 例。
+\end{remark}</pre>
+</div>
+
+<div class="blk">
+<p class="small">⑫ 反例辨析：$125=5^{3}$ 取等，但不属 $5p$ 类</p>
+<pre class="tex keep">\begin{remark}[$125=5^{3}$ 取等但不属 $5p$ 类]
+考察 $N=125=5^{3}$。费马分解自 $a=\lceil\sqrt{125}\rceil=12$ 起跳：
+\[ 12^{2}-125=19,\quad 13^{2}-125=44,\quad 14^{2}-125=71,\quad 15^{2}-125=100=10^{2}. \]
+故 $125=15^{2}-10^{2}=(15-10)(15+10)=5\cdot25$，第 $4$ 步即取等，对应取等点 $u^{*}=5$
+（$\sigma(125)=(25-5)/2=10$，$10\sigma=100=125-25$）。
+但 $125$ 不属 $5p$（$p$ 为素数）类：其分解为 $5\cdot5^{2}$，$25=5^{2}$ 非素数。于是
+\[ N\ \text{取等}\ \not\Rightarrow\ N=5p, \]
+即“取等 $\iff N$ 为 $5p$”不成立。取等点的正确刻画是包含关系而非等价：
+\[ \{\,5p:\ p\ \text{素数}\,\}\subsetneqq\{\,N:\ N\ \text{取等}\,\}=\{\,N:\ u^{*}(N)=5\,\}, \]
+左端无穷，故取等点无穷多；$125=5^{3}$ 位于差集之中，且由定理 4.12，差集<b>只有它一个</b>。
+\textbf{三次方族不成立（T32）：}“奇素数三次方都取等”是错的——$343=7^{3}=28^{2}-21^{2}$ 虽是干净的一步费马命中，
+但 $u^{*}(343)=7$、$\sigma=(49-7)/2=21$、$10\sigma=210\ne318=N-25$，不是取等点；
+$p^{3}$ 中只有 $p=5$ 取等（逐个核到 $p\lt1000$）。恒等式 $a^{2}-b^{2}=p^{3}$（$a=(p^{2}+p)/2$、$b=(p^{2}-p)/2$）
+本身成立且对每个合数都成立（引理 4.13），但它给的是平凡因子对 $a-b=p$，不是取等；
+差式 $(p^{3}-25)-10\sigma=(p-5)(p^{2}+5)$ 说明取等只在 $p=5$（推论 4.13.1）。
+\textbf{推广到奇次幂（引理 4.14）：}对任意奇数 $p$ 与 $k\ge1$，取 $A=(p^{2k}+p)/2$、$B=(p^{2k}-p)/2$，则
+$A-B=p$、$A+B=p^{2k}$、$A^{2}-B^{2}=p^{2k+1}$（\texttt{odd\_power\_one\_step}，已过内核，公理仅标准三条）。
+它同样只说明“能命中”，不说明“取等”；也不说明“首中”——$7^{5}$ 由 $\{7,2401\}$ 给出的这一步在第 $1075$ 步，
+其首中在第 $67$ 步（$196^{2}-147^{2}$，因子对 $\{49,343\}$）。取等仍与奇次幂无关：
+$p=5,k\ge2$ 时 $5^{2k+1}\notin\{5p\}\cup\{125\}$，由定理 4.12 直接排除；
+$3\mid N$ 的那一支（如 $3^{2k+1}$）不在定理 4.12 的域内，本文件不主张、也未逐个核。
+故“奇次幂”只在命题档：一步平方差成立（充分），逆方向不证。
+\textbf{归属必须分清：}本反例否定的是“取等 $\iff N$ 为 $5p$”，\emph{不是}定理 4.11。
+定理 4.11 的充要条件 $10\sigma=N-25\iff u^{*}=5$ 双向均已证并形式化
+（\texttt{sigma\_eq\_iff\_umax\_five}，核心引理 \texttt{five\_mul\_sub\_iff}）；
+若把“逆方向未证”挂到定理 4.11 上，反而自伤——$u^{*}(125)=5$ 恰是它成立的一例，不是反例。
+数值两方向复核为 T30／T31：取等且 $u^{*}=5$ 共 $2261$ 例，取等但 $u^{*}\ne5$ 为 $0$ 例，
+$u^{*}=5$ 但不等为 $0$ 例；样本内 $5p$（$p$ 素数）共 $2260$ 个，差集只有 $125$ 一个。
+口径：只可写“取等 $\iff u^{*}=5$”，不可写“取等 $\iff N$ 为 $5p$”。
+一句话备查：$15^{2}-10^{2}=225-100=125=5^{3}$，取等成立；$25$ 非素数，故不属 $5p$ 类——
+这就是平反“取等”却不能顺手平反“$5p$ 等价”的原因。
+\end{remark}</pre>
+</div>
+
+<div class="foot">
+对齐《老陈模幂轨道法》§3–§4：Python 数值层全量复跑 + Lean 4 符号层内核验证　·　2026-12-11　·　计算与文本可复跑
+</div>
+
+</body>
+</html>
