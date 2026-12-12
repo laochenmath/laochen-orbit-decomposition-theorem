@@ -2,7 +2,7 @@
 
 **一条定理，三样东西一起交付：判定判据（$N$ 合数 $\iff$ 轨道解存在且非平凡）、代价闭式（$\sigma(N)=(N/u^{*}-u^{*})/2$ 精确计价）、复杂度类别（$10\sigma\le N-25$，取等 $\iff u^{*}=5$）。**
 
-**可引证记录**：版本 DOI [10.5281/zenodo.25109290](https://doi.org/10.5281/zenodo.25109290) ｜ 概念 DOI（全版本指向）[10.5281/zenodo.25109289](https://doi.org/10.5281/zenodo.25109289) ｜ 代码仓库 [github.com/laochenmath/laochen-orbit-decomposition-theorem](https://github.com/laochenmath/laochen-orbit-decomposition-theorem)
+**可引证记录**：概念 DOI（全版本指向，引用用这个）[10.5281/zenodo.25109289](https://doi.org/10.5281/zenodo.25109289) ｜ 各版本 DOI 见 [Zenodo 记录页](https://zenodo.org/records/25109290) ｜ 代码仓库 [github.com/laochenmath/laochen-orbit-decomposition-theorem](https://github.com/laochenmath/laochen-orbit-decomposition-theorem)
 
 | 项目 | 状态 |
 | --- | --- |
