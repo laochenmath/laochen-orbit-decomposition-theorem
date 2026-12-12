@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "引用本工作请使用下列条目；拿到 Zenodo DOI 后把 doi 字段补上。"
+message: "引用本工作请使用下列条目。"
 type: software
 title: "老陈模幂轨道分解定理：判定判据与代价闭式"
 abstract: >-
@@ -16,7 +16,9 @@ authors:
 version: "1.0.0"
 date-released: "2026-12-11"
 license: "MIT"
-repository-code: "https://github.com/<账号>/laochen-orbit-decomposition-theorem"
+doi: "10.5281/zenodo.25109290"
+url: "https://doi.org/10.5281/zenodo.25109290"
+repository-code: "https://github.com/laochenmath/laochen-orbit-decomposition-theorem"
 keywords:
   - 模幂轨道
   - 费马分解

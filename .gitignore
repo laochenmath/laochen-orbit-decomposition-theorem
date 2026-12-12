@@ -20,3 +20,6 @@ desktop.ini
 # 临时
 _out_*.pdf
 *_robocopy.log
+/zenodo_upload/
+/发布进度_待办.md
+

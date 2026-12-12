@@ -23,6 +23,19 @@
     "数论",
     "Mersenne"
   ],
-  "related_identifiers": [],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/laochenmath/laochen-orbit-decomposition-theorem",
+      "relation": "isIdenticalTo",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/laochenmath/laochen-orbit-decomposition-theorem/releases/tag/v1.0.0",
+      "relation": "isIdenticalTo",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ],
   "notes": "对应《老陈模幂轨道法》§3–§4 的复核与形式化；原始式 (3.1) 的 ε=+1 分支已修正为单条同余式 B(N)={b: b²≡N−1 (mod 3)}。"
 }
