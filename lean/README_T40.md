@@ -1,6 +1,6 @@
-# 老陈模幂轨道定理 · 45 条 Lean 4 形式化
+# 老陈模幂轨道定理 · 46 条 Lean 4 形式化
 
-生成时间：2026-12-18 23:51　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（53 个定理名 = 45 条 + 2 条辅助引理）
+生成时间：2026-12-19 08:03　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（54 个定理名 = 46 条 + 2 条辅助引理）
 
 ## 编译与审计
 
@@ -10,7 +10,7 @@ lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-- 定理名 53 个，审计命中 53 个，缺失 0 个
+- 定理名 54 个，审计命中 54 个，缺失 0 个
 - `sorryAx` 出现次数：0
 - 编译告警：0
 - 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理
@@ -20,10 +20,10 @@ python stat_t40_axioms.py audit40_output.txt
 | 定理数 | 依赖公理 |
 |---:|---|
 | 24 | `propext, Quot.sound` |
-| 22 | `propext` |
+| 23 | `propext` |
 | 7 | `propext, Classical.choice, Quot.sound` |
 
-## 45 条对照表
+## 46 条对照表
 
 | 编号 | Lean 定理 | 依赖公理 | 断言 |
 |---|---|---|---|
@@ -72,6 +72,7 @@ python stat_t40_axioms.py audit40_output.txt
 | T43 | `t43` | `[propext, Quot.sound]` | 因子对与 b 反序：u₁ < u₂ ⟹ b₂ < b₁ |
 | T44 | `t44` | `[propext, Classical.choice, Quot.sound]` | 素平方的非平凡解只能 b = 0（T40 正向闭环） |
 | T45 | `t45` | `[propext]` | 六模塌缩到模 144（36 ∤ 48，模 48 不够） |
+| T46 | `t46` | `[propext]` | 指纹只剩三个自由度：mod6/mod8/mod12 由 mod24 定 |
 | — | `sq_mod_two` | `[propext]` | x² mod 2 = x mod 2 |
 | — | `le_of_sq_le_sq` | `[propext, Quot.sound]` | a² ≤ b² ⟹ a ≤ b |
 
@@ -103,8 +104,14 @@ python stat_t40_axioms.py audit40_output.txt
 - **T45**：六模指纹的最小公共底是 **144**，不是 48。`36 ∤ 48`，反例 `N = 0, M = 48`：
   `0 ≡ 48 (mod 48)` 但 `0 mod 36 = 0 ≠ 12 = 48 mod 36`。`144 = lcm(6,8,12,24,36,48)`，
   证明只用 `Nat.mod_mod_of_dvd`：每个模都整除 144，故 `N mod 144 mod k = N mod k`，六路一次收口。
+- **T46**：T45 的对偶面。T45 说"模 144 同余 ⟹ 六个分量全同"，T46 说"六个分量里只有三个自由"：
+  `mod6 / mod8 / mod12` 各由 `mod24` 唯一决定（`6,8,12` 都整除 `24`），
+  故参数化是三维的 `(mod24, mod36, mod48)`。**但三维不等于 $24\times36\times48$**：
+  三者必须同时来自同一个 `N`，可达格数恰为 `lcm(24,36,48) = 144`（T45 的充分性反过来钉住这一点）。
+  写法与 T45 同源，`Nat.mod_mod_of_dvd` 三路，`exact ⟨…, …, …⟩` 一次收口，只依赖 `propext`。
+  **不夸大**：这不等于"六模可由 24 定"——`36 ∤ 24`、`48 ∤ 24`，那两个仍是独立自由度。
 
-两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 45 条，但一并审计。
+两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 46 条，但一并审计。
 
 ## import 组合
 

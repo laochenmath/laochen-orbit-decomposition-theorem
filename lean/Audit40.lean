@@ -395,6 +395,23 @@ theorem t45 (N M : Nat) (h : N % 144 = M % 144) :
   · rw [← Nat.mod_mod_of_dvd N k36, h, Nat.mod_mod_of_dvd M k36]
   · rw [← Nat.mod_mod_of_dvd N k48, h, Nat.mod_mod_of_dvd M k48]
 
+/-! ## §11 指纹自由度塌缩（T46） -/
+
+/-- T46（指纹只剩三个自由度）：六模分量中 `mod6 / mod8 / mod12` 都由 `mod24` 唯一决定。
+
+    注意这不等于"六模可由 24 决定"：`mod36` 与 `mod48` 是独立自由度（36 ∤ 24、48 ∤ 24）。
+    参数化因此是三维的 `(mod24, mod36, mod48)`；但这三维**不是**自由笛卡尔积——
+    三者必须同时来自同一个 `N`，可达格数恰为 `lcm(24,36,48) = 144`（T45 的紧性反过来保证）。
+    这是 T45（144 是六模的最小公共底）的对偶面：T45 说"同余 mod 144 就六个分量全同"，
+    T46 说"六个分量里其实只有三个是自由的"。 -/
+theorem t46 (N : Nat) :
+    N % 6 = N % 24 % 6 ∧ N % 8 = N % 24 % 8 ∧ N % 12 = N % 24 % 12 := by
+  have k6 : (6:Nat) ∣ 24 := by decide
+  have k8 : (8:Nat) ∣ 24 := by decide
+  have k12 : (12:Nat) ∣ 24 := by decide
+  exact ⟨(Nat.mod_mod_of_dvd N k6).symm, (Nat.mod_mod_of_dvd N k8).symm,
+         (Nat.mod_mod_of_dvd N k12).symm⟩
+
 end LaoChen40
 
 #print axioms LaoChen40.t1
@@ -450,3 +467,4 @@ end LaoChen40
 #print axioms LaoChen40.t43
 #print axioms LaoChen40.t44
 #print axioms LaoChen40.t45
+#print axioms LaoChen40.t46
