@@ -11,7 +11,7 @@
 | 构建 | 主定理库 `lake build LaoChenOrbit` → **2,088 jobs**；三库全建（含 `Framework`、`Ledger`）→ **4,160 jobs** |
 | 公理依赖 | 全部 72 条 + 38 条 `#print axioms` 只出现 `propext`、`Classical.choice`、`Quot.sound`，无第四种组合；`sorry` 0、`admit` 0；`native_decide` 16 处，全在 `example`；另 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）在定理体内做数值收口 |
 | 数值层 | T1–T34，Python 3.13，全量复跑，样本人人可重建 |
-| 定理链 | **40 条**（T1–T40），独立文件 `lean/Framework40.lean`，43 个定理名、0 `sorry`、0 自定义公理 |
+| 定理链 | **40 条**（T1–T40），独立文件 `lean/Framework40.lean`，46 个定理名、0 `sorry`、0 自定义公理 |
 | 文档 | 8 页 PDF（T1–T40 定理链 + 逐条机器核验表），旧 32 页版存档为 `_原32页版.pdf`（含 ①–⑫ LaTeX 定稿） |
 
 原定理（论文 §3，修正后）：$N>3$ 奇、$\gcd(N,6)=1$，记 $B(N)=\{b:\ b^{2}\equiv N-1\ (\mathrm{mod}\ 3)\}$，则
@@ -65,7 +65,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/Check.lean` | 38 条 `#print axioms` + 4 组 `#eval` 的核验脚本 | — |
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条 + 四文件 SHA-256 + 复跑命令 | — |
 | `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录 | 13 节 |
-| `lean/Framework40.lean` | 论文 T1–T40 定理链的独立落地，namespace `LaoChen40`，与框架层完全隔离 | 43 个定理名 / 40 条 |
+| `lean/Framework40.lean` | 论文 T1–T40 定理链的独立落地，namespace `LaoChen40`，与框架层完全隔离 | 46 个定理名 / 40 条 |
 | `lean/Audit40.lean` | 40 条逐条 `#print axioms` 的核验脚本（自包含，可直接 `lake env lean`） | — |
 | `lean/README_T40.md` | 40 条 ↔ Lean 定理名对照表、公理分布、两处参数化表述口径 | — |
 
@@ -80,7 +80,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 **加速算法的正确性已成定理链**，落在 `Framework.lean` 层十一与论文 §6 末的《加速算法的正确性》小节：扫描序列（定义 6.8）→ 不漏解（6.9）→ 模 9 两处落点（6.10，B 组零增益、A 组才对 $b$ 有实增益）→ 候选密度 $1/3$（6.11）→ 总候选数 $\lceil(\delta+1)/3\rceil\le(N-25)/30+1$（6.12）→ 代入 $\sigma$ 与定理 5.1（推论 6.13）。两条具体纠错写在 `lean/README.md`：$(3k)^2\bmod 24$ 有**三个**值 $0,9,12$（$k=2$ 即反例），不是两个。
 
-**38 条与 40 条是两套独立编号，不能相加。** `Framework.lean` 的 38 条按论文知识框架的十一层排布（轨道锁定、指纹有限性、窗口、3-轨道、跳步、加速搜索）；`Framework40.lean` 的 40 条是按交付文档 T1–T40 的定理链顺序排布（平方恒等式 → 余类 → 通道钉死 → 模 9 入口闸 → 整性判据 → 跳步密度 → 窗口完备性）。两者主题重叠、条目不对齐：同一命题在两边的编号不同，条数也不成比例。**引用时必须带文件前缀**（"`Framework.lean` 第 X 条" / "T 第 X 条"），把 38 与 40 加起来说成 78 条是错的。40 条的审计口径：43 个定理名对应 40 条（T5、T31、T34 各拆正负或双段），0 `sorry`、0 自定义公理，依赖仅 `propext` 19 条、`propext + Quot.sound` 20 条、`propext + Classical.choice + Quot.sound` 4 条。
+**38 条与 40 条是两套独立编号，不能相加。** `Framework.lean` 的 38 条按论文知识框架的十一层排布（轨道锁定、指纹有限性、窗口、3-轨道、跳步、加速搜索）；`Framework40.lean` 的 40 条是按交付文档 T1–T40 的定理链顺序排布（平方恒等式 → 余类 → 通道钉死 → 模 9 入口闸 → 整性判据 → 跳步密度 → 窗口完备性）。两者主题重叠、条目不对齐：同一命题在两边的编号不同，条数也不成比例。**引用时必须带文件前缀**（"`Framework.lean` 第 X 条" / "T 第 X 条"），把 38 与 40 加起来说成 78 条是错的。40 条的审计口径：46 个定理名对应 40 条（T5、T31、T34 各拆双段，T40 另有闭死版 `t40_prime`，再加 2 条辅助引理），0 `sorry`、0 自定义公理，依赖仅 `propext` 19 条、`propext + Quot.sound` 20 条、`propext + Classical.choice + Quot.sound` 5 条。**T40 的素平方闭死版已进内核**：`t40_prime` 用 `Nat.Prime` + `Nat.dvd_prime_pow` 把"因子对只有 `(1,p²)` 与 `(p,p)`"自证，素平方在 `b=3t`（`t≥1`）通道整体漏解不再依赖外置前提。
 
 ---
 

@@ -60,7 +60,13 @@ PAIRS = [
     ("T37", ["t37"],   "v 随 u 单调不增"),
     ("T38", ["t38"],   "非平凡奇数因子对 ⟹ 通道解存在"),
     ("T39", ["t39"],   "候选 t 范围 b/3 ≤ bmax/3"),
-    ("T40", ["t40"],   "无 d<e 因子对 ⟹ b>0 且 a−b>1 无解"),
+    ("T40", ["t40", "t40_prime"], "无 d<e 因子对 ⟹ 无解；素平方 p² 闭死版（a−b=1）"),
+]
+
+# 辅助引理（不计入 40 条，但一并审计）
+AUX = [
+    ("—", ["sq_mod_two"], "x² mod 2 = x mod 2"),
+    ("—", ["le_of_sq_le_sq"], "a² ≤ b² ⟹ a ≤ b"),
 ]
 
 LINE_RE = re.compile(r"'LaoChen40\.(\w+)' depends on axioms: \[(.*?)\]")
@@ -143,20 +149,24 @@ def main():
     md.append("""
 ## 表述口径说明
 
-两条定理在 Lean 里采用参数化表述，与纸面 PDF 的措辞略有差别，语义等价：
-
 - **T38**：Lean 版以显式奇数参数 `(2p+1, 2q+1)` 给出构造 `a = p+q+1`、`b = q−p`，
   从而 `a² − b² = u·v` 且 `a − b = 2p+1 > 1`。这回避了 Int 上的除法取整，
   证明强度不变（"非平凡因子对 ⟹ 通道解存在"）。
-- **T40**：Lean 版把素平方的"因子对唯一性"提为显式前提
-  `∀ d e, 0 < d → d < e → d·e = N → False`，断言任何 `b > 0` 且 `a − b > 1` 的解都不存在。
-  `N = p²`（`p` 素数）满足该前提（因子对只有 `(1,p²)` 与 `(p,p)`），
-  因此 `b = 3t`（`t ≥ 1`）通道对 `p²` 类整体漏解、`b = 0` 通道不可省——这正是 PDF §8 的边界结论。
-  这样处理是为了不引入 `Mathlib.Data.Nat.Prime` 整条数论依赖链（本工程采用精简 import 集合）。
+- **T40 双版本**：`t40` 是机制版，把"`N` 无 `0 < d < e` 因子对"作为显式前提
+  `∀ d e, 0 < d → d < e → d·e = N → False`，断言任何 `b > 0` 且 `a − b > 1` 的解都不存在；
+  `t40_prime` 是**闭死版**，用 `Nat.Prime` 把该前提对 `N = p²` 自证掉——
+  `d ∣ p²` 经 `Nat.dvd_prime_pow` 化为 `d = 1 ∨ d = p ∨ d = p²`，
+  `d = 1` 被 `a − b > 1` 排除、`d = p` 给出 `a + b = p = a − b` 从而 `b = 0`、
+  `d = p²` 给出 `a + b = 1` 与 `b > 0` 矛盾。结论：素平方在 `b = 3t`（`t ≥ 1`）通道上
+  整体漏解，`b = 0` 通道不可省（PDF §8 边界结论）。
+  新增辅助引理 `le_of_sq_le_sq`（`a² ≤ b² ⟹ a ≤ b`）。
+
+两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 40 条，但一并审计。
 
 ## import 组合
 
 ```lean
+import Mathlib.Data.Nat.Prime.Basic   # 仅 T40 闭死版需要
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
@@ -166,6 +176,13 @@ import Init.Omega
 注意 `Mathlib.Tactic.Omega` 在本机 mathlib4 快照中不存在（无 `Mathlib/Tactic/Omega.lean`），
 `omega` 由 core 的 `Init.Omega` 提供；`ring` 必须来自 `Mathlib.Tactic.Ring`。
 单独 `import Init.Omega` 时 `ring`、`interval_cases` 均为 unknown tactic。
+`Mathlib.Data.Nat.Prime.Basic` 首次加载需现场解析依赖（曾观测到 145 秒），
+oleans 落盘后回到约 18 秒，与不引入素数定义时基本同量级。
+
+## 已知不使用项
+
+`Nat.Prime` 的 `dvd_of_dvd_pow`（`p ∣ m^n → p ∣ m`）方向是"素数除幂"，本文件用的是
+`Nat.dvd_prime_pow`（因子枚举），两者不要混用。
 """)
 
     open("README_T40.md", "w", encoding="utf-8").write("\n".join(md))

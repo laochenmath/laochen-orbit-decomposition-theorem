@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
@@ -244,6 +245,47 @@ theorem t40 (N a b : Int) (hb : 0 < b) (hd : 1 < a - b) (h : a^2 - b^2 = N)
   · have hfac : (a - b) * (a + b) = a^2 - b^2 := by ring
     rw [hfac, h]
 
+/-- 辅助：平方比较推出大小比较（Nat）。 -/
+theorem le_of_sq_le_sq {a b : Nat} (h : a^2 ≤ b^2) : a ≤ b := by
+  by_contra hlt
+  have h' : b < a := by omega
+  have h2 : b^2 < a^2 := Nat.pow_lt_pow_left h' (by decide)
+  omega
+
+/-- T40（素平方闭死版）：`N = p²`（`p` 素数）时，任何 `b > 0` 的解都只能是
+`a - b = 1`，即 `b = 3t`（`t ≥ 1`）通道对素平方整体漏解。 -/
+theorem t40_prime (p : Nat) (hp : p.Prime) (a b : Nat)
+    (hb : 0 < b) (ha : a^2 = b^2 + p^2) : a - b ≤ 1 := by
+  have hba : b ≤ a := le_of_sq_le_sq (by omega)
+  have hfac : (a + b) * (a - b) = p^2 := by
+    have h1 : (a + b) * (a - b) = a^2 - b^2 := (Nat.sq_sub_sq a b).symm
+    omega
+  have hdvd : (a - b) ∣ p^2 := ⟨a + b, by rw [Nat.mul_comm]; exact hfac.symm⟩
+  obtain ⟨k, hk2, hdk⟩ := (Nat.dvd_prime_pow hp).mp hdvd
+  have hp2 : 0 < p^2 := pow_pos hp.pos 2
+  have hk : k < 3 := Nat.lt_succ_of_le hk2
+  interval_cases k
+  · -- k = 0：a - b = 1
+    simp at hdk
+    omega
+  · -- k = 1：a - b = p，则 a + b = p，与 b > 0 矛盾
+    simp at hdk
+    have hf2 : (a + b) * p = p * p := by
+      rw [hdk, pow_two] at hfac
+      exact hfac
+    have heq : a + b = p := by
+      rw [Nat.mul_comm (a + b) p] at hf2
+      exact Nat.eq_of_mul_eq_mul_left hp.pos hf2
+    omega
+  · -- k = 2：a - b = p²，则 a + b = 1，与 b > 0 矛盾
+    have hf2 : p^2 * (a + b) = p^2 * 1 := by
+      rw [hdk] at hfac
+      rw [Nat.mul_comm (a + b) (p^2)] at hfac
+      rw [Nat.mul_one]
+      exact hfac
+    have heq : a + b = 1 := Nat.eq_of_mul_eq_mul_left hp2 hf2
+    omega
+
 end LaoChen40
 
 
@@ -261,6 +303,7 @@ end LaoChen40
 #print axioms LaoChen40.t10
 #print axioms LaoChen40.t11
 #print axioms LaoChen40.t12
+#print axioms LaoChen40.sq_mod_two
 #print axioms LaoChen40.t13
 #print axioms LaoChen40.t14
 #print axioms LaoChen40.t15
@@ -291,3 +334,5 @@ end LaoChen40
 #print axioms LaoChen40.t38
 #print axioms LaoChen40.t39
 #print axioms LaoChen40.t40
+#print axioms LaoChen40.le_of_sq_le_sq
+#print axioms LaoChen40.t40_prime

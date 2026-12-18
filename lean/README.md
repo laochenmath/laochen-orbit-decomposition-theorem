@@ -116,7 +116,7 @@ Lean 命名空间 `LaoChen`。「模幂轨道」是同余式 $b^{2}\equiv N-1\pm
 
 ## 40 条定理链（T1–T40，独立文件）
 
-`Framework40.lean` 是《老陈模幂轨道定理_形式化证明.pdf》里 T1–T40 的 Lean 4 落地，43 个定理名对应 40 条（T5、T31、T34 各拆正负/双段）。与 `LaoChenOrbit.lean` 相互独立，不共用命名空间（本文件用 `LaoChen40`）。
+`Framework40.lean` 是《老陈模幂轨道定理_形式化证明.pdf》里 T1–T40 的 Lean 4 落地：46 个定理名对应 40 条（T5、T31、T34 各拆两段，另 2 个是辅助引理 `sq_mod_two`、`le_of_sq_le_sq`）。与 `LaoChenOrbit.lean` 相互独立，不共用命名空间（本文件用 `LaoChen40`）。
 
 ```bash
 lake env lean Framework40.lean    # 约 19 秒，0 warning
@@ -124,8 +124,10 @@ lake env lean Audit40.lean        # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-审计结果：43/43 命中，`sorryAx` 0 次，warning 0 次；依赖公理仅 `propext`（19 条）、`propext + Quot.sound`（20 条）、`propext + Classical.choice + Quot.sound`（4 条）。
+审计结果：46/46 命中，`sorryAx` 0 次，warning 0 次；依赖公理仅 `propext`（19 条）、`propext + Quot.sound`（20 条）、`propext + Classical.choice + Quot.sound`（5 条）。
 
-**import 组合有坑**：本机 mathlib4 快照里 `Mathlib.Tactic.Omega` 不存在（没有 `Mathlib/Tactic/Omega.lean`），`omega` 由 core 的 `Init.Omega` 提供；`ring` 必须来自 `Mathlib.Tactic.Ring`，单独 `import Init.Omega` 时 `ring` 与 `interval_cases` 都是 unknown tactic。四条一起 import 即可，单文件 19 秒。
+**T40 有两个版本，别混**：`t40` 是机制版，把"`N` 无 `0 < d < e` 因子对"作为前提参数化；`t40_prime` 是闭死版，用 `Nat.Prime` 把该前提对 `N = p²` 自证 —— 经 `Nat.dvd_prime_pow` 把 `d ∣ p²` 化为 `d = 1 ∨ d = p ∨ d = p²`，三种情况分别被 `a−b>1`、`b=0`、`a+b=1` 排除。素平方在 `b = 3t`（`t ≥ 1`）通道整体漏解这条边界结论，现在不再需要外置前提。
+
+**import 组合有坑**：本机 mathlib4 快照里 `Mathlib.Tactic.Omega` 不存在（没有 `Mathlib/Tactic/Omega.lean`），`omega` 由 core 的 `Init.Omega` 提供；`ring` 必须来自 `Mathlib.Tactic.Ring`，单独 `import Init.Omega` 时 `ring` 与 `interval_cases` 都是 unknown tactic。`Mathlib.Data.Nat.Prime.Basic`（`t40_prime` 需要）首次加载要现场解析依赖，曾观测到 145 秒，oleans 落盘后回到 18 秒——不要因为一次慢就判定为不可用。
 
 逐条对照表与表述口径说明见 `README_T40.md`。
