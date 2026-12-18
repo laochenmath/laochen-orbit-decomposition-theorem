@@ -462,11 +462,34 @@ def t41():
     return "b=0 只落在 6k+1 型 N；6k+5 型无平方", cnt, bad == 0
 
 
+def t42():
+    # 合数必有非平凡因子对 1 < d <= e，d*e = N；素数则不存在这样的对
+    capped = min(LIMIT, 20000)
+    cnt = 0
+    bad = 0
+    for v in range(2, capped + 1):
+        found = False
+        for d in range(2, int(v ** 0.5) + 1):
+            if v % d == 0:
+                e = v // d
+                if e >= d:
+                    found = True
+                break
+        if is_prime(v):
+            if found:
+                bad += 1
+        else:
+            cnt += 1
+            if not found:
+                bad += 1
+    return "合数必有非平凡因子对 1<d≤e，d·e=N", cnt, cnt > 0 and bad == 0
+
+
 CHECKS = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10,
           t11, t12, t13, t14, t15, t16, t17, t18, t19, t20,
           t21, t22, t23, t24, t25, t26, t27, t28, t29, t30,
           t31, t32, t33, t34, t35, t36, t37, t38, t39, t40,
-          t41]
+          t41, t42]
 
 
 def main():

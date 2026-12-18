@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-stat_t40_axioms.py —— 老陈模幂轨道定理 40 条 · Lean 4 公理审计统计
+stat_t40_axioms.py —— 老陈模幂轨道定理 42 条 · Lean 4 公理审计统计
 
 用法：
     python stat_t40_axioms.py audit40_output.txt
@@ -10,7 +10,7 @@ stat_t40_axioms.py —— 老陈模幂轨道定理 40 条 · Lean 4 公理审计
     'LaoChen40.t7' depends on axioms: [propext, Quot.sound]）
 
 输出：
-    1) 控制台打印公理分布与 40 条 ↔ 定理名对照表
+    1) 控制台打印公理分布与 42 条 ↔ 定理名对照表
     2) 同目录写出 README_T40.md
 """
 
@@ -19,7 +19,7 @@ import sys
 import collections
 import datetime
 
-# 40 条编号 -> Lean 定理名（t5a/t5b、t31a/t31b、t34a/t34b 各合为一条）
+# 42 条编号 -> Lean 定理名（t5a/t5b、t31a/t31b、t34a/t34b 各合为一条）
 PAIRS = [
     ("T1",  ["t1"],   "平方恒等式 (9m+6)² = 9(3m+2)²"),
     ("T2",  ["t2"],   "平方恒等式 (9m+3)² = 9(3m+1)²"),
@@ -62,6 +62,7 @@ PAIRS = [
     ("T39", ["t39"],   "候选 t 范围 b/3 ≤ bmax/3"),
     ("T40", ["t40", "t40_prime"], "无 d<e 因子对 ⟹ 无解；素平方 p² 闭死版（a−b=1）"),
     ("T41", ["sq_mod_six", "t41a", "t41b"], "b=0 只落在 6k+1 型 N；6k+5 型无平方"),
+    ("T42", ["t42"],   "合数必有非平凡因子对 1 < d ≤ e，d·e = N"),
 ]
 
 # 辅助引理（不计入 40 条，但一并审计）
@@ -87,9 +88,10 @@ def main():
 
     status_ok = "sorryAx" not in txt
     total_names = sum(len(v) for _, v, _ in PAIRS)
+    all_names = total_names + sum(len(v) for _, v, _ in AUX)
 
     print(f"审计输入：{path}")
-    print(f"目标定理名 {total_names} 个，解析到 {len(got)} 个")
+    print(f"定理名 {all_names} 个（{len(PAIRS)} 条 + {len(AUX)} 条辅助引理），解析到 {len(got)} 个")
     print(f"sorryAx 出现次数：{txt.count('sorryAx')}")
     print(f"warning 出现次数：{txt.count('warning:')}")
     print()
@@ -129,14 +131,14 @@ def main():
     md = []
     md.append(f"# 老陈模幂轨道定理 · {len(PAIRS)} 条 Lean 4 形式化\n")
     md.append(f"生成时间：{now}　工具链：`leanprover/lean4:v4.36.0`　"
-              f"文件：`Framework40.lean`（{total_names} 个定理名，对应 {len(PAIRS)} 条 + 辅助引理）\n")
+              f"文件：`Framework40.lean`（{all_names} 个定理名 = {len(PAIRS)} 条 + {len(AUX)} 条辅助引理）\n")
     md.append("## 编译与审计\n")
     md.append("```")
     md.append("lake env lean Framework40.lean   # 约 19 秒，0 warning")
     md.append("lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms")
     md.append("python stat_t40_axioms.py audit40_output.txt")
     md.append("```\n")
-    md.append(f"- 定理名 {total_names} 个，审计命中 {len(got)} 个，缺失 {len(missing)} 个")
+    md.append(f"- 定理名 {all_names} 个，审计命中 {len(got)} 个，缺失 {len(missing)} 个")
     md.append(f"- `sorryAx` 出现次数：{txt.count('sorryAx')}")
     md.append(f"- 编译告警：{txt.count('warning:')}")
     md.append("- 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理\n")
@@ -145,7 +147,7 @@ def main():
     md.append("|---:|---|")
     for ax, cnt in sorted(dist.items(), key=lambda kv: (-kv[1], kv[0])):
         md.append(f"| {cnt} | `{', '.join(ax)}` |")
-    md.append("\n## 40 条对照表\n")
+    md.append(f"\n## {len(PAIRS)} 条对照表\n")
     md.append("| 编号 | Lean 定理 | 依赖公理 | 断言 |")
     md.append("|---|---|---|---|")
     for tid, lname, axs_s, desc in lines:
@@ -165,8 +167,12 @@ def main():
   `d = p²` 给出 `a + b = 1` 与 `b > 0` 矛盾。结论：素平方在 `b = 3t`（`t ≥ 1`）通道上
   整体漏解，`b = 0` 通道不可省（PDF §8 边界结论）。
   新增辅助引理 `le_of_sq_le_sq`（`a² ≤ b² ⟹ a ≤ b`）。
+- **T42**：T38 的存在性半边。用 `Nat.exists_dvd_of_not_prime`（前提 `2 ≤ N` 与 `¬ N.Prime`）
+  取出非平凡因子 `m`（同时得到 `m ≠ 1`、`m ≠ N`），再用除法补因子 `e`，
+  最后按 `Nat.le_total` 排序，保证输出的 `d ≤ e`。T38 给构造、T42 给存在，
+  两者合起来"窗口 `(0, b_max]` 非空"才成立。
 
-两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 40 条，但一并审计。
+两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 42 条，但一并审计。
 
 ## import 组合
 

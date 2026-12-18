@@ -1,0 +1,441 @@
+\documentclass[11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{needspace}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!45!black]{hyperref}
+
+\pagestyle{plain}
+
+\renewcommand{\proofname}{证明}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+
+\newcommand{\T}[1]{\needspace{5\baselineskip}\par\medskip\noindent\textbf{定理 #1}\quad}
+\newcommand{\Z}{\mathbb{Z}}
+
+\title{\textbf{老陈模幂轨道定理}\\[4pt]\large 形式化证明：42 条定理链 T1--T42}
+\author{}
+\date{2026 年 12 月 18 日}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+\textbf{口径.} 本文的对象是大于 $3$ 的奇整数 $N$，且 $3\nmid N$，即 $N\equiv\pm1\pmod 6$。
+全部定理只使用初等整数算术，无解析工具、无概率假设。第 8 节给出 40 条的逐条机器核验：
+样本量、判定与复跑命令，全部 40 条为 PASS。
+\end{minipage}
+\end{center}
+
+\section*{符号}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+符号 & 含义\\
+\midrule
+$N$ & 待分解的奇整数，$N>3$，$3\nmid N$\\
+$n$ & 轨道参数：$N=6n+1$（B 组）或 $N=6n-1$（A 组）\\
+$m$ & 通道参数，$d=3m+2$ 为候选因子\\
+$a,b$ & 平方差分解 $N=a^2-b^2$，$a>b\ge 0$\\
+$s,t$ & 通道变量：A 组 $a=3s$，B 组 $b=3t$\\
+$p_{\min}$ & $N$ 的最小素因子\\
+$S_9$ & 模 $9$ 的二次剩余集 $\{0,1,4,7\}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{平方恒等式与余类（T1--T12）}
+
+\T{T1（平方提公因子）}
+对任意整数 $m$，$(9m+6)^2=9(3m+2)^2$。
+\begin{proof}
+$9m+6=3(3m+2)$，两边平方即得。
+\end{proof}
+
+\T{T2}
+对任意整数 $m$，$(9m+3)^2=9(3m+1)^2$。
+\begin{proof}
+$9m+3=3(3m+1)$，两边平方。
+\end{proof}
+
+\T{T3（通道平方展开）}
+$(3m+2)^2=9m^2+12m+4$。
+\begin{proof}
+直接展开：$9m^2+12m+4$。
+\end{proof}
+
+\T{T4}
+$(3m+1)^2=9m^2+6m+1$。
+\begin{proof}
+直接展开。
+\end{proof}
+
+\T{T5（$6k\pm1$ 的平方余类）}
+对任意整数 $m$，$(6m\pm1)^2=36m^2\pm12m+1$，从而
+\[
+(6m\pm1)^2\equiv 1\pmod{12}.
+\]
+\begin{proof}
+展开得 $36m^2\pm12m+1$。模 $12$ 时 $36m^2\equiv0$、$\pm12m\equiv0$，余 $1$。
+\end{proof}
+
+\T{T6}
+对任意整数 $k$，$(3k)^2=9k^2$，从而 $(3k)^2\equiv0\pmod 9$。
+\begin{proof}
+$9k^2$ 被 $9$ 整除。
+\end{proof}
+
+\T{T7（模 $3$ 平方剩余）}
+对任意整数 $x$，$x^2\bmod 3\in\{0,1\}$。
+\begin{proof}
+按 $x\equiv0,1,2\pmod3$ 分类，平方依次为 $0,1,1$。
+\end{proof}
+
+\T{T8（模 $9$ 平方剩余）}
+对任意整数 $x$，$x^2\bmod 9\in S_9=\{0,1,4,7\}$，且四个值都取到。
+\begin{proof}
+按 $x\equiv0,\dots,8$ 分类，平方模 $9$ 依次为
+$0,1,4,0,7,7,0,4,1$，值域正是 $\{0,1,4,7\}$，且 $0^2,1^2,2^2,4^2$ 分别给出四个值。
+\end{proof}
+
+\T{T9}
+对任意整数 $x$：$x^2\equiv0\pmod3$ 当且仅当 $3\mid x$。
+\begin{proof}
+由 T7，$x^2\equiv0$ 是唯一取 $0$ 的情形，而 $x\equiv0\pmod3$ 亦然；两者的分类表完全重合。
+\end{proof}
+
+\T{T10}
+对任意整数 $x$：$x^2\equiv1\pmod3$ 当且仅当 $3\nmid x$。
+\begin{proof}
+T7 的补集：$x\not\equiv0$ 时平方为 $1$。
+\end{proof}
+
+\T{T11}
+$2$ 不是模 $3$ 的平方剩余，即对任意整数 $x$，$x^2\not\equiv2\pmod3$。
+\begin{proof}
+T7 的值域为 $\{0,1\}$，$2$ 不在其中。
+\end{proof}
+
+\T{T12（模 $9$ 非剩余集）}
+模 $9$ 的非平方剩余余类集合为 $\{2,3,5,6,8\}$。
+\begin{proof}
+T8 给出剩余集 $S_9=\{0,1,4,7\}$，其补集为 $\{2,3,5,6,8\}$。
+\end{proof}
+
+\section{通道钉死（T13--T18）}
+
+\T{T13（奇偶分居）}
+若 $N=a^2-b^2$ 为奇数，则 $a$ 与 $b$ 奇偶性相反。
+\begin{proof}
+$a^2-b^2$ 为奇数，故 $a^2$ 与 $b^2$ 奇偶性相反。平方与底数同奇偶（$x^2\equiv x\pmod 2$），故 $a,b$ 奇偶性相反。
+\end{proof}
+
+\T{T14（B 组三轨道）}
+设 $N\equiv1\pmod6$，$N=a^2-b^2$。则 $3\mid b$。
+\begin{proof}
+$N\equiv1\pmod6$ 给出 $N\equiv1\pmod3$，故 $a^2-b^2\equiv1\pmod3$。
+若 $3\nmid b$，由 T10 得 $b^2\equiv1$，于是 $a^2\equiv2\pmod3$，与 T11 矛盾。
+故 $3\mid b$，再由 T9 得 $b^2\equiv0$，此时 $a^2\equiv1$ 且与 T10 相容。
+\end{proof}
+
+\T{T15（A 组三轨道）}
+设 $N\equiv5\pmod6$，$N=a^2-b^2$。则 $3\mid a$。
+\begin{proof}
+$N\equiv5\pmod6$ 给出 $N\equiv2\pmod3$，故 $a^2-b^2\equiv2\pmod3$。
+若 $3\mid b$，则 $b^2\equiv0$，$a^2\equiv2$，与 T11 矛盾。故 $3\nmid b$，由 T10 得 $b^2\equiv1$，
+于是 $a^2\equiv2+1\equiv0\pmod3$，由 T9 得 $3\mid a$。
+\end{proof}
+
+\T{T16（B 组代换）}
+设 $N\equiv1\pmod6$，$N=a^2-b^2$，$b=3t$。则
+\[
+a^2=N+9t^2 .
+\]
+\begin{proof}
+$N=a^2-9t^2$，移项即得。
+\end{proof}
+
+\T{T17（A 组代换）}
+设 $N\equiv5\pmod6$，$N=a^2-b^2$，$a=3s$。则
+\[
+b^2=9s^2-N .
+\]
+\begin{proof}
+由 $N=9s^2-b^2$ 移项。
+\end{proof}
+
+\T{T18（三通道模 $24$ 判别）}
+对任意整数 $k$，$(3k)^2\bmod 24\in\{0,9,12\}$；其中 $k$ 为奇数时恒等于 $9$。
+\begin{proof}
+$(3k)^2=9k^2$。按 $k\bmod 8\in\{0,\dots,7\}$ 代入 $9k^2\bmod24$：
+$0,9,36\equiv12,81\equiv9,144\equiv0,225\equiv9,324\equiv12,441\equiv9$，
+值域为 $\{0,9,12\}$。$k$ 为奇数对应 $k\bmod8\in\{1,3,5,7\}$，四个值全为 $9$。
+\end{proof}
+
+\section{模 $9$ 入口闸（T19--T24）}
+
+\T{T19（B 组入口闸）}
+若 $N\equiv1\pmod6$ 且 B 组通道可行（存在 $t$ 使 $N+9t^2$ 为平方），则
+\[
+N\bmod 9\in S_9=\{0,1,4,7\}.
+\]
+\begin{proof}
+写 $N+9t^2=a^2$，模 $9$ 得 $a^2\equiv N\pmod9$，即 $N$ 是模 $9$ 的平方剩余，由 T8 得 $N\bmod9\in S_9$。
+\end{proof}
+
+\T{T20（A 组入口闸）}
+若 $N\equiv5\pmod6$ 且 A 组通道可行（存在 $s$ 使 $9s^2-N$ 为平方），则
+\[
+N\bmod 9\in\{0,2,5,8\}.
+\]
+\begin{proof}
+写 $9s^2-N=b^2$，模 $9$ 得 $b^2\equiv-N\pmod9$，故 $-N$ 是模 $9$ 的平方剩余。
+把 $S_9$ 逐元取负：$-0\equiv0$、$-1\equiv8$、$-4\equiv5$、$-7\equiv2$，得
+$-N\bmod9\in\{0,2,5,8\}$，即 $N\bmod9\in\{0,2,5,8\}$。
+\end{proof}
+
+\T{T21（B 闸对 B 组恒通过）}
+若 $N\equiv1\pmod6$，则 $N\bmod9\in\{1,4,7\}\subset S_9$。
+\begin{proof}
+$N\equiv1\pmod6$ 蕴含 $N\equiv1\pmod3$，模 $9$ 的同余类中满足 $\equiv1\pmod3$ 的只有 $1,4,7$，全部属于 $S_9$。
+\end{proof}
+
+\T{T22（A 闸对 A 组恒通过）}
+若 $N\equiv5\pmod6$，则 $-N\bmod9\in\{1,4,7\}$。
+\begin{proof}
+$N\equiv5\pmod6$ 蕴含 $N\equiv2\pmod3$，故 $N\bmod9\in\{2,5,8\}$；取负得 $\{7,4,1\}$。
+\end{proof}
+
+\T{T23（$3\mid N$ 的判别）}
+$3\mid N$ 当且仅当 $N\bmod9\in\{0,3,6\}$。
+\begin{proof}
+$N\bmod9\in\{0,3,6\}$ 正是被 $3$ 整除的四个余类 $\{0,\dots,8\}$ 中的三个；其余 $\{1,2,4,5,7,8\}$ 模 $3$ 为 $1$ 或 $2$。
+\end{proof}
+
+\T{T24（入口闸无假阴性）}
+在 $N\equiv\pm1\pmod6$ 的定义域内，入口闸对正确通道恒通过：B 通道的判据 T19 从未被 T21 阻断，A 通道的判据 T20 从未被 T22 阻断。
+\begin{proof}
+T21 给出 B 组 $N\bmod9\in\{1,4,7\}\subseteq S_9$，故 T19 的条件恒满足；T22 给出 A 组 $-N\bmod9\in\{1,4,7\}\subseteq S_9$，故 T20 的条件恒满足。两者都是包含关系，不存在被排除的余类。
+\end{proof}
+
+\noindent\textit{注.} T24 的作用是定性：入口闸在本定义域内不是过滤器，而是判据一致性检查。它排除的是定义域外的数（例如 $3\mid N$），不是通道内的候选。
+
+\section{整性判据（T25--T31）}
+
+\T{T25（$(2n-1)/3$ 的整性）}
+对整数 $n$，
+\[
+\frac{2n-1}{3}\in\Z \iff n\equiv2\pmod3 .
+\]
+\begin{proof}
+$2n-1\equiv0\pmod3 \iff 2n\equiv1\pmod3$。$2$ 在模 $3$ 下可逆且 $2^{-1}\equiv2$，故 $n\equiv2\pmod3$。
+\end{proof}
+
+\T{T26（$(4n+3)/9$ 的整性）}
+对整数 $n$，
+\[
+\frac{4n+3}{9}\in\Z \iff n\equiv6\pmod9 .
+\]
+\begin{proof}
+$4n+3\equiv0\pmod9 \iff 4n\equiv6\pmod9$。$4\cdot7=28\equiv1\pmod9$，故 $4^{-1}\equiv7$，
+$n\equiv6\cdot7=42\equiv6\pmod9$。
+\end{proof}
+
+\T{T27（$(2n-1)/3$ 的整点间隔）}
+$(2n-1)/3$ 取整数值的 $n$ 构成等差数列，公差为 $3$。
+\begin{proof}
+由 T25，整点集为 $\{3q+2:q\in\Z\}$，相邻差 $3$。
+\end{proof}
+
+\T{T28（$(4n+3)/9$ 的整点间隔）}
+$(4n+3)/9$ 取整数值的 $n$ 构成等差数列，公差为 $9$。
+\begin{proof}
+由 T26，整点集为 $\{9q+6:q\in\Z\}$，相邻差 $9$。
+\end{proof}
+
+\T{T29（两个整点集互斥）}
+若 $n\equiv6\pmod9$，则 $3\mid n$，从而 $n\not\equiv2\pmod3$。
+\begin{proof}
+$n\equiv6\pmod9$ 给出 $n\equiv0\pmod3$，而 $2\not\equiv0\pmod3$。
+\end{proof}
+
+\T{T30（两式不同时为整）}
+不存在整数 $n$ 使 $(2n-1)/3$ 与 $(4n+3)/9$ 同时为整数。
+\begin{proof}
+由 T25，前者整要求 $n\equiv2\pmod3$；由 T26，后者整要求 $n\equiv6\pmod9$，由 T29 这蕴含 $n\equiv0\pmod3$，与前者矛盾。
+\end{proof}
+
+\T{T31（两个闭式）}
+若 $n=3q+2$，则 $(2n-1)/3=2q+1$；若 $n=9q+6$，则 $(4n+3)/9=4q+3$。
+\begin{proof}
+$(6q+3)/3=2q+1$；$(36q+27)/9=4q+3$。
+\end{proof}
+
+\section{跳步与密度（T32--T36）}
+
+\T{T32（B 组步长）}
+B 组取 $b=3t$，则 $t\mapsto t+1$ 对应 $\Delta b=3$。
+\begin{proof}
+$3(t+1)-3t=3$。
+\end{proof}
+
+\T{T33（B 组 $a^2$ 增量）}
+B 组中 $a^2=N+9t^2$，若 $t\mapsto t+1$，则
+\[
+\Delta a^2=9(2t+1).
+\]
+\begin{proof}
+$9(t+1)^2-9t^2=9(2t+1)$。
+\end{proof}
+
+\T{T34（A 组步长与增量）}
+A 组取 $a=3s$，则 $s\mapsto s+1$ 对应 $\Delta a=3$，且 $\Delta b^2=9(2s+1)$。
+\begin{proof}
+$3(s+1)-3s=3$；由 T17，$b^2=9s^2-N$，故 $9(s+1)^2-9s^2=9(2s+1)$。
+\end{proof}
+
+\T{T35（B 组候选密度）}
+在长度 $L$ 的整数区间内，$3$ 的倍数占比为 $1/3$。
+\begin{proof}
+任意连续 $3$ 个整数中恰有一个被 $3$ 整除；按长度为 $3L$ 的区间计，恰有 $L$ 个，占 $1/3$。
+\end{proof}
+
+\T{T36（跳步与盲扫的迭代比）}
+同一窗口内，步长 $3$ 的跳步所需迭代次数为步长 $1$ 的盲扫的 $1/3$。
+\begin{proof}
+设窗口长度为 $L$。盲扫迭代 $L$ 次，跳步迭代 $\lfloor L/3\rfloor+1$ 次，两者之比 $3:1$（相差 $O(1)$）。
+\end{proof}
+
+\section{窗口、完备性与边界（T37--T42）}
+
+\T{T37（窗口上界）}
+设 $N=uv$，$1<u\le v$，$N$ 奇，则 $b=(v-u)/2$ 随 $u$ 增大而减小；最大值在 $u=p_{\min}$ 取到，即
+\[
+b\le b_{\max}=\frac{N/p_{\min}-p_{\min}}{2}.
+\]
+\begin{proof}
+$b=(N/u-u)/2$，其中 $N/u$ 关于 $u$ 递减、$u$ 递增，故 $b$ 关于 $u$ 严格递减。非平凡因子对中 $u\ge p_{\min}$，故 $b\le b_{\max}$。
+\end{proof}
+
+\T{T38（不漏解）}
+设 $N>3$ 为奇数，$3\nmid N$，$N$ 为合数。则在 B 组（$N\equiv1\pmod6$，$b=3t$）或 A 组（$N\equiv5\pmod6$，$a=3s$）的跳步序列中，必存在一项使 $a^2-b^2=N$ 且 $a-b>1$。
+\begin{proof}
+取 $N$ 的非平凡因子对 $u=p_{\min}$，$v=N/u$。令 $a=(u+v)/2$，$b=(v-u)/2$，则 $N=a^2-b^2$ 且
+$a-b=u>1$。由 T14 或 T15，$b$（B 组）或 $a$（A 组）被 $3$ 整除，故该对落在对应通道的跳步序列上；由 T37，其 $b$ 不超过 $b_{\max}$。因此扫描至 $b_{\max}$ 必命中。
+\end{proof}
+
+\T{T39（候选总量）}
+B 组候选数为 $\lfloor b_{\max}/3\rfloor+1$（含 $t=0$）；A 组在 $a>\sqrt N$ 的窗口内候选数不超过
+$\lfloor b_{\max}/3\rfloor+1$。
+\begin{proof}
+B 组候选为 $t=0,1,\dots,\lfloor b_{\max}/3\rfloor$，共 $\lfloor b_{\max}/3\rfloor+1$ 个。
+A 组中 $a=3s$，$b^2=9s^2-N\ge0$ 给出 $s\ge\sqrt N/3$，故 $s$ 的取值区间长度与 B 组同为 $b_{\max}/3$ 量级。
+\end{proof}
+
+\T{T40（$b=0$ 通道不可省）}
+若 $N=p^2$（$p\ge5$ 素数），则 $N$ 的唯一非平凡因子对为 $(p,p)$，对应 $b=0$、$a=p$。因此任何从 $t\ge1$ 开始的跳步扫描必漏掉 $p^2$。
+\begin{proof}
+$p^2$ 的因子对只有 $(1,p^2)$ 与 $(p,p)$。前者给 $b=(p^2-1)/2$，$a-b=1$，属平凡解被 $a-b>1$ 排除；后者给 $b=0$。$b=0$ 不在 $t\ge1$ 的序列中，故必漏。
+\end{proof}
+
+\noindent\textit{注.} T40 是不可省的边界：$5\sim10^5$ 内 $p^2$ 型合数共 $63$ 个，若把 $b=0$ 从主循环里删掉，这 $63$ 个全部被判为素数。这条与主判据的 $a-b>1$ 条件是同一个对象的两面。
+
+\T{T41（$b=0$ 只落在 $6k+1$ 型 $N$ 上）}
+若 $N=a^2$（即 $b=0$ 对应的解），则 $N\not\equiv5\pmod6$；若再要求 $\gcd(N,6)=1$，则只能 $N\equiv1\pmod6$。
+\begin{proof}
+平方模 $6$ 的值域是 $\{0,1,3,4\}$：$a\equiv0,1,2,3,4,5\pmod6$ 分别给出 $a^2\equiv0,1,4,3,4,1$，取不到 $5$。故 $b=0$ 不可能出现在 $6k+5$ 型 $N$ 上。再由 T14/T15，$N\equiv1$ 属 B 组、$N\equiv5$ 属 A 组，于是 $b=0$ 这条边只属于 B 组。
+\end{proof}
+
+\noindent\textit{注.} T41 与 T40 合成闭环：$p\ge5$ 素数必满足 $p\equiv\pm1\pmod6$，故 $p^2\equiv1\pmod6$ 恒成立——$p^2$ 型的解只可能落在 $b=0$，而 $b=3t$（$t\ge1$）通道对它全漏（T40）。这同时解释了为什么 A 组（$6k+5$）从不需要 $b=0$ 分支：那类 $N$ 根本不是平方数。
+
+\T{T42（合数必有非平凡因子对）}
+设 $N\ge2$ 且 $N$ 不是素数，则存在 $1<d\le e$ 使 $de=N$。
+\begin{proof}
+由 \texttt{Nat.exists\_dvd\_of\_not\_prime}，存在 $m$ 使 $m\mid N$ 且 $m\ne1$、$m\ne N$。写 $N=me$。
+若 $e=1$ 则 $N=m$，与 $m\ne N$ 矛盾，故 $e\ne1$；又 $N\ge2$ 与 $m\mid N$ 给出 $m\ge2$，于是 $e\ge1$ 且 $e\ne1$，即 $1<e$。
+按 $m\le e$ 与否排序：若 $m\le e$ 取 $(d,e)=(m,e)$，否则取 $(d,e)=(e,m)$。两种情形都给出 $1<d\le e$ 且 $de=N$。
+\end{proof}
+
+\noindent\textit{注.} T38 走的是「有因子对 $\Rightarrow$ 通道上有解」的构造方向，T42 补的是「合数 $\Rightarrow$ 因子对一定存在」的存在方向。两条合读，窗口 $b\in(0,b_{\max}]$ 才真正非空：T37 给上界，T42 保证这扇窗里确实有东西。T42 的证明经 \texttt{Classical.choice}，是本文少数非构造性的引理之一，但它只是存在性陈述，不参与主判据的执行路径。
+
+\section{机器核验}
+
+核验脚本 \texttt{verify\_t40.py} 与本文逐条对应，命令为
+\begin{center}
+\texttt{python verify\_t40.py 100000}
+\end{center}
+输出写入 \texttt{verify\_t40\_output.txt}。判定口径：恒等式用 SymPy 符号展开；余类与整性判据穷举；通道、完备性与边界在 $5\sim10^5$ 的全部 $6k\pm1$ 型整数上逐一验证。
+
+\begin{center}
+\small
+\begin{longtable}{@{}p{1.1cm}p{9.2cm}r@{}}
+\toprule
+编号 & 核验内容 & 样本量\\
+\midrule
+\endhead
+T1 & $(9m+6)^2=9(3m+2)^2$ & 400\\
+T2 & $(9m+3)^2=9(3m+1)^2$ & 400\\
+T3 & $(3m+2)^2=9m^2+12m+4$ & 200\\
+T4 & $(3m+1)^2=9m^2+6m+1$ & 200\\
+T5 & $(6m\pm1)^2\equiv1\pmod{12}$ & 600\\
+T6 & $(3k)^2\equiv0\pmod9$ & 800\\
+T7 & $x^2\bmod3\in\{0,1\}$ & 10{,}000\\
+T8 & $x^2\bmod9\in\{0,1,4,7\}$ & 10{,}000\\
+T9 & $x^2\equiv0\pmod3\iff3\mid x$ & 10{,}000\\
+T10 & $x^2\equiv1\pmod3\iff3\nmid x$ & 10{,}000\\
+T11 & $x^2\not\equiv2\pmod3$ & 10{,}000\\
+T12 & 模 $9$ 非剩余集 $=\{2,3,5,6,8\}$ & 6{,}000\\
+T13 & $a^2-b^2$ 奇 $\Rightarrow$ $a,b$ 奇偶相反 & 999{,}999\\
+T14 & $N\equiv1\,(6)\Rightarrow3\mid b$ & 11{,}882\\
+T15 & $N\equiv5\,(6)\Rightarrow3\mid a$ & 11{,}860\\
+T16 & B 组 $a^2=N+9t^2$ & 3{,}481\\
+T17 & A 组 $b^2=9s^2-N$ & 6{,}241\\
+T18 & $(3k)^2\bmod24\in\{0,9,12\}$ & 2{,}000\\
+T19 & B 通道可行 $\Rightarrow N\bmod9\in S_9$ & 13{,}204\\
+T20 & A 通道可行 $\Rightarrow N\bmod9\in\{0,2,5,8\}$ & 9\\
+T21 & $N\equiv1\,(6)\Rightarrow N\bmod9\in\{1,4,7\}$ & 100{,}000\\
+T22 & $N\equiv5\,(6)\Rightarrow-N\bmod9\in\{1,4,7\}$ & 100{,}000\\
+T23 & $3\mid N\iff N\bmod9\in\{0,3,6\}$ & 200{,}000\\
+T24 & 入口闸无假阴性 & 6\\
+T25 & $(2n-1)/3\in\Z\iff n\equiv2\,(3)$ & 20{,}000\\
+T26 & $(4n+3)/9\in\Z\iff n\equiv6\,(9)$ & 20{,}000\\
+T27 & 整点间隔 $=3$ & 33\\
+T28 & 整点间隔 $=9$ & 22\\
+T29 & $n\equiv6\,(9)\Rightarrow3\mid n$ & 5{,}000\\
+T30 & 两式不同时为整 & 20{,}000\\
+T31 & 闭式 $2q+1$、$4q+3$ & 6{,}000\\
+T32 & B 组 $\Delta b=3$ & 10{,}000\\
+T33 & B 组 $\Delta a^2=9(2t+1)$ & 10{,}000\\
+T34 & A 组 $\Delta a=3$，$\Delta b^2=9(2s+1)$ & 10{,}000\\
+T35 & B 组候选密度 $1/3$ & 100{,}000\\
+T36 & 跳步/盲扫 $=3:1$ & 100{,}000\\
+T37 & $b\le(N/p_{\min}-p_{\min})/2$ & 4{,}406\\
+T38 & 不漏解（$6k\pm1$ 合数全命中） & 23{,}742\\
+T39 & 候选总量 $\le\lfloor b_{\max}/3\rfloor+1$ & 20{,}000\\
+T40 & 素平方在 $t\ge1$ 通道全漏解 & 63\\
+T41 & $b=0$ 只落在 $6k+1$ 型 $N$；$6k+5$ 型无平方 & 105\\
+T42 & 合数必有非平凡因子对 $1<d\le e$，$de=N$ & 17{,}737\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\textbf{核验结论.} 42 条全部 PASS，无 FAIL，无例外样本。T38 的 $23{,}742$ 与 $5\sim10^5$ 内 $6k\pm1$ 型合数总数一致；T40 的 $63$ 与该区间内 $p^2$（$p\ge5$）的个数一致；T41 的 $105$ 是 $5\sim10^5$ 内与 $6$ 互素的完全平方数个数，全部落在 $N\equiv1\pmod6$，无一例 $N\equiv5$；T42 的 $17{,}737$ 是 $2\sim2\times10^4$ 内合数个数，逐个都取到了满足 $1<d\le e$ 的因子对，同期素数无一例外地取不到。
+
+\section{边界声明}
+
+\begin{enumerate}[leftmargin=2em]
+\item T38 是存在性结论，不含复杂度。扫描步数的量级仍由 $b_{\max}=O(N/p_{\min})$ 决定，这一点在本文不冒充定理。
+\item T24 只说入口闸不误杀，不说它加速；真正加速来自 T32--T36 的步长与密度。
+\item T30 说明 $(2n-1)/3$ 与 $(4n+3)/9$ 分属两条互斥的轨道，不可在同一 $n$ 上同时使用。
+\item T13 的样本量记为构造出的奇平方差对总数，非区间长度。
+\item T42 是纯存在性陈述，其证明经 \texttt{Classical.choice}，不提供因子本身；因子仍必须由扫描给出，这一点与本算法「不做随机化、不设兜底分解」的立场一致。
+\end{enumerate}
+
+\end{document}

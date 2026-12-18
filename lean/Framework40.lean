@@ -308,4 +308,33 @@ theorem t41b (N a : Int) (ha : a^2 = N) (hN : N % 6 = 1 ∨ N % 6 = 5) : N % 6 =
   · exact h
   · exact absurd h (t41a N a ha)
 
+/-! ## §9 非平凡因子对的存在性（T42） -/
+
+/-- T42（合数必有非平凡因子对）：`N ≥ 2` 且 `N` 不是素数，则存在 `1 < d ≤ e` 使 `d·e = N`。
+    T37/T38 只给出“若有解，则 `b ≤ b_max`”这一条件形式；本定理补上存在性那一半：
+    窗口 `b ∈ (0, b_max]` 非空的前提由此闭合。 -/
+theorem t42 (N : Nat) (hN : 2 ≤ N) (hcomp : ¬ N.Prime) :
+    ∃ d e : Nat, 1 < d ∧ d ≤ e ∧ d * e = N := by
+  obtain ⟨m, hmd, hm1, hmN⟩ := Nat.exists_dvd_of_not_prime hN hcomp
+  obtain ⟨e, he⟩ := hmd
+  have hmpos : 0 < m := by
+    rcases Nat.eq_zero_or_pos m with h | h
+    · rw [h, Nat.zero_mul] at he
+      omega
+    · exact h
+  have hm2 : 1 < m := by omega
+  have he1 : e ≠ 1 := by
+    intro h
+    rw [h, Nat.mul_one] at he
+    exact hmN he.symm
+  have hepos : 0 < e := by
+    rcases Nat.eq_zero_or_pos e with h | h
+    · rw [h, Nat.mul_zero] at he
+      omega
+    · exact h
+  have he2 : 1 < e := by omega
+  rcases Nat.le_total m e with hle | hle
+  · exact ⟨m, e, hm2, hle, he.symm⟩
+  · exact ⟨e, m, he2, hle, by rw [Nat.mul_comm]; exact he.symm⟩
+
 end LaoChen40
