@@ -1,6 +1,6 @@
-# 老陈模幂轨道定理 · 40 条 Lean 4 形式化
+# 老陈模幂轨道定理 · 41 条 Lean 4 形式化
 
-生成时间：2026-12-18 18:35　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（43 个定理，对应 40 条）
+生成时间：2026-12-18 18:48　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（47 个定理名，对应 41 条 + 辅助引理）
 
 ## 编译与审计
 
@@ -10,7 +10,7 @@ lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-- 定理名 44 个，审计命中 46 个，缺失 0 个
+- 定理名 47 个，审计命中 49 个，缺失 0 个
 - `sorryAx` 出现次数：0
 - 编译告警：0
 - 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理
@@ -19,8 +19,8 @@ python stat_t40_axioms.py audit40_output.txt
 
 | 定理数 | 依赖公理 |
 |---:|---|
-| 20 | `propext, Quot.sound` |
-| 19 | `propext` |
+| 23 | `propext, Quot.sound` |
+| 21 | `propext` |
 | 5 | `propext, Classical.choice, Quot.sound` |
 
 ## 40 条对照表
@@ -31,7 +31,7 @@ python stat_t40_axioms.py audit40_output.txt
 | T2 | `t2` | `[propext]` | 平方恒等式 (9m+3)² = 9(3m+1)² |
 | T3 | `t3` | `[propext]` | 展开式 (3m+2)² = 9m²+12m+4 |
 | T4 | `t4` | `[propext]` | 展开式 (3m+1)² = 9m²+6m+1 |
-| T5 | `t5a+t5b` | `[propext]` | 12 ∣ (6m±1)² − 1 |
+| T5 | `t5a+t5b` | `[propext, Quot.sound]` | 12 ∣ (6m±1)² − 1 |
 | T6 | `t6` | `[propext]` | 9 ∣ (3k)² |
 | T7 | `t7` | `[propext]` | x² mod 3 ∈ {0,1} |
 | T8 | `t8` | `[propext]` | x² mod 9 ∈ {0,1,4,7} |
@@ -66,7 +66,10 @@ python stat_t40_axioms.py audit40_output.txt
 | T37 | `t37` | `[propext]` | v 随 u 单调不增 |
 | T38 | `t38` | `[propext, Quot.sound]` | 非平凡奇数因子对 ⟹ 通道解存在 |
 | T39 | `t39` | `[propext, Quot.sound]` | 候选 t 范围 b/3 ≤ bmax/3 |
-| T40 | `t40+t40_prime` | `[propext, Quot.sound]` | 无 d<e 因子对 ⟹ 无解；素平方 p² 闭死版（a−b=1） |
+| T40 | `t40+t40_prime` | `[propext, Quot.sound, Classical.choice]` | 无 d<e 因子对 ⟹ 无解；素平方 p² 闭死版（a−b=1） |
+| T41 | `sq_mod_six+t41a+t41b` | `[propext, Quot.sound]` | b=0 只落在 6k+1 型 N；6k+5 型无平方 |
+| — | `sq_mod_two` | `[propext]` | x² mod 2 = x mod 2 |
+| — | `le_of_sq_le_sq` | `[propext, Quot.sound]` | a² ≤ b² ⟹ a ≤ b |
 
 ## 表述口径说明
 

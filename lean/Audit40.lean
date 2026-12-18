@@ -285,6 +285,28 @@ theorem t40_prime (p : Nat) (hp : p.Prime) (a b : Nat)
       exact hfac
     have heq : a + b = 1 := Nat.eq_of_mul_eq_mul_left hp2 hf2
     omega
+/-! ## §8 b = 0 通道的模 6 定位（T41） -/
+
+/-- T41a：平方模 6 的值域是 `{0,1,3,4}`，取不到 5。 -/
+theorem sq_mod_six (a : Int) :
+    a^2 % 6 = 0 ∨ a^2 % 6 = 1 ∨ a^2 % 6 = 3 ∨ a^2 % 6 = 4 := by
+  have hm : a^2 % 6 = ((a % 6) * (a % 6)) % 6 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ a % 6 := Int.emod_nonneg a (by decide)
+  have h1 : a % 6 < 6 := Int.emod_lt_of_pos a (by decide)
+  interval_cases a % 6 <;> rw [hm] <;> decide
+
+/-- T41（b = 0 只有 6k+1 型 N）：`N = a²` 时必有 `N ≠ 5 (mod 6)`；
+    若再要求 `gcd(N,6) = 1`（即 `N mod 6 ∈ {1,5}`），则只能 `N ≡ 1 (mod 6)`。
+    配上 T14/T15（`N≡1` 走 b 通道、`N≡5` 走 a 通道），b = 0 这条边只属于 6k+1 族。 -/
+theorem t41a (N a : Int) (ha : a^2 = N) : N % 6 ≠ 5 := by
+  have h : N % 6 = a^2 % 6 := by omega
+  rcases sq_mod_six a with h0 | h0 | h0 | h0 <;> omega
+
+theorem t41b (N a : Int) (ha : a^2 = N) (hN : N % 6 = 1 ∨ N % 6 = 5) : N % 6 = 1 := by
+  rcases hN with h | h
+  · exact h
+  · exact absurd h (t41a N a ha)
 
 end LaoChen40
 
@@ -336,3 +358,6 @@ end LaoChen40
 #print axioms LaoChen40.t40
 #print axioms LaoChen40.le_of_sq_le_sq
 #print axioms LaoChen40.t40_prime
+#print axioms LaoChen40.sq_mod_six
+#print axioms LaoChen40.t41a
+#print axioms LaoChen40.t41b

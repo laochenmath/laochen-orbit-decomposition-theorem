@@ -61,6 +61,7 @@ PAIRS = [
     ("T38", ["t38"],   "非平凡奇数因子对 ⟹ 通道解存在"),
     ("T39", ["t39"],   "候选 t 范围 b/3 ≤ bmax/3"),
     ("T40", ["t40", "t40_prime"], "无 d<e 因子对 ⟹ 无解；素平方 p² 闭死版（a−b=1）"),
+    ("T41", ["sq_mod_six", "t41a", "t41b"], "b=0 只落在 6k+1 型 N；6k+5 型无平方"),
 ]
 
 # 辅助引理（不计入 40 条，但一并审计）
@@ -96,12 +97,12 @@ def main():
     missing = [n for _, names, _ in PAIRS for n in names if n not in got]
     if missing:
         print("!! 未找到审计结果：", ", ".join(missing))
-    print(f"40 条全部有审计结果：{not missing}")
+    print(f"{len(PAIRS)} 条全部有审计结果：{not missing}")
     print(f"无 sorry：{status_ok}")
     print()
 
     dist = collections.Counter()
-    for _, names, _ in PAIRS:
+    for _, names, _ in PAIRS + AUX:
         for n in names:
             dist[tuple(got.get(n, ["<缺失>"]))] += 1
 
@@ -110,21 +111,25 @@ def main():
         print(f"  {cnt:>3} 个  {list(ax)}")
     print()
 
-    print("40 条对照表：")
+    print(f"{len(PAIRS)} 条对照表（末尾两条为辅助引理）：")
     print(f"{'编号':<5}{'Lean':<16}{'公理':<34}断言")
     lines = []
-    for tid, names, desc in PAIRS:
+    for tid, names, desc in PAIRS + AUX:
         lname = "+".join(names)
-        axs = got.get(names[0], ["<缺失>"])
-        axs_s = "[" + ", ".join(axs) + "]"
+        merged = []
+        for n in names:
+            for ax in got.get(n, ["<缺失>"]):
+                if ax not in merged:
+                    merged.append(ax)
+        axs_s = "[" + ", ".join(merged) + "]"
         print(f"{tid:<5}{lname:<16}{axs_s:<34}{desc}")
         lines.append((tid, lname, axs_s, desc))
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     md = []
-    md.append("# 老陈模幂轨道定理 · 40 条 Lean 4 形式化\n")
+    md.append(f"# 老陈模幂轨道定理 · {len(PAIRS)} 条 Lean 4 形式化\n")
     md.append(f"生成时间：{now}　工具链：`leanprover/lean4:v4.36.0`　"
-              f"文件：`Framework40.lean`（43 个定理，对应 40 条）\n")
+              f"文件：`Framework40.lean`（{total_names} 个定理名，对应 {len(PAIRS)} 条 + 辅助引理）\n")
     md.append("## 编译与审计\n")
     md.append("```")
     md.append("lake env lean Framework40.lean   # 约 19 秒，0 warning")

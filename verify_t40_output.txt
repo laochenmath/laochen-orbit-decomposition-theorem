@@ -1,0 +1,43 @@
+T1   PASS  samples=400       (9m+6)^2 = 9(3m+2)^2
+T2   PASS  samples=400       (9m+3)^2 = 9(3m+1)^2
+T3   PASS  samples=200       (3m+2)^2 = 9m^2+12m+4
+T4   PASS  samples=200       (3m+1)^2 = 9m^2+6m+1
+T5   PASS  samples=600       (6m±1)^2 = 36m^2±12m+1 ≡ 1 (mod 12)
+T6   PASS  samples=800       (3k)^2 = 9k^2 ≡ 0 (mod 9)
+T7   PASS  samples=10000     x^2 mod 3 ∈ {0,1}
+T8   PASS  samples=10000     x^2 mod 9 ∈ {0,1,4,7}
+T9   PASS  samples=10000     x^2 ≡ 0 (mod 3) ⟺ 3 | x
+T10  PASS  samples=10000     x^2 ≡ 1 (mod 3) ⟺ 3 ∤ x
+T11  PASS  samples=10000     2 不是模 3 的平方剩余
+T12  PASS  samples=6000      模 9 非剩余集 = {2,3,5,6,8}
+T13  PASS  samples=999999    N=a^2-b^2 奇 ⟹ a、b 一奇一偶
+T14  PASS  samples=11882     N≡1 (mod 6) ⟹ 3 | b
+T15  PASS  samples=11860     N≡5 (mod 6) ⟹ 3 | a
+T16  PASS  samples=3481      B 组代换：a^2 = N + 9t^2
+T17  PASS  samples=6241      A 组代换：b^2 = 9s^2 - N
+T18  PASS  samples=2000      (3k)^2 mod 24 ∈ {0,9,12}（k 奇→9）
+T19  PASS  samples=13204     B 组可行 ⟹ N mod 9 ∈ {0,1,4,7}
+T20  PASS  samples=9         A 组可行 ⟹ N mod 9 ∈ {0,2,5,8}
+T21  PASS  samples=100000    N≡1 (mod 6) ⟹ N mod 9 ∈ {1,4,7}（B 闸恒通过）
+T22  PASS  samples=100000    N≡5 (mod 6) ⟹ -N mod 9 ∈ {1,4,7}（A 闸恒通过）
+T23  PASS  samples=200000    3 | N ⟺ N mod 9 ∈ {0,3,6}
+T24  PASS  samples=6         入口闸无假阴性：两通道在两个余类集上恒通过
+T25  PASS  samples=20000     (2n-1)/3 ∈ Z ⟺ n ≡ 2 (mod 3)
+T26  PASS  samples=20000     (4n+3)/9 ∈ Z ⟺ n ≡ 6 (mod 9)
+T27  PASS  samples=33        (2n-1)/3 的整点间隔为 3
+T28  PASS  samples=22        (4n+3)/9 的整点间隔为 9
+T29  PASS  samples=5000      n ≡ 6 (mod 9) ⟹ 3 | n，故与 n ≡ 2 (mod 3) 互斥
+T30  PASS  samples=20000     (2n-1)/3 与 (4n+3)/9 不同时为整数
+T31  PASS  samples=6000      闭式：(2n-1)/3 = 2q+1 (n=3q+2)，(4n+3)/9 = 4q+3 (n=9q+6)
+T32  PASS  samples=10000     B 组 t→t+1 ⟹ Δb = 3
+T33  PASS  samples=10000     B 组 Δa^2 = 9(2t+1)
+T34  PASS  samples=10000     A 组 s→s+1 ⟹ Δa = 3，Δb^2 = 9(2s+1)
+T35  PASS  samples=100000    B 组候选密度 = 1/3（b 只取 3 的倍数）
+T36  PASS  samples=100000    跳步/盲扫 迭代次数比 3:1
+T37  PASS  samples=4406      窗口上界 b ≤ (N/p_min − p_min)/2
+T38  PASS  samples=23742     不漏解：6k±1 合数必在两通道命中
+T39  PASS  samples=20000     候选总量 ≤ ⌊b_max/3⌋ + 1
+T40  PASS  samples=63        b=0 通道不可省：素平方在 t≥1 通道全漏解
+T41  PASS  samples=105       b=0 只落在 6k+1 型 N；6k+5 型无平方
+
+合计 41 条，PASS 41，FAIL 0，LIMIT=100000

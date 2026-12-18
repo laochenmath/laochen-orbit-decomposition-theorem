@@ -44,4 +44,7 @@
 'LaoChen40.t40' depends on axioms: [propext, Quot.sound]
 'LaoChen40.le_of_sq_le_sq' depends on axioms: [propext, Quot.sound]
 'LaoChen40.t40_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen40.sq_mod_six' depends on axioms: [propext]
+'LaoChen40.t41a' depends on axioms: [propext, Quot.sound]
+'LaoChen40.t41b' depends on axioms: [propext, Quot.sound]
 exit=0
