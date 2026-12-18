@@ -7,14 +7,14 @@ abstract: >-
   N 合数当且仅当存在 b 使 b^2 ≡ N-1 (mod 3)、a^2 = N+b^2 且 a-b>1；
   并给出扫描代价闭式 σ(N)=(N/u*-u*)/2、上界 10σ ≤ N-25、
   取等的充要条件 u*=5，以及模数扩张下的联合筛密度乘积性。
-  Lean 4 + Mathlib 形式化共 72 条命题（64 theorem + 8 lemma），
+  Lean 4 + Mathlib 形式化共 110 条命题：主定理库 72 条（64 theorem + 8 lemma）+ 框架层 38 条 theorem，
   公理依赖仅 propext / Classical.choice / Quot.sound。
 authors:
   - family-names: "陈"
     given-names: "军清"
     affiliation: "独立研究者"
-version: "1.0.0"
-date-released: "2026-12-11"
+version: "1.0.3"
+date-released: "2026-12-18"
 license: "MIT"
 doi: "10.5281/zenodo.25109289"
 url: "https://doi.org/10.5281/zenodo.25109289"

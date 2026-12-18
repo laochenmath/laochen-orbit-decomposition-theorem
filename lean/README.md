@@ -1,36 +1,115 @@
 # lean/ —— 可复现的形式化工程
 
-本目录是 `LaoChenOrbit.lean` 的完整构建上下文：`lean-toolchain`（v4.36.0）、`lakefile.toml`、`lake-manifest.json`，以及源码本身（72 条命题 = 64 `theorem` + 8 `lemma`，1,540 行 / 75,073 字节）。
+> **先说最容易读错的一处：这套体系里有两个彼此独立的层。任何倍数、任何"快了多少倍"，都必须先标明它属于哪一层，否则会被串着用错。**
+
+## 目录内容
+
+| 文件 | 内容 | 规模 |
+|---|---|---|
+| `LaoChenOrbit.lean` | 主定理库：判据、解数闭式、枚举上界、首中闭式、复杂度夹定 | 75,073 B，72 条命题（64 theorem + 8 lemma）+ 11 def + 19 example |
+| `Framework.lean` | 知识框架的分层落点：轨道锁定、指纹有限性、窗口宽度、3-轨道、跳步、加速搜索 | **38 条 theorem**、4 def |
+| `Ledger.lean` | 台账 CSV 读取器，单向 `import Framework`，定理库不反向依赖 | 定义层，不含定理 |
+| `Check.lean` | 核验脚本：38 条 `#print axioms` + 4 组 `#eval` | 一次性跑完 |
+| `CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录 | 13 节 |
+| `axiom_audit.txt` | 38 条定理的公理依赖逐条 + 四个源文件 SHA-256 + 复跑命令 | 可复跑 |
+| `lakefile.toml` / `lean-toolchain` / `lake-manifest.json` | 构建上下文（Lean v4.36.0，Mathlib `fc4f59e5`） | — |
+
+分层原则：**硬定理层**（`theorem`，全部真证）、**数据定义层**（`Fingerprint` / `Row`，可计算定义）、**经验层**（`EmpiricalCell`，只带 `proved/measured/conjectured` 标签，永不出现在定理位置）。经验值不得升格为定理——这一点由类型系统强制，不靠自觉。
+
+## 常数层与量级层
+
+**量级层决定"要走多少步"。** 步数的精确表达式是
+
+$$\sigma(N)=\frac{N/u^{*}-u^{*}}{2},\qquad u^{*}=\max\{u:u\mid N,\ 2\le u,\ u^{2}\le N\},$$
+
+两侧被夹定：最坏情形 $10\sigma\le N-25$ 且对无穷多 $N=5p$ 取等，故 $\Theta(N)$；因子均衡分支（$N\le4u^{*2}$）给出 $\sigma\le 3u^{*}/2\le 3\sqrt N/2$，故 $O(\sqrt N)$。**这一层不是加速贡献，而是对费马分解结构的刻画。**它把"这套算法多快"变成了 $\sigma$ 的公式，但 $\sigma$ 的尺度本身不可再由筛子改进。
+
+**常数层决定"每一步是否都要试"。** 在这一层的动作只有两件：
+
+- 联合模筛（模 3、8、7、11、13）把精确试除总量压到原来的 $1/14.94$；
+- 模 3 定向作步长（跳步）把候选压到 $1/3$。
+
+两者都只乘常数，**一个 $\Theta$ 都不动**。
+
+## 三个数字的正确用法
+
+| 数字 | 属于哪层 | 正确说法 | 错误说法 |
+|---|---|---|---|
+| $1/14.94$ | 常数层 | 五级联合筛后试除总量之比 | "快了 15 倍" |
+| $1/3$ | 常数层 | 相对**不做模 3 筛的裸扫**的候选比 | "$1/14.94\times1/3=1/44.8$" |
+| $N/30$ | 两层相乘 | $N=5p$ 族上候选数 $\approx\sigma/3\approx N/30$ | "算法快了 30 倍" |
+
+三条禁令，写在这里以免后续反复解释：
+
+1. **$1/3$ 不能乘在 $1/14.94$ 上。** 主文档表 2 的"模 3"行本来就是只按 $b\equiv0\pmod 3$ 统计的，跳步正是这一行的执行方式。再乘一次是把同一层筛两遍。
+2. **$N/30$ 不是单一层的结论。** 它等于 $\sigma$ 在 $5p$ 族上的具体值（$N/10$）乘跳步（$1/3$）。前者来自量级层，后者来自常数层，混起来说会让人以为算法进入了新的复杂度类。
+3. **$\Theta(N/p_{\min})$ 没有被任何筛子改动。** 筛子让人在 $0\ldots\sigma$ 这段路上少做几次试除，不能让人少走这段路。
+
+判断口诀：看到倍数先问一句——**它动的是 $\sigma$，还是候选密度？** 动 $\sigma$ 的属于量级层，动密度的属于常数层。
 
 ## 构建
 
+`lakefile.toml` 用相对路径依赖 `path = "../mathlib4"`，所以 Mathlib 必须放在**仓库根目录**（`mathlib4/`，已被 `.gitignore` 排除），不要塞进 `lean/`。
+
 ```bash
-# 1) 取 Mathlib 对齐版本（v4.36.0 / commit fc4f59e5），放在本仓库根目录：
+# 1) 取 Mathlib 对齐版本（v4.36.0 / commit fc4f59e5），放在仓库根目录：
 git clone https://github.com/leanprover-community/mathlib4.git mathlib4
 cd mathlib4 && git checkout v4.36.0
 
 # 2) 回到 lean/ 构建
 cd ../lean
-lake build          # 预期：Build completed successfully (2088 jobs)
+lake build          # 全库（LaoChenOrbit + Framework + Ledger）→ 4160 jobs
+lake build LaoChenOrbit   # 只编主定理库 → 2088 jobs
 ```
 
-`lakefile.toml` 用的是相对路径依赖 `path = "../mathlib4"`，所以 Mathlib 必须放在**仓库根目录**（`mathlib4/`，已被 `.gitignore` 排除），不要塞进 `lean/` 里面。
+Mathlib 首次拉取体积约 6.8 GB；若本机已有，直接软链或复制到仓库根即可。Windows 下必须设 `ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0`，否则 `lake.exe` 会触发 elan 自更新并卡住。
 
-Mathlib 首次拉取体积约 6.8 GB；若本机已有，直接软链或复制到仓库根即可，无需重新下载。
-
-## 核验公理
+## 核验公理依赖
 
 ```bash
-lake env lean --stdin <<'EOF'
-import LaoChenOrbit
-open LaoChen
-#print axioms odd_power_one_step
-#print axioms equal_set_classification
-EOF
+lake build                # Check.lean 要 import Framework，必须先构建
+lake env lean Check.lean
 ```
 
-每条命题的 `#print axioms` 均应只出现 `propext`、`Classical.choice`、`Quot.sound`；全库 0 个 `sorry`、0 个 `admit`。
+输出应全为 `propext / Classical.choice / Quot.sound`，无 `sorryAx`。单文件 `lean X.lean` 只生成到当前目录，要让 `Check.lean` 引用到必须先 `lake build`。
+
+最近一次完整审计的结果存在 `axiom_audit.txt`，包含 38 条的公理依赖与四个源文件 SHA-256。三种组合是 `[propext]`、`[propext, Quot.sound]`、`[propext, Classical.choice, Quot.sound]`，没有第四种。
+
+## `Framework.lean` 的层次
+
+| 层 | 内容 | 条数 |
+|---|---|---|
+| 一 | 6k±1 必要性与逆否、A/B 分组 | 4 |
+| 二～四 | 分组不改轨道、平凡解唯一、因子对同奇、a 上沿与取达 | 6 |
+| 五 | 六模指纹：$\mathrm{lcm}(6,8,12,24,36,48)=144$，指纹至多 144 类 | 2 |
+| 窗口 | $\sqrt N\le a\le(p+N/p)/2$ 与窗口宽度、$\le p/2$ 的收紧 | 5 |
+| 九 | 3-轨道钉死：$N\equiv1$ 则 $3\mid b$、$N\equiv5$ 则 $3\mid a$；$(3k)^2\bmod 24\in\{0,9,12\}$ | 6 |
+| 十 | 跳步：相邻候选之间无解、区间内 3 的倍数计数 | 6 |
+| 十一 | 加速搜索：扫描序列、完备性、模 9 两处落点、总候选数 | 9 |
+
+合计 38 条，0 sorry、0 admit。
+
+两处结论与常见说法不同，单独写明：
+
+- $(3k)^2\bmod 24$ 有**三个**值 $0,9,12$，不是两个。最小反例 $k=2$：$36\bmod 24=12$。
+- 模 9 筛在 **B 组是零增益**（按 $3\mid b$ 枚举时 $a^2\equiv N\pmod 9$ 自动成立），在 **A 组才有效**（$b^2\equiv-N\pmod 9$ 把 $b^2$ 的模 9 余类唯一钉死，可在开方前判死）。
 
 ## 口径
 
-`native_decide` 共 16 处，全部位于 `example`；定理体内另有 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）用于数值收口。分类（`stat_lean.py` 逐块解析）：decide 型 16 / 算术型 40 / 结构型 16。
+- **jobs**：`LaoChenOrbit` 单独编译是 2,088 jobs；含 `Framework` + `Ledger` 的全库是 **4,160 jobs**。引用时不可混用。
+- **定理数**：`Framework.lean` 38 条；`LaoChenOrbit.lean` 72 条（64 theorem + 8 lemma）。主文档的"七十二条命题"指后者。
+- **公理**：`propext`、`Classical.choice`、`Quot.sound`，无其他。
+- **`native_decide`** 共 16 处，全部位于 `example`；定理体内另有 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）用于数值收口。
+
+## 命名
+
+2026-12-18 起全库统一，只有一套名字：
+
+- **方法**：老陈模幂轨道分解
+- **论文题**：《老陈模幂轨道分解定理：素数判定与合数分解》
+- **英文**：Lao Chen's modular orbit decomposition theorem
+- **来源**：老陈差幂研究
+
+Lean 命名空间 `LaoChen`。「模幂轨道」是同余式 $b^{2}\equiv N-1\pmod 3$ 所确定的候选集合，不是修辞。
+
+「法」字不入名。以下写法出现即视为错误：**老陈模幂轨道分解法**（末尾多一个"法"）、**老陈模幂轨道法分解法**（中间多一个"法"）、**模幂分解定理**、**老陈模幂分解定理**（丢了"轨道"）。「老程」是笔误，同样不得出现在标题、代码注释、台账表头或文档中。

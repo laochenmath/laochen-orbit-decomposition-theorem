@@ -1,5 +1,5 @@
 name = "lc_orbit"
-defaultTargets = ["LaoChenOrbit"]
+defaultTargets = ["LaoChenOrbit", "Framework", "Ledger"]
 
 [[require]]
 name = "mathlib"
@@ -7,3 +7,10 @@ path = "../mathlib4"
 
 [[lean_lib]]
 name = "LaoChenOrbit"
+
+[[lean_lib]]
+name = "Framework"
+
+[[lean_lib]]
+name = "Ledger"
+

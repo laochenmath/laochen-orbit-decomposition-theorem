@@ -1,0 +1,101 @@
+# 公理审计记录
+
+生成时间：2026-12-18
+工具链：leanprover/lean4:v4.36.0
+Mathlib：`../mathlib4`（本机位于 `D:\lean\mathlib4`）
+全库编译：`lake build` → 4160 jobs 通过
+
+## 源文件 SHA-256
+
+两套口径，按用途选。两套只差 CR 字节，内容完全相同。
+
+**A. 仓库存储形态（LF 行尾）**——clone 后复算用这一套（`.gitattributes` 设 `* text=auto eol=lf`）：
+
+```
+Framework.lean     813253692C0B609EC623C4E106BF11A70CCF70B82CAB9F14BD05045535ACCB57  20679 B
+Ledger.lean        F8F48CF5A559C4DD211F749A59E08E916567B926AF3359A83652CB69C95BD264   6790 B
+LaoChenOrbit.lean  F35943F16B3A46E4066A84A4812E5C20A643C0BE2DE920DFEDBAD6BBA7C1A54D  73534 B
+lakefile.toml      4D6838136EC2FEDCE4E131A80AE028BD0F8C22D0DB9A757F1E659ECACCC16ADD    226 B
+```
+
+**B. Windows 工作区（CRLF 行尾）**——本机 `D:\lean\lc_orbit` 复算用这一套：
+
+```
+Framework.lean     4BFAFCD31D4E6AB20FE130B44C2F82FBB9957722FBB47B798EC7744E10740DED  21159 B
+Ledger.lean        A42CDF15D9EEFDFFF2EF36F41D02705E11899046A8D6E17A8D6612D96F50B627   6791 B
+LaoChenOrbit.lean  45654140B3942116AFA0ED02993328F618354A867385E0E0B9D2C11A5F7045E9  75073 B
+lakefile.toml      4D6838136EC2FEDCE4E131A80AE028BD0F8C22D0DB9A757F1E659ECACCC16ADD    226 B
+```
+
+`lakefile.toml` 两套哈希相同，因为它本来就是 LF。
+
+## 结论
+
+38 条定理，公理依赖只有三种组合：
+
+- [propext]
+- [propext, Quot.sound]
+- [propext, Classical.choice, Quot.sound]
+
+无 sorryAx，无自定义 axiom。三种组合中出现的公理全部属于 Lean 内核标准公理，未引入任何项目专属公理。
+
+## 逐条输出
+'LaoChen.Charter.prime_mod_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.not_prime_of_bad_channel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.channel_B_mod3' depends on axioms: [propext, Quot.sound]
+'LaoChen.Charter.channel_A_mod3' depends on axioms: [propext, Quot.sound]
+'LaoChen.Charter.sq_gt_sqrt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.trivial_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.pair_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.amax_sq_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.amax_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.sqrt_le_of_le_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.le_sqrt_of_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.window_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.window_width_minFac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.window_le_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.fingerprint_eq_of_modEq' depends on axioms: [propext]
+'LaoChen.Charter.fingerprint_card_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.group_does_not_change_orbit' depends on axioms: [propext, Quot.sound]
+'LaoChen.Charter.three_dvd_of_sq_mod_three_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.three_dvd_b_of_mod_six_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.three_dvd_a_of_mod_six_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.sq_mod_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.sq_three_mod_24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.sq_three_mod_24_of_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.nine_dvd_sq_of_three_dvd' depends on axioms: [propext]
+'LaoChen.Charter.orbit_mod_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.group_A_stride' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.group_B_stride' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.card_multiples_of_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.stride_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+(some (LaoChen.Charter.Channel.B), some (LaoChen.Charter.Channel.A), some (LaoChen.Charter.Channel.B), none, none)
+true
+[0, 9, 12, 9, 0, 9, 12, 9, 0, 9, 12, 9]
+6
+'LaoChen.Charter.scanA_length' depends on axioms: [propext]
+'LaoChen.Charter.scanB_length' depends on axioms: [propext]
+'LaoChen.Charter.scanA_span' depends on axioms: [propext]
+'LaoChen.Charter.scanA_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.scanB_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.scanB_mod_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.scanA_mod_nine' depends on axioms: [propext, Quot.sound]
+[3, 6, 9, 12, 15]
+[3, 6, 9, 12]
+'LaoChen.Charter.scanB_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen.Charter.scanA_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+---
+
+复跑方式（仓库语境）：
+
+    cd lean
+    lake build
+    lake env lean Check.lean
+
+本机（Windows，`D:\lean\lc_orbit`）：
+
+    cd /d D:\lean\lc_orbit
+    set ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+    %USERPROFILE%\.elan\bin\lake.exe build
+    %USERPROFILE%\.elan\bin\lake.exe env lean Check.lean

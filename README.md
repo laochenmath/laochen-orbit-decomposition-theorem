@@ -6,9 +6,10 @@
 
 | 项目 | 状态 |
 | --- | --- |
-| 命题数 | **72 条**（64 `theorem` + 8 `lemma`），另 12 `def`、19 `example` |
-| Lean 规模 | 1,540 行 / 75,073 字节，`lake build` → **2,088 jobs** 通过 |
-| 公理依赖 | 全部 72 条 `#print axioms` 只出现 `propext`、`Classical.choice`、`Quot.sound`；`sorry` 0、`admit` 0；`native_decide` 16 处，全在 `example`；另 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）在定理体内做数值收口 |
+| 命题数 | 主定理库 **72 条**（64 `theorem` + 8 `lemma`），另 12 `def`、19 `example`；框架层 **38 条 `theorem`** + 4 `def`（v1.0.3 新增） |
+| Lean 规模 | 主定理库 1,540 行 / 75,073 字节；框架层 `Framework.lean` 21,159 字节、`Ledger.lean` 6,791 字节 |
+| 构建 | 主定理库 `lake build LaoChenOrbit` → **2,088 jobs**；三库全建（含 `Framework`、`Ledger`）→ **4,160 jobs** |
+| 公理依赖 | 全部 72 条 + 38 条 `#print axioms` 只出现 `propext`、`Classical.choice`、`Quot.sound`，无第四种组合；`sorry` 0、`admit` 0；`native_decide` 16 处，全在 `example`；另 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）在定理体内做数值收口 |
 | 数值层 | T1–T34，Python 3.13，全量复跑，样本人人可重建 |
 | 文档 | 32 页 PDF，§9 附 ①–⑫ LaTeX 定稿，可直接粘贴 |
 
@@ -51,6 +52,32 @@ $$N\ \text{合数}\iff\exists b\in B(N),\ a^{2}=N+b^{2},\ a-b>1.$$
 
 ---
 
+## 2.5 形式化层：三库分工与"常数层 / 量级层"二分
+
+v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验材料：
+
+| 模块 | 内容 | 规模 |
+| --- | --- | --- |
+| `lean/LaoChenOrbit.lean` | 主定理库（判据、解数闭式、枚举上界、首中闭式、复杂度夹定） | 72 条命题 |
+| `lean/Framework.lean` | 知识框架的分层落点：轨道锁定、指纹有限性（模 144）、窗口、3-轨道、跳步、加速搜索 | **38 条 theorem** + 4 def |
+| `lean/Ledger.lean` | 台账 CSV 读取器，单向 `import Framework`，定理库不反向依赖 | 定义层，无定理 |
+| `lean/Check.lean` | 38 条 `#print axioms` + 4 组 `#eval` 的核验脚本 | — |
+| `lean/axiom_audit.txt` | 38 条公理依赖逐条 + 四文件 SHA-256 + 复跑命令 | — |
+| `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录 | 13 节 |
+
+**分层不是排版，是类型强制。** 硬定理层用 `theorem`（必须真证）；数据定义层是 `Fingerprint` / `Row` 这类可计算定义；经验层是 `EmpiricalCell`，只带 `proved / measured / conjectured` 标签，**永不出现在定理位置**。经验值想升格为定理，编译期就过不去，不靠自觉。
+
+**这层新增的内容里有一处必须与主库分开计口径。** README 全文所有倍数都分属两层：
+
+- **量级层**管"要走多少步"，即 $\sigma(N)=(N/u^{*}-u^{*})/2$。最坏 $10\sigma\le N-25$（无限多 $N=5p$ 取等）故 $\Theta(N)$，均衡分支 $\sigma\le 3u^{*}/2\le 3\sqrt N/2$ 故 $O(\sqrt N)$。筛子改不动这一层。
+- **常数层**管"每一步要不要试"：联合模筛把试除总量压到 $1/14.94$，模 3 跳步把候选压到 $1/3$，两者都只乘常数。
+
+三条禁令：$1/3$ **不能**再乘到 $1/14.94$ 上（表 2 的"模 3"行本来就是按 $b\equiv0\pmod 3$ 统计的，跳步正是这一行的执行方式）；$N/30$ 是两层相乘（$5p$ 族的 $\sigma\approx N/10$ 乘 $1/3$），不是"快了 30 倍"；$\Theta(N/p_{\min})$ 未被任何筛子改动。
+
+**加速算法的正确性已成定理链**，落在 `Framework.lean` 层十一与论文 §6 末的《加速算法的正确性》小节：扫描序列（定义 6.8）→ 不漏解（6.9）→ 模 9 两处落点（6.10，B 组零增益、A 组才对 $b$ 有实增益）→ 候选密度 $1/3$（6.11）→ 总候选数 $\lceil(\delta+1)/3\rceil\le(N-25)/30+1$（6.12）→ 代入 $\sigma$ 与定理 5.1（推论 6.13）。两条具体纠错写在 `lean/README.md`：$(3k)^2\bmod 24$ 有**三个**值 $0,9,12$（$k=2$ 即反例），不是两个。
+
+---
+
 ## 3. 边界自陈（本文先写，不等别人来写）
 
 - **"取等 $\iff N$ 为 $5p$" 不成立。** $125=5^{3}$ 是反例，正确的充要条件是 $u^{*}=5$（定理 4.11）。$125$ 因此不是例外，而是正例：$u^{*}(125)=5$。
@@ -70,7 +97,10 @@ $$N\ \text{合数}\iff\exists b\in B(N),\ a^{2}=N+b^{2},\ a-b>1.$$
 | `老陈模幂轨道定理_形式化证明.html` | 上述 PDF 的自包含源（A4 打印 CSS + MathJax tex-svg） |
 | `LaoChenOrbit_mathlib.lean` | Lean 4 源文件副本，64 theorem / 8 lemma / 12 def / 1,540 行 / 75,073 字节 |
 | `LaoChenOrbit.lean` | 无 Mathlib 依赖的核心库版（第一轮产物，5,603 字节） |
-| `lean/` | **可复现工程**：`LaoChenOrbit.lean` + `lakefile.toml` + `lean-toolchain`（v4.36.0）+ `lake-manifest.json`；把 Mathlib 放到仓库根即可 `lake build`（见 `lean/README.md`） |
+| `lean/` | **可复现工程**（三库）：`LaoChenOrbit.lean` + `Framework.lean` + `Ledger.lean` + `lakefile.toml` + `lean-toolchain`（v4.36.0）+ `lake-manifest.json`；把 Mathlib 放到仓库根即可 `lake build`（见 `lean/README.md`） |
+| `lean/Check.lean` | 公理核验脚本：38 条 `#print axioms` + 4 组 `#eval`（通道判别、指纹模 144、三通道序列、区间计数） |
+| `lean/axiom_audit.txt` | 38 条公理依赖逐条记录 + 四个源文件 SHA-256 + 复跑命令 |
+| `lean/CHARTER_MAPPING.md` | 框架九节每条陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订与命名决策 |
 | `lc_orbit_verify.py` | T1–T10：轨道判据、计数闭式、伪代码误判复现 |
 | `lc_scan_bound.py` | T11–T19：扫描区间上界、开方计价、首中步数精确式 |
 | `lc_joint_scan.py` | T20–T23：模 3/5/7/8/11/16 密度与通道数、逐级试除总量 |
