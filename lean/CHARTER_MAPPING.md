@@ -55,11 +55,11 @@ lcm(6, 8, 12, 24, 36, 48) = 2⁴·3² = 144
 
 | 模集合 | 最小公共底 |
 |---|---|
-| $\{6,8,12,24\}$ | **24**（$6,8,12$ 都整除 $24$，`m6/m8/m12` 由 `m24` 唯一决定；48 只是 24 的倍数，非最小） |
+| $\{6,8,12,24\}$ | **24**（$6,8,12$ 都整除 $24$，`mod6/mod8/mod12` 由 `mod24` 唯一决定；48 只是 24 的倍数，非最小） |
 | $\{6,8,12,24,36\}$ | **72** |
 | $\{6,8,12,24,36,48\}$ | **144** |
 
-$36\nmid48$，所以"模 $48$ 定六模"是假命题：差 $48$ 的两个数，六个模里五个相同、只有 `m36` 不同。`Check.lean` 末尾三条 `#eval` 是这条的机器证据（输出 `true`、`(false, true)`、`(true, false)`）。`Fingerprint` 结构里的 `m48` 只是第六个分量，不是底。
+$36\nmid48$，所以"模 $48$ 定六模"是假命题：差 $48$ 的两个数，六个模里五个相同（$6,8,12,24,48$）、只有 `mod36` 不同。`Check.lean` 末尾三条 `#eval` 是这条的机器证据（输出 `true`、`(false, true)`、`(true, false)`）。`Fingerprint` 结构的六个字段自 v1.0.10 起改名为 `mod6..mod48`，每个都只是"某个模上的分量"，不是底。
 
 ## 三、三处没有进形式化，理由写明
 
@@ -161,7 +161,7 @@ $$\sqrt N\;\le\;a\;\le\;\frac{p+N/p}{2},\qquad \text{窗口宽度}=\frac{(\sqrt{
 
 `Ledger.lean`，`namespace LaoChen.Ledger`，单独一个 `lean_lib`，只 `import Framework` 单向取类型，定理库不反向依赖它——台账代码出任何问题都碰不到 23 条硬定理的证明链。
 
-CSV 15 列：`m6 m8 m12 m24 m36 m48 samples minA minB ratioA ratioB channel square hits misses`。
+CSV 15 列：`m6 m8 m12 m24 m36 m48 samples minA minB ratioA ratioB channel square hits misses`。列名里的 `m6..m48` 沿用旧写法以免历史台账对不上，与 Lean 字段 `Fingerprint.mod6..mod48` 一一对应（v1.0.10 起字段改名）。
 
 三个入口：
 

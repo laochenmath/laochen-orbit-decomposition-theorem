@@ -5,7 +5,9 @@
   (`Fingerprint` / `Channel`)，不向定理库回吐任何声明，
   因此台账代码出任何问题都不会污染 17+5 条硬定理的证明链。
 
-  CSV 列序（15 列，首行为表头，读取时跳过）：
+  CSV 列序（15 列，首行为表头，读取时跳过）。
+  列名沿用 `m6..m48`，与 Lean 字段 `Fingerprint.mod6..mod48` 一一对应；
+  列名里的 `m` 指"这一列是模 N 的分量"，不代表 N 是六模的底（六模的底是 144）：
     0 m6   1 m8   2 m12  3 m24  4 m36  5 m48
     6 samples  7 minA  8 minB  9 ratioA  10 ratioB
     11 channel("A"/"B")  12 square(1/0)  13 hits  14 misses
