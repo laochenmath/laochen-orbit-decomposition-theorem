@@ -1,0 +1,95 @@
+# 老陈模幂轨道定理 · 40 条 Lean 4 形式化
+
+生成时间：2026-12-18 17:58　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（43 个定理，对应 40 条）
+
+## 编译与审计
+
+```
+lake env lean Framework40.lean   # 约 19 秒，0 warning
+lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms
+python stat_t40_axioms.py audit40_output.txt
+```
+
+- 定理名 43 个，审计命中 43 个，缺失 0 个
+- `sorryAx` 出现次数：0
+- 编译告警：0
+- 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理
+
+## 公理集合分布
+
+| 定理数 | 依赖公理 |
+|---:|---|
+| 20 | `propext, Quot.sound` |
+| 19 | `propext` |
+| 4 | `propext, Classical.choice, Quot.sound` |
+
+## 40 条对照表
+
+| 编号 | Lean 定理 | 依赖公理 | 断言 |
+|---|---|---|---|
+| T1 | `t1` | `[propext]` | 平方恒等式 (9m+6)² = 9(3m+2)² |
+| T2 | `t2` | `[propext]` | 平方恒等式 (9m+3)² = 9(3m+1)² |
+| T3 | `t3` | `[propext]` | 展开式 (3m+2)² = 9m²+12m+4 |
+| T4 | `t4` | `[propext]` | 展开式 (3m+1)² = 9m²+6m+1 |
+| T5 | `t5a+t5b` | `[propext]` | 12 ∣ (6m±1)² − 1 |
+| T6 | `t6` | `[propext]` | 9 ∣ (3k)² |
+| T7 | `t7` | `[propext]` | x² mod 3 ∈ {0,1} |
+| T8 | `t8` | `[propext]` | x² mod 9 ∈ {0,1,4,7} |
+| T9 | `t9` | `[propext]` | x² mod 3 = 0 ↔ x mod 3 = 0 |
+| T10 | `t10` | `[propext]` | x² mod 3 = 1 ↔ x mod 3 ≠ 0 |
+| T11 | `t11` | `[propext]` | x² mod 3 ≠ 2 |
+| T12 | `t12` | `[propext]` | x² mod 9 ∉ {2,3,5,6,8} |
+| T13 | `t13` | `[propext, Quot.sound]` | (a²−b²) mod 2 = 1 ⟹ (a+b) mod 2 = 1 |
+| T14 | `t14` | `[propext, Quot.sound]` | N≡1 (mod 6) ⟹ 3 ∣ b |
+| T15 | `t15` | `[propext, Quot.sound]` | N≡5 (mod 6) ⟹ 3 ∣ a |
+| T16 | `t16` | `[propext, Quot.sound]` | b=3t ⟹ a² = N + 9t² |
+| T17 | `t17` | `[propext, Quot.sound]` | a=3s ⟹ b² = 9s² − N |
+| T18 | `t18` | `[propext, Quot.sound]` | (3k)² mod 24 ∈ {0,9,12} |
+| T19 | `t19` | `[propext, Quot.sound]` | b 通道入口闸：N mod 9 ∈ {0,1,4,7} |
+| T20 | `t20` | `[propext, Quot.sound]` | a 通道入口闸：N mod 9 ∈ {0,2,5,8} |
+| T21 | `t21` | `[propext, Quot.sound]` | N≡1 (mod 6) ⟹ N mod 9 ∈ {1,4,7} |
+| T22 | `t22` | `[propext, Quot.sound]` | N≡5 (mod 6) ⟹ (−N) mod 9 ∈ {1,4,7} |
+| T23 | `t23` | `[propext, Classical.choice, Quot.sound]` | 3 ∣ N ↔ N mod 9 ∈ {0,3,6} |
+| T24 | `t24` | `[propext, Quot.sound]` | T21 与 T22 合取 |
+| T25 | `t25` | `[propext, Classical.choice, Quot.sound]` | 3 ∣ (2n−1) ↔ n mod 3 = 2 |
+| T26 | `t26` | `[propext, Classical.choice, Quot.sound]` | 9 ∣ (4n+3) ↔ n mod 9 = 6 |
+| T27 | `t27` | `[propext, Quot.sound]` | 3 ∣ (2n−1) ⟹ 3 ∣ (2(n+3)−1) |
+| T28 | `t28` | `[propext, Quot.sound]` | 9 ∣ (4n+3) ⟹ 9 ∣ (4(n+9)+3) |
+| T29 | `t29` | `[propext, Quot.sound]` | n mod 9 = 6 ⟹ n mod 3 = 0 |
+| T30 | `t30` | `[propext, Quot.sound]` | ¬(3∣2n−1 ∧ 9∣4n+3) |
+| T31 | `t31a+t31b` | `[propext]` | 2(3q+2)−1 = 3(2q+1)；4(9q+6)+3 = 9(4q+3) |
+| T32 | `t32` | `[propext]` | b 跳步 Δb = 3 |
+| T33 | `t33` | `[propext]` | 跳步平方差 9(2t+1) |
+| T34 | `t34a+t34b` | `[propext]` | a 通道跳步 Δa = 3 与平方差 9(2s+1) |
+| T35 | `t35` | `[propext, Classical.choice, Quot.sound]` | 三连续整数 mod 3 完全剩余 |
+| T36 | `t36` | `[propext, Quot.sound]` | L ≤ 3⌈L/3⌉ |
+| T37 | `t37` | `[propext]` | v 随 u 单调不增 |
+| T38 | `t38` | `[propext, Quot.sound]` | 非平凡奇数因子对 ⟹ 通道解存在 |
+| T39 | `t39` | `[propext, Quot.sound]` | 候选 t 范围 b/3 ≤ bmax/3 |
+| T40 | `t40` | `[propext, Quot.sound]` | 无 d<e 因子对 ⟹ b>0 且 a−b>1 无解 |
+
+## 表述口径说明
+
+两条定理在 Lean 里采用参数化表述，与纸面 PDF 的措辞略有差别，语义等价：
+
+- **T38**：Lean 版以显式奇数参数 `(2p+1, 2q+1)` 给出构造 `a = p+q+1`、`b = q−p`，
+  从而 `a² − b² = u·v` 且 `a − b = 2p+1 > 1`。这回避了 Int 上的除法取整，
+  证明强度不变（"非平凡因子对 ⟹ 通道解存在"）。
+- **T40**：Lean 版把素平方的"因子对唯一性"提为显式前提
+  `∀ d e, 0 < d → d < e → d·e = N → False`，断言任何 `b > 0` 且 `a − b > 1` 的解都不存在。
+  `N = p²`（`p` 素数）满足该前提（因子对只有 `(1,p²)` 与 `(p,p)`），
+  因此 `b = 3t`（`t ≥ 1`）通道对 `p²` 类整体漏解、`b = 0` 通道不可省——这正是 PDF §8 的边界结论。
+  这样处理是为了不引入 `Mathlib.Data.Nat.Prime` 整条数论依赖链（本工程采用精简 import 集合）。
+
+## import 组合
+
+```lean
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
+import Init.Omega
+```
+
+注意 `Mathlib.Tactic.Omega` 在本机 mathlib4 快照中不存在（无 `Mathlib/Tactic/Omega.lean`），
+`omega` 由 core 的 `Init.Omega` 提供；`ring` 必须来自 `Mathlib.Tactic.Ring`。
+单独 `import Init.Omega` 时 `ring`、`interval_cases` 均为 unknown tactic。

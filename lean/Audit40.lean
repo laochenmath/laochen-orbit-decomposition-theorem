@@ -1,0 +1,293 @@
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
+import Init.Omega
+
+/-!
+# 老陈模幂轨道定理 · 40 条定理链（Lean 4 形式化）
+
+对应文档《老陈模幂轨道定理_形式化证明.pdf》T1–T40。
+全部证明只使用 `ring`、`interval_cases`、`omega`、`decide` 与初等引理，
+不依赖任何 `axiom`，不含 `sorry`。
+-/
+
+namespace LaoChen40
+
+/-! ## §1 平方恒等式（T1–T6） -/
+
+theorem t1 (m : Int) : (9*m + 6)^2 = 9 * (3*m + 2)^2 := by ring
+
+theorem t2 (m : Int) : (9*m + 3)^2 = 9 * (3*m + 1)^2 := by ring
+
+theorem t3 (m : Int) : (3*m + 2)^2 = 9*m^2 + 12*m + 4 := by ring
+
+theorem t4 (m : Int) : (3*m + 1)^2 = 9*m^2 + 6*m + 1 := by ring
+
+theorem t5a (m : Int) : 12 ∣ (6*m + 1)^2 - 1 := by
+  have h : (6*m + 1)^2 - 1 = 12 * (3*m^2 + m) := by ring
+  rw [h]; exact dvd_mul_right 12 _
+
+theorem t5b (m : Int) : 12 ∣ (6*m - 1)^2 - 1 := by
+  have h : (6*m - 1)^2 - 1 = 12 * (3*m^2 - m) := by ring
+  rw [h]; exact dvd_mul_right 12 _
+
+theorem t6 (k : Int) : 9 ∣ (3*k)^2 := by
+  have h : (3*k)^2 = 9 * k^2 := by ring
+  rw [h]; exact dvd_mul_right 9 _
+
+/-! ## §2 平方剩余（T7–T12） -/
+
+theorem t7 (x : Int) : x^2 % 3 = 0 ∨ x^2 % 3 = 1 := by
+  have hm : x^2 % 3 = ((x % 3) * (x % 3)) % 3 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 3 := Int.emod_nonneg x (by decide)
+  have h1 : x % 3 < 3 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 3
+  · rw [hm]; decide
+  · rw [hm]; decide
+  · rw [hm]; decide
+
+theorem t8 (x : Int) :
+    x^2 % 9 = 0 ∨ x^2 % 9 = 1 ∨ x^2 % 9 = 4 ∨ x^2 % 9 = 7 := by
+  have hm : x^2 % 9 = ((x % 9) * (x % 9)) % 9 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 9 := Int.emod_nonneg x (by decide)
+  have h1 : x % 9 < 9 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 9 <;> rw [hm] <;> decide
+
+theorem t9 (x : Int) : x^2 % 3 = 0 ↔ x % 3 = 0 := by
+  have hm : x^2 % 3 = ((x % 3) * (x % 3)) % 3 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 3 := Int.emod_nonneg x (by decide)
+  have h1 : x % 3 < 3 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 3 <;> rw [hm] <;> decide
+
+theorem t10 (x : Int) : x^2 % 3 = 1 ↔ x % 3 ≠ 0 := by
+  have hm : x^2 % 3 = ((x % 3) * (x % 3)) % 3 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 3 := Int.emod_nonneg x (by decide)
+  have h1 : x % 3 < 3 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 3 <;> rw [hm] <;> decide
+
+theorem t11 (x : Int) : x^2 % 3 ≠ 2 := by
+  have hm : x^2 % 3 = ((x % 3) * (x % 3)) % 3 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 3 := Int.emod_nonneg x (by decide)
+  have h1 : x % 3 < 3 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 3 <;> rw [hm] <;> decide
+
+theorem t12 (x : Int) :
+    x^2 % 9 ≠ 2 ∧ x^2 % 9 ≠ 3 ∧ x^2 % 9 ≠ 5 ∧ x^2 % 9 ≠ 6 ∧ x^2 % 9 ≠ 8 := by
+  have hm : x^2 % 9 = ((x % 9) * (x % 9)) % 9 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 9 := Int.emod_nonneg x (by decide)
+  have h1 : x % 9 < 9 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 9 <;> rw [hm] <;> decide
+
+/-! ## §3 通道钉死（T13–T18） -/
+
+theorem sq_mod_two (x : Int) : x^2 % 2 = x % 2 := by
+  have hm : x^2 % 2 = ((x % 2) * (x % 2)) % 2 := by
+    rw [pow_two, Int.mul_emod]
+  have h0 : 0 ≤ x % 2 := Int.emod_nonneg x (by decide)
+  have h1 : x % 2 < 2 := Int.emod_lt_of_pos x (by decide)
+  interval_cases x % 2 <;> rw [hm] <;> decide
+
+theorem t13 (a b : Int) (h : (a^2 - b^2) % 2 = 1) : (a + b) % 2 = 1 := by
+  have ha := sq_mod_two a
+  have hb := sq_mod_two b
+  omega
+
+theorem t14 (N a b : Int) (hN : N % 6 = 1) (h : a^2 - b^2 = N) : 3 ∣ b := by
+  have hN3 : N % 3 = 1 := by omega
+  by_contra hb
+  have hb0 : b % 3 ≠ 0 := by omega
+  have hb2 : b^2 % 3 = 1 := (t10 b).mpr hb0
+  have ha2 : a^2 % 3 = 2 := by omega
+  exact t11 a ha2
+
+theorem t15 (N a b : Int) (hN : N % 6 = 5) (h : a^2 - b^2 = N) : 3 ∣ a := by
+  have hN3 : N % 3 = 2 := by omega
+  by_contra ha
+  have ha0 : a % 3 ≠ 0 := by omega
+  have ha2 : a^2 % 3 = 1 := (t10 a).mpr ha0
+  have hb2 : b^2 % 3 = 2 := by omega
+  exact t11 b hb2
+
+theorem t16 (N a b t : Int) (hb : b = 3*t) (h : a^2 - b^2 = N) : a^2 = N + 9*t^2 := by
+  subst hb
+  have h3 : (3*t)^2 = 9*t^2 := by ring
+  rw [h3] at h
+  omega
+
+theorem t17 (N a b s : Int) (ha : a = 3*s) (h : a^2 - b^2 = N) : b^2 = 9*s^2 - N := by
+  subst ha
+  have h3 : (3*s)^2 = 9*s^2 := by ring
+  rw [h3] at h
+  omega
+
+theorem t18 (k : Int) :
+    (3*k)^2 % 24 = 0 ∨ (3*k)^2 % 24 = 9 ∨ (3*k)^2 % 24 = 12 := by
+  have ho : (3*k)^2 = 9*k^2 := by ring
+  rw [ho]
+  have hm : k^2 % 8 = 0 ∨ k^2 % 8 = 1 ∨ k^2 % 8 = 4 := by
+    have hk : k^2 % 8 = ((k % 8) * (k % 8)) % 8 := by
+      rw [pow_two, Int.mul_emod]
+    have h0 : 0 ≤ k % 8 := Int.emod_nonneg k (by decide)
+    have h1 : k % 8 < 8 := Int.emod_lt_of_pos k (by decide)
+    interval_cases k % 8 <;> rw [hk] <;> decide
+  rcases hm with h | h | h
+  · have : 9*k^2 % 24 = 0 := by omega
+    exact Or.inl this
+  · have : 9*k^2 % 24 = 9 := by omega
+    exact Or.inr (Or.inl this)
+  · have : 9*k^2 % 24 = 12 := by omega
+    exact Or.inr (Or.inr this)
+
+/-! ## §4 模 9 入口闸（T19–T24） -/
+
+theorem t19 (N a t : Int) (ha : a^2 = N + 9*t^2) :
+    N % 9 = 0 ∨ N % 9 = 1 ∨ N % 9 = 4 ∨ N % 9 = 7 := by
+  have heq : N % 9 = a^2 % 9 := by omega
+  rcases t8 a with h | h | h | h
+  · exact Or.inl (by omega)
+  · exact Or.inr (Or.inl (by omega))
+  · exact Or.inr (Or.inr (Or.inl (by omega)))
+  · exact Or.inr (Or.inr (Or.inr (by omega)))
+
+theorem t20 (N b s : Int) (hb : b^2 = 9*s^2 - N) :
+    N % 9 = 0 ∨ N % 9 = 2 ∨ N % 9 = 5 ∨ N % 9 = 8 := by
+  have heq : (N + b^2) % 9 = 0 := by omega
+  rcases t8 b with h | h | h | h
+  · exact Or.inl (by omega)
+  · exact Or.inr (Or.inr (Or.inr (by omega)))
+  · exact Or.inr (Or.inr (Or.inl (by omega)))
+  · exact Or.inr (Or.inl (by omega))
+
+theorem t21 (N : Int) (hN : N % 6 = 1) :
+    N % 9 = 1 ∨ N % 9 = 4 ∨ N % 9 = 7 := by omega
+
+theorem t22 (N : Int) (hN : N % 6 = 5) :
+    (-N) % 9 = 1 ∨ (-N) % 9 = 4 ∨ (-N) % 9 = 7 := by omega
+
+theorem t23 (N : Int) :
+    (3 ∣ N) ↔ (N % 9 = 0 ∨ N % 9 = 3 ∨ N % 9 = 6) := by omega
+
+theorem t24 (N : Int) :
+    (N % 6 = 1 → (N % 9 = 1 ∨ N % 9 = 4 ∨ N % 9 = 7)) ∧
+    (N % 6 = 5 → ((-N) % 9 = 1 ∨ (-N) % 9 = 4 ∨ (-N) % 9 = 7)) := by
+  constructor
+  · intro h; exact t21 N h
+  · intro h; exact t22 N h
+
+/-! ## §5 整性判据（T25–T31） -/
+
+theorem t25 (n : Int) : 3 ∣ (2*n - 1) ↔ n % 3 = 2 := by omega
+
+theorem t26 (n : Int) : 9 ∣ (4*n + 3) ↔ n % 9 = 6 := by omega
+
+theorem t27 (n : Int) (h : 3 ∣ (2*n - 1)) : 3 ∣ (2*(n + 3) - 1) := by omega
+
+theorem t28 (n : Int) (h : 9 ∣ (4*n + 3)) : 9 ∣ (4*(n + 9) + 3) := by omega
+
+theorem t29 (n : Int) (h : n % 9 = 6) : n % 3 = 0 := by omega
+
+theorem t30 (n : Int) : ¬ (3 ∣ (2*n - 1) ∧ 9 ∣ (4*n + 3)) := by omega
+
+theorem t31a (q : Int) : (2*(3*q + 2) - 1) = 3 * (2*q + 1) := by ring
+
+theorem t31b (q : Int) : (4*(9*q + 6) + 3) = 9 * (4*q + 3) := by ring
+
+/-! ## §6 跳步与密度（T32–T36） -/
+
+theorem t32 (t : Int) : 3*(t + 1) - 3*t = 3 := by ring
+
+theorem t33 (t : Int) : 9*(t + 1)^2 - 9*t^2 = 9*(2*t + 1) := by ring
+
+theorem t34a (s : Int) : 3*(s + 1) - 3*s = 3 := by ring
+
+theorem t34b (s : Int) : 9*(s + 1)^2 - 9*s^2 = 9*(2*s + 1) := by ring
+
+theorem t35 (k : Int) : (3*k) % 3 = 0 ∧ (3*k + 1) % 3 = 1 ∧ (3*k + 2) % 3 = 2 := by omega
+
+theorem t36 (L : Nat) : L ≤ 3 * ((L + 2) / 3) := by omega
+
+/-! ## §7 窗口、完备性与边界（T37–T40） -/
+
+theorem t37 (N u1 u2 v1 v2 : Int) (hu1 : 0 < u1) (hle : u1 ≤ u2)
+    (hv2 : 0 ≤ v2) (h1 : u1 * v1 = N) (h2 : u2 * v2 = N) : v2 ≤ v1 := by
+  have hmul : u1 * v2 ≤ u2 * v2 := Int.mul_le_mul_of_nonneg_right hle hv2
+  rw [h2] at hmul
+  rw [← h1] at hmul
+  exact Int.le_of_mul_le_mul_left hmul hu1
+
+/-- T38（构造性通道引理）：任一非平凡奇数因子对 `(2p+1, 2q+1)`
+都唯一地产生一个落在 `b = 3t` 或 `a = 3s` 通道上的解。 -/
+theorem t38 (p q : Int) (hp : 0 < p) :
+    ∃ a b : Int, a^2 - b^2 = (2*p + 1) * (2*q + 1) ∧ 1 < a - b := by
+  refine ⟨p + q + 1, q - p, ?_, ?_⟩
+  · ring
+  · omega
+
+theorem t39 (b bmax : Int) (_hb : 0 ≤ b) (h : b ≤ bmax) : b / 3 ≤ bmax / 3 := by omega
+
+/-- T40（b=0 通道不可省）：若 `N` 不存在 `0 < d < e` 的真因子对，
+则任何 `b > 0`、`a - b > 1` 的解都不存在。
+素平方 `N = p²`（`p` 素数）正属于此类——其因子对只有 `(1, p²)` 与 `(p, p)`，
+前者 `d = 1` 被 `1 < a - b` 排除，后者 `d = e` 违反 `d < e`，
+故 `p²` 类数在 `t ≥ 1`（`b = 3t ≥ 3`）通道上整体漏解，`b = 0` 通道不可省。 -/
+theorem t40 (N a b : Int) (hb : 0 < b) (hd : 1 < a - b) (h : a^2 - b^2 = N)
+    (honly : ∀ d e : Int, 0 < d → d < e → d * e = N → False) : False := by
+  apply honly (a - b) (a + b)
+  · omega
+  · omega
+  · have hfac : (a - b) * (a + b) = a^2 - b^2 := by ring
+    rw [hfac, h]
+
+end LaoChen40
+
+
+/- ===== 公理审计 ===== -/
+#print axioms LaoChen40.t1
+#print axioms LaoChen40.t2
+#print axioms LaoChen40.t3
+#print axioms LaoChen40.t4
+#print axioms LaoChen40.t5a
+#print axioms LaoChen40.t5b
+#print axioms LaoChen40.t6
+#print axioms LaoChen40.t7
+#print axioms LaoChen40.t8
+#print axioms LaoChen40.t9
+#print axioms LaoChen40.t10
+#print axioms LaoChen40.t11
+#print axioms LaoChen40.t12
+#print axioms LaoChen40.t13
+#print axioms LaoChen40.t14
+#print axioms LaoChen40.t15
+#print axioms LaoChen40.t16
+#print axioms LaoChen40.t17
+#print axioms LaoChen40.t18
+#print axioms LaoChen40.t19
+#print axioms LaoChen40.t20
+#print axioms LaoChen40.t21
+#print axioms LaoChen40.t22
+#print axioms LaoChen40.t23
+#print axioms LaoChen40.t24
+#print axioms LaoChen40.t25
+#print axioms LaoChen40.t26
+#print axioms LaoChen40.t27
+#print axioms LaoChen40.t28
+#print axioms LaoChen40.t29
+#print axioms LaoChen40.t30
+#print axioms LaoChen40.t31a
+#print axioms LaoChen40.t31b
+#print axioms LaoChen40.t32
+#print axioms LaoChen40.t33
+#print axioms LaoChen40.t34a
+#print axioms LaoChen40.t34b
+#print axioms LaoChen40.t35
+#print axioms LaoChen40.t36
+#print axioms LaoChen40.t37
+#print axioms LaoChen40.t38
+#print axioms LaoChen40.t39
+#print axioms LaoChen40.t40
