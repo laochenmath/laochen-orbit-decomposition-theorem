@@ -337,4 +337,62 @@ theorem t42 (N : Nat) (hN : 2 ≤ N) (hcomp : ¬ N.Prime) :
   · exact ⟨m, e, hm2, hle, he.symm⟩
   · exact ⟨e, m, he2, hle, by rw [Nat.mul_comm]; exact he.symm⟩
 
+/-! ## §10 因子对与 b 的反序（T43）· 素平方闭环（T44）· 六模塌缩（T45） -/
+
+/-- T43（因子对与 b 反序）：两个因子对都落在小因子侧（`u ≤ v`），则 `u` 越小 `b = v − u` 越大。
+    这条把 T37 的"上界"升成"排序"：扫描 `b` 从大到小，等于 `u` 从小到大，
+    于是第一个命中必对应最小因子。 -/
+theorem t43 (N u₁ v₁ u₂ v₂ : Nat)
+    (e₁ : u₁ * v₁ = N) (e₂ : u₂ * v₂ = N)
+    (h₁ : u₁ ≤ v₁) (h₂ : u₂ ≤ v₂) (hlt : u₁ < u₂) :
+    v₂ - u₂ < v₁ - u₁ := by
+  have hv1 : 0 < v₁ := by
+    rcases Nat.eq_zero_or_pos v₁ with h | h
+    · exfalso
+      rw [h, Nat.mul_zero] at e₁
+      have hu2 : 0 < u₂ := by omega
+      have hz : u₂ * v₂ = 0 := by omega
+      rcases Nat.mul_eq_zero.mp hz with h1 | h1
+      · omega
+      · rw [h1] at h₂
+        omega
+    · exact h
+  have hv21 : v₂ < v₁ := by
+    by_contra hle
+    have hle' : v₁ ≤ v₂ := Nat.le_of_not_lt hle
+    have h1 : u₁ * v₁ < u₂ * v₁ := Nat.mul_lt_mul_of_pos_right hlt hv1
+    have h2 : u₂ * v₁ ≤ u₂ * v₂ := Nat.mul_le_mul_left u₂ hle'
+    omega
+  omega
+
+/-- T44（素平方闭环）：`N = p²`（`p` 素数）的任何非平凡分解必落在 `b = 0`。
+    T40 说 `b > 0` 时只能 `a − b ≤ 1`（平凡），这里取其逆否：`a − b > 1` 强制 `b = 0`。
+    与 T41（`b = 0` 只属 `6k+1`）合读，素平方被 `b = 0` 通道完整覆盖。 -/
+theorem t44 (p : Nat) (hp : p.Prime) (a b : Nat)
+    (h : a^2 = b^2 + p^2) (hne : 1 < a - b) : b = 0 := by
+  by_contra hb
+  have hb0 : 0 < b := Nat.pos_of_ne_zero hb
+  have hle := t40_prime p hp a b hb0 h
+  omega
+
+/-- T45（六模塌缩到模 144）：若 `N ≡ M (mod 144)`，则 `N, M` 在模 6/8/12/24/36/48 上全部同余。
+    **注意模数是 144 不是 48**：`36 ∤ 48`，反例 `N = 0, M = 48` 给出 `N ≡ M (mod 48)` 但
+    `N mod 36 = 0 ≠ 12 = M mod 36`。`144 = lcm(6,8,12,24,36,48)` 才是这六个模的最小公共底。 -/
+theorem t45 (N M : Nat) (h : N % 144 = M % 144) :
+    N % 6 = M % 6 ∧ N % 8 = M % 8 ∧ N % 12 = M % 12 ∧
+    N % 24 = M % 24 ∧ N % 36 = M % 36 ∧ N % 48 = M % 48 := by
+  have k6 : (6:Nat) ∣ 144 := by decide
+  have k8 : (8:Nat) ∣ 144 := by decide
+  have k12 : (12:Nat) ∣ 144 := by decide
+  have k24 : (24:Nat) ∣ 144 := by decide
+  have k36 : (36:Nat) ∣ 144 := by decide
+  have k48 : (48:Nat) ∣ 144 := by decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [← Nat.mod_mod_of_dvd N k6, h, Nat.mod_mod_of_dvd M k6]
+  · rw [← Nat.mod_mod_of_dvd N k8, h, Nat.mod_mod_of_dvd M k8]
+  · rw [← Nat.mod_mod_of_dvd N k12, h, Nat.mod_mod_of_dvd M k12]
+  · rw [← Nat.mod_mod_of_dvd N k24, h, Nat.mod_mod_of_dvd M k24]
+  · rw [← Nat.mod_mod_of_dvd N k36, h, Nat.mod_mod_of_dvd M k36]
+  · rw [← Nat.mod_mod_of_dvd N k48, h, Nat.mod_mod_of_dvd M k48]
+
 end LaoChen40

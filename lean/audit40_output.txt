@@ -48,3 +48,6 @@
 'LaoChen40.t41a' depends on axioms: [propext, Quot.sound]
 'LaoChen40.t41b' depends on axioms: [propext, Quot.sound]
 'LaoChen40.t42' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen40.t43' depends on axioms: [propext, Quot.sound]
+'LaoChen40.t44' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen40.t45' depends on axioms: [propext]

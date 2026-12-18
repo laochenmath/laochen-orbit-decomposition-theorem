@@ -11,6 +11,7 @@
 
 import sys
 import itertools
+import math
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -485,11 +486,63 @@ def t42():
     return "合数必有非平凡因子对 1<d≤e，d·e=N", cnt, cnt > 0 and bad == 0
 
 
+def t43():
+    # 因子对与 b 反序：同一 N 的因子对按 u 升序，b = v - u 必严格降序
+    cnt = 0
+    bad = 0
+    for N in range(9, min(LIMIT, 20000) + 1, 2):
+        if is_prime(N):
+            continue
+        pairs = [(u, N // u) for u in range(1, math.isqrt(N) + 1) if N % u == 0]
+        if len(pairs) < 2:
+            continue
+        cnt += 1
+        bs = [v - u for u, v in pairs]
+        if any(bs[i + 1] >= bs[i] for i in range(len(bs) - 1)):
+            bad += 1
+    return "因子对与 b 反序：u 升 b 降", cnt, cnt > 0 and bad == 0
+
+
+def t44():
+    # 素平方 p^2：b = 0 必命中（a = p），b >= 1 一律无解
+    cnt = 0
+    bad = 0
+    for pp in range(5, 2001):
+        if not is_prime(pp):
+            continue
+        cnt += 1
+        if not (pp * pp - 0 == pp * pp and pp - 0 > 1):
+            bad += 1
+        for bb in range(1, 201):
+            sq = pp * pp + bb * bb
+            r = math.isqrt(sq)
+            if r * r == sq and r - bb > 1:
+                bad += 1
+                break
+    return "素平方非平凡解只能 b=0", cnt, cnt > 0 and bad == 0
+
+
+def t45():
+    # 六模塌缩到模 144；并确认模 48 不够（36 ∤ 48 的反例）
+    cnt = 0
+    bad = 0
+    mods = (6, 8, 12, 24, 36, 48)
+    for v in range(0, 2001):
+        for kk in range(1, 6):
+            w = v + 144 * kk
+            cnt += 1
+            if all(v % mm == w % mm for mm in mods):
+                continue
+            bad += 1
+    ref = (0 % 48 == 48 % 48) and (0 % 36 != 48 % 36)
+    return "六模塌缩到模 144（模 48 不足）", cnt, bad == 0 and ref
+
+
 CHECKS = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10,
           t11, t12, t13, t14, t15, t16, t17, t18, t19, t20,
           t21, t22, t23, t24, t25, t26, t27, t28, t29, t30,
           t31, t32, t33, t34, t35, t36, t37, t38, t39, t40,
-          t41, t42]
+          t41, t42, t43, t44, t45]
 
 
 def main():
