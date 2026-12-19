@@ -172,8 +172,25 @@ theorem t21 (N : Int) (hN : N % 6 = 1) :
 theorem t22 (N : Int) (hN : N % 6 = 5) :
     (-N) % 9 = 1 ∨ (-N) % 9 = 4 ∨ (-N) % 9 = 7 := by omega
 
+/-- T23（无 choice 版）．三条禁止事项使得不能直接用 `Int.emod_lt_of_pos`（该引理本身依赖
+`Classical.choice`）；改用 `omega` 内部对 `Int` 余数的界信息代替。见 §2.6 禁令三。 -/
 theorem t23 (N : Int) :
-    (3 ∣ N) ↔ (N % 9 = 0 ∨ N % 9 = 3 ∨ N % 9 = 6) := by omega
+    (3 ∣ N) ↔ (N % 9 = 0 ∨ N % 9 = 3 ∨ N % 9 = 6) := by
+  have hN : N = 9 * (N / 9) + N % 9 := by
+    rw [Int.emod_def N 9]; ring
+  constructor
+  · intro h
+    have h9 : (3 : Int) ∣ 9 * (N / 9) := ⟨3 * (N / 9), by ring⟩
+    have hEq : N - 9 * (N / 9) = N % 9 := (Int.emod_def N 9).symm
+    have hsub : (3 : Int) ∣ N - 9 * (N / 9) := Int.dvd_sub h h9
+    have h3 : (3 : Int) ∣ N % 9 := by rw [← hEq]; exact hsub
+    obtain ⟨c, hc⟩ := h3
+    omega
+  · intro h
+    rcases h with h | h | h
+    · refine ⟨3 * (N / 9), ?_⟩; omega
+    · refine ⟨3 * (N / 9) + 1, ?_⟩; omega
+    · refine ⟨3 * (N / 9) + 2, ?_⟩; omega
 
 theorem t24 (N : Int) :
     (N % 6 = 1 → (N % 9 = 1 ∨ N % 9 = 4 ∨ N % 9 = 7)) ∧
@@ -184,9 +201,39 @@ theorem t24 (N : Int) :
 
 /-! ## §5 整性判据（T25–T31） -/
 
-theorem t25 (n : Int) : 3 ∣ (2*n - 1) ↔ n % 3 = 2 := by omega
+/-- T25（无 choice 版）． -/
+theorem t25 (n : Int) : 3 ∣ (2*n - 1) ↔ n % 3 = 2 := by
+  have hN : n = 3 * (n / 3) + n % 3 := by rw [Int.emod_def n 3]; ring
+  constructor
+  · intro h
+    have h6 : (3 : Int) ∣ 6 * (n / 3) := ⟨2 * (n / 3), by ring⟩
+    have heq : 2 * n - 1 = 6 * (n / 3) + (2 * (n % 3) - 1) := by omega
+    rw [heq] at h
+    have h3 : (3 : Int) ∣ 2 * (n % 3) - 1 := by
+      have h' := Int.dvd_sub h h6
+      simpa using h'
+    obtain ⟨c, hc⟩ := h3
+    omega
+  · intro h
+    refine ⟨2 * (n / 3) + 1, ?_⟩
+    omega
 
-theorem t26 (n : Int) : 9 ∣ (4*n + 3) ↔ n % 9 = 6 := by omega
+/-- T26（无 choice 版）． -/
+theorem t26 (n : Int) : 9 ∣ (4*n + 3) ↔ n % 9 = 6 := by
+  have hN : n = 9 * (n / 9) + n % 9 := by rw [Int.emod_def n 9]; ring
+  constructor
+  · intro h
+    have h36 : (9 : Int) ∣ 36 * (n / 9) := ⟨4 * (n / 9), by ring⟩
+    have heq : 4 * n + 3 = 36 * (n / 9) + (4 * (n % 9) + 3) := by omega
+    rw [heq] at h
+    have h9 : (9 : Int) ∣ 4 * (n % 9) + 3 := by
+      have h' := Int.dvd_sub h h36
+      simpa using h'
+    obtain ⟨c, hc⟩ := h9
+    omega
+  · intro h
+    refine ⟨4 * (n / 9) + 3, ?_⟩
+    omega
 
 theorem t27 (n : Int) (h : 3 ∣ (2*n - 1)) : 3 ∣ (2*(n + 3) - 1) := by omega
 
@@ -210,7 +257,9 @@ theorem t34a (s : Int) : 3*(s + 1) - 3*s = 3 := by ring
 
 theorem t34b (s : Int) : 9*(s + 1)^2 - 9*s^2 = 9*(2*s + 1) := by ring
 
-theorem t35 (k : Int) : (3*k) % 3 = 0 ∧ (3*k + 1) % 3 = 1 ∧ (3*k + 2) % 3 = 2 := by omega
+/-- T35（无 choice 版）． -/
+theorem t35 (k : Int) : (3*k) % 3 = 0 ∧ (3*k + 1) % 3 = 1 ∧ (3*k + 2) % 3 = 2 := by
+  refine ⟨?_, ?_, ?_⟩ <;> omega
 
 theorem t36 (L : Nat) : L ≤ 3 * ((L + 2) / 3) := by omega
 

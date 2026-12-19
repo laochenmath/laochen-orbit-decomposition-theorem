@@ -1,6 +1,6 @@
 # 老陈模幂轨道定理 · 50 条 Lean 4 形式化
 
-生成时间：2026-12-19 13:48　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（64 个定理名 = 50 条 + 2 条辅助引理）
+生成时间：2026-12-19 14:53　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（64 个定理名 = 50 条 + 2 条辅助引理）
 
 ## 编译与审计
 
@@ -19,9 +19,9 @@ python stat_t40_axioms.py audit40_output.txt
 
 | 定理数 | 依赖公理 |
 |---:|---|
+| 28 | `propext, Quot.sound` |
 | 27 | `propext` |
-| 24 | `propext, Quot.sound` |
-| 10 | `propext, Classical.choice, Quot.sound` |
+| 6 | `propext, Classical.choice, Quot.sound` |
 | 3 | `` |
 
 ## 50 条对照表
@@ -50,10 +50,10 @@ python stat_t40_axioms.py audit40_output.txt
 | T20 | `t20` | `[propext, Quot.sound]` | a 通道入口闸：N mod 9 ∈ {0,2,5,8} |
 | T21 | `t21` | `[propext, Quot.sound]` | N≡1 (mod 6) ⟹ N mod 9 ∈ {1,4,7} |
 | T22 | `t22` | `[propext, Quot.sound]` | N≡5 (mod 6) ⟹ (−N) mod 9 ∈ {1,4,7} |
-| T23 | `t23` | `[propext, Classical.choice, Quot.sound]` | 3 ∣ N ↔ N mod 9 ∈ {0,3,6} |
+| T23 | `t23` | `[propext, Quot.sound]` | 3 ∣ N ↔ N mod 9 ∈ {0,3,6} |
 | T24 | `t24` | `[propext, Quot.sound]` | T21 与 T22 合取 |
-| T25 | `t25` | `[propext, Classical.choice, Quot.sound]` | 3 ∣ (2n−1) ↔ n mod 3 = 2 |
-| T26 | `t26` | `[propext, Classical.choice, Quot.sound]` | 9 ∣ (4n+3) ↔ n mod 9 = 6 |
+| T25 | `t25` | `[propext, Quot.sound]` | 3 ∣ (2n−1) ↔ n mod 3 = 2 |
+| T26 | `t26` | `[propext, Quot.sound]` | 9 ∣ (4n+3) ↔ n mod 9 = 6 |
 | T27 | `t27` | `[propext, Quot.sound]` | 3 ∣ (2n−1) ⟹ 3 ∣ (2(n+3)−1) |
 | T28 | `t28` | `[propext, Quot.sound]` | 9 ∣ (4n+3) ⟹ 9 ∣ (4(n+9)+3) |
 | T29 | `t29` | `[propext, Quot.sound]` | n mod 9 = 6 ⟹ n mod 3 = 0 |
@@ -62,7 +62,7 @@ python stat_t40_axioms.py audit40_output.txt
 | T32 | `t32` | `[propext]` | b 跳步 Δb = 3 |
 | T33 | `t33` | `[propext]` | 跳步平方差 9(2t+1) |
 | T34 | `t34a+t34b` | `[propext]` | a 通道跳步 Δa = 3 与平方差 9(2s+1) |
-| T35 | `t35` | `[propext, Classical.choice, Quot.sound]` | 三连续整数 mod 3 完全剩余 |
+| T35 | `t35` | `[propext, Quot.sound]` | 三连续整数 mod 3 完全剩余 |
 | T36 | `t36` | `[propext, Quot.sound]` | L ≤ 3⌈L/3⌉ |
 | T37 | `t37` | `[propext]` | v 随 u 单调不增 |
 | T38 | `t38` | `[propext, Quot.sound]` | 非平凡奇数因子对 ⟹ 通道解存在 |

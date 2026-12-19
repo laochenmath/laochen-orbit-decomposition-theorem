@@ -147,7 +147,7 @@ lake env lean Audit40.lean        # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-审计结果：64/64 命中，`sorryAx` 0 次，warning 0 次；依赖分布为 `propext`（27 条）、`propext + Quot.sound`（24 条）、`propext + Classical.choice + Quot.sound`（10 条）、**零公理（3 条：`t47a`、`t47b`、`t48_neg`）**。
+审计结果：64/64 命中，`sorryAx` 0 次，warning 0 次；依赖分布为 `propext`（27 条）、`propext + Quot.sound`（28 条）、`propext + Classical.choice + Quot.sound`（6 条）、**零公理（3 条：`t47a`、`t47b`、`t48_neg`）**。
 
 ### 公理梯度：判定 vs 找到
 
@@ -155,21 +155,21 @@ python stat_t40_axioms.py audit40_output.txt
 
 ```bash
 python axiom_tiers.py             # 按档分组打印 64 个定理名
+python selfcheck_axioms.py        # 门禁：断言四档规模 3/27/28/6，choice 档精确等于白名单
 ```
 
 | 档 | 条数 | 允许你干什么 |
 | --- | --- | --- |
 | 零公理 | 3 | 只给具体数对，内核归约即见真假 |
 | `propext` | 27 | 把等价模关系当相等替换 |
-| `+Quot.sound` | 24 | 在 `Int` 上算 |
-| `+choice` | 10 | 从「有」里取出一个具体对象 |
+| `+Quot.sound` | 28 | 在 `Int` 上算 |
+| `+choice` | 6 | 从「有」里取出一个具体对象 |
 
 分界线：**证明中途有没有从 `∃` 里挑一个出来继续用**。只在结论位写 `∃`（`t47a` 给 `⟨0,72⟩`）不取，零公理；把 `∃` 当假设消掉（`t50`）也不取，留 `propext`；从"非素数"推"有因子"再取（`t42`）才进 choice 档。
 
-choice 档内部两种来源不能混：
+choice 档只剩一种来源：**产出见证** —— `t42`、`t40_prime`、`t50_suff`、`t50_iff`、`t44`（继承 `t40_prime`）、`t47c`（产出反例数对）。
 
-1. **产出见证** —— `t42`、`t40_prime`、`t50_suff`、`t50_iff`、`t44`（继承 `t40_prime`）。真"造对象"。
-2. **整除谓词展开** —— `t23`、`t25`、`t26`、`t35`，都是 `Int` 上「`d ∣ N` ⟺ 余数取某值」的双向式，向右必须展开成 `N = d*k` 并取出 `k`。取的是**商**，构造性含义弱得多。
+> **第二轮降级（v1.3.0）**：`t23`、`t25`、`t26`、`t35` 四条原本也在 choice 档，归因是"向右必须展开 `N = d*k` 取商"。这个归因是错的。逐组件实测：`obtain` 取商不带 choice、`Int.dvd_sub` 不带、`Int.emod_nonneg` 不带、`omega` 不带，**唯独 `Int.emod_lt_of_pos` 单条就带 `Classical.choice`**。把这四条改成"展开 `Int.emod_def` → `Int.dvd_sub` 相减 → `omega` 收余数范围（omega 自带 `Int` 余数界的内部建模）"后，全部降为 `[propext, Quot.sound]`。它们降不到纯 `propext`，是因为陈述在 `Int` 上——`Int` 是 `Nat × Nat` 的商类型，任何 `Int` 定理至少带 `Quot.sound`；这是陈述域的边界，不是证明缺陷。可迁移结论：**"某档注定吃某公理"的判断必须逐引理实测，语义直觉在这件事上不可靠**。
 
 **零公理档是最弱，不是最强**：那三条只断言"存在一个具体反例"，`t48_neg` 只咬住 `(0,48)` 一个点；`t50` 只用 `propext` 却覆盖全部 `(a,b) ∈ [0,36)×[0,48)`。四档排的是取对象的能力，不是证明质量。完整叙事见顶层 `README.md` §2.6。
 

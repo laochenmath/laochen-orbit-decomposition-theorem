@@ -23,3 +23,13 @@ _out_*.pdf
 /zenodo_upload/
 /发布进度_待办.md
 
+# LaTeX 编译中间产物（texbuild 只入库 .tex，成品 PDF 在根目录）
+texbuild/*.aux
+texbuild/*.log
+texbuild/*.out
+texbuild/*.txt
+texbuild/*.pdf
+texbuild/*.fls
+texbuild/*.fdb_latexmk
+texbuild/*.synctex.gz
+
