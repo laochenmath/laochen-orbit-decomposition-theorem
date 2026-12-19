@@ -139,7 +139,7 @@ Lean 命名空间 `LaoChen`。「模幂轨道」是同余式 $b^{2}\equiv N-1\pm
 
 ## 50 条定理链（T1–T50，独立文件）
 
-`Framework40.lean` 是《老陈模幂轨道定理_形式化证明.pdf》里 T1–T50 的 Lean 4 落地：62 个定理名对应 50 条（T5、T31、T34 各拆两段，T40 有机制版与闭死版，T41 拆 `sq_mod_six`/`t41a`/`t41b`，T47 拆 `t47a/t47b/t47c`，T48 拆 `t48/t48_neg/t48_count`，T49、T50 各一条，另 2 个是辅助引理 `sq_mod_two`、`le_of_sq_le_sq`）。与 `LaoChenOrbit.lean` 相互独立，不共用命名空间（本文件用 `LaoChen40`）。
+`Framework40.lean` 是《老陈模幂轨道定理_形式化证明.pdf》里 T1–T50 的 Lean 4 落地：64 个定理名对应 50 条（T5、T31、T34 各拆两段，T40 有机制版与闭死版，T41 拆 `sq_mod_six`/`t41a`/`t41b`，T47 拆 `t47a/t47b/t47c`，T48 拆 `t48/t48_neg/t48_count`，T49 一条，T50 拆 `t50/t50_suff/t50_iff`，另 2 个是辅助引理 `sq_mod_two`、`le_of_sq_le_sq`）。与 `LaoChenOrbit.lean` 相互独立，不共用命名空间（本文件用 `LaoChen40`）。
 
 ```bash
 lake env lean Framework40.lean    # 约 19 秒，0 warning
@@ -147,7 +147,7 @@ lake env lean Audit40.lean        # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-审计结果：62/62 命中，`sorryAx` 0 次，warning 0 次；依赖分布为 `propext`（27 条）、`propext + Quot.sound`（24 条）、`propext + Classical.choice + Quot.sound`（8 条）、**零公理（3 条：`t47a`、`t47b`、`t48_neg`）**。
+审计结果：64/64 命中，`sorryAx` 0 次，warning 0 次；依赖分布为 `propext`（27 条）、`propext + Quot.sound`（24 条）、`propext + Classical.choice + Quot.sound`（10 条）、**零公理（3 条：`t47a`、`t47b`、`t48_neg`）**。
 
 **T40 有两个版本，别混**：`t40` 是机制版，把"`N` 无 `0 < d < e` 因子对"作为前提参数化；`t40_prime` 是闭死版，用 `Nat.Prime` 把该前提对 `N = p²` 自证 —— 经 `Nat.dvd_prime_pow` 把 `d ∣ p²` 化为 `d = 1 ∨ d = p ∨ d = p²`，三种情况分别被 `a−b>1`、`b=0`、`a+b=1` 排除。素平方在 `b = 3t`（`t ≥ 1`）通道整体漏解这条边界结论，现在不再需要外置前提。
 
@@ -169,7 +169,9 @@ python stat_t40_axioms.py audit40_output.txt
 - `t48_neg`（单模差一项）：`∃ N M, N % 48 = M % 48 ∧ N % 36 ≠ M % 36`，见证 `⟨0, 48⟩`，纯 `decide`，**零公理**。
 - `t48_count`（覆盖数表）：`[6,8,12,24,36,48] ↦ [1,1,2,4,3,5]`，内核 `decide` 直接算。最大 5 只有 48 达到，所以「单模不够」是机器事实，不是口头论断。合读 T47：**最小充分指纹集大小恰为 2**。
 - `t49`（放宽到任意模）：`N % 144 = M % 144 → N%6=M%6 ∧ … ∧ N%48=M%48`，六项各用一次 `Nat.mod_mod_of_dvd`。六模全整除 144（144 即 T45 的 lcm），故 `144` 一档顶全部。**边界**：这条证明「下界 2」是限定六模集合的结论；允许自选模时绝对下界是 1，代价是模底从 ≤48 抬到 144。吃 `propext`。
-- `t50`（两列台账相容闸门）：`(∃ N, N%36=a ∧ N%48=b) → a%12 = b%12`。`12 = gcd(36,48)` 整除两者，各用一次 `Nat.mod_mod_of_dvd` 把两边化到 `N%12`。**必要条件，非充分**——充分性属 CRT 非互素情形，本文件不立。工程用法：台账写入前先过这道闸，`a%12 ≠ b%12` 直接判为拼错。吃 `propext`。
+- `t50`（两列台账相容闸门，必要面）：`(∃ N, N%36=a ∧ N%48=b) → a%12 = b%12`。`12 = gcd(36,48)` 整除两者，各用一次 `Nat.mod_mod_of_dvd` 把两边化到 `N%12`。吃 `propext`。
+- `t50_suff`（充分面）：`a<36 → b<48 → a%12=b%12 → ∃ N<144, N%36=a ∧ N%48=b`。把 `36×48=1728` 个 `(a,b)` 交给 `decide` 逐一找见证，再用 `List.any_eq_true` 抽出。吃 `propext + Classical.choice + Quot.sound`——抽见证比判定贵，这是 `t50` 与 `t50_suff` 的公理梯度来源。
+- `t50_iff`（充要）：`a<36 → b<48 → (a%12 = b%12 ↔ ∃ N<144, N%36=a ∧ N%48=b)`，由 `t50` 与 `t50_suff` 合成。同档公理。
 
 **指纹的三层底（别把 48 当六模的底）**：`Framework.lean` 的 `Fingerprint` 存的是六模原值 `(N%6, N%8, N%12, N%24, N%36, N%48)`，定理 5.1 与 `fingerprint_card_le` 的底都是 144。v1.0.10 把六个字段从 `m6..m48` 改名为 `mod6..mod48`，并在结构 doc 注释里写明"字段是分量、不是底"——因为旧名 `m48` 极易被读成"六模的底是 48"。事实分三层：`{6,8,12,24}` 的底是 **24**（`mod6/mod8/mod12` 由 `mod24` 唯一决定，48 只是 24 的冗余倍数）；加 `36` 后底是 **72**；再加 `48` 才到 **144**。`36 ∤ 48`，差 48 的两个数只保证五模相同，`mod36` 会变。`Check.lean` 末尾三条 `#eval` 给可复跑证据：四模 24 充分性输出 `true`；`(fingerprint 48 == fingerprint 96, fingerprint 48 == fingerprint 192)` 输出 `(false, true)`；`(0 % 48 == 48 % 48, 0 % 36 == 48 % 36)` 输出 `(true, false)`。台账记六模一律按 144；台账 CSV 列名沿用 `m6..m48`（外部格式不动），与字段 `mod6..mod48` 一一对应。
 

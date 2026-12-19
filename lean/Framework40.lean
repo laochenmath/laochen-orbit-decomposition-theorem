@@ -531,4 +531,46 @@ theorem t50 (a b : Nat) (h : ∃ N : Nat, N % 36 = a ∧ N % 48 = b) :
   rw [Nat.mod_mod_of_dvd N k36, Nat.mod_mod_of_dvd N k48]
 
 
+/-! ### §15 T50 的充分性：相容判据其实是充要的
+
+T50 只证了必要条件——「两列同源于一个 $N$ $\Rightarrow$ $a\equiv b \pmod{12}$」。
+本节补上充分性：在规范区间 $a<36$、$b<48$ 内，只要模 $12$ 同余，就确实存在
+$N<144$ 同时给出这两列。
+
+证法用有限枚举 `decide`：$36\times48=1728$ 个 $(a,b)$，每个在 $0..143$ 里找见证，
+再由 `List.all_eq_true` / `List.any_eq_true` 把见证抽出来。这不是新原理，
+是把「表里有」变成「内核认」。
+
+于是 T50 升为**充要**：两列能拼成一行台账 $\iff$ 二者模 $12$ 同余（$a<36$、$b<48$）。
+这也解释了可达对为什么恰为 $144$——$36\times48$ 里只有 $\tfrac{1}{12}$ 合格，
+$1728/12=144$，与 T45 的紧性对上了。
+-/
+
+/-- T50 的充分性：$a<36$、$b<48$、$a\equiv b\pmod{12}$ 时，存在 $N<144$ 同时给出两列。 -/
+theorem t50_suff (a b : Nat) (ha : a < 36) (hb : b < 48) (h : a % 12 = b % 12) :
+    ∃ N : Nat, N < 144 ∧ N % 36 = a ∧ N % 48 = b := by
+  have key :
+      (List.range 36).all (fun a =>
+        (List.range 48).all (fun b =>
+          (a % 12 != b % 12) ||
+          (List.range 144).any (fun N => N % 36 == a && N % 48 == b))) = true := by
+    decide
+  have h1 := List.all_eq_true.mp key a (List.mem_range.mpr ha)
+  have h2 := List.all_eq_true.mp h1 b (List.mem_range.mpr hb)
+  rw [h] at h2
+  simp only [bne_self_eq_false] at h2
+  obtain ⟨N, hN, hp⟩ := List.any_eq_true.mp h2
+  simp only [Bool.and_eq_true, beq_iff_eq] at hp
+  exact ⟨N, List.mem_range.mp hN, hp.1, hp.2⟩
+
+/-- T50 的充要形式：规范区间内，两列同源于一个 $N$ $\iff$ 二者模 $12$ 同余。
+    这也把「可达对恰 144 个」从计数事实升级为等价刻画。 -/
+theorem t50_iff (a b : Nat) (ha : a < 36) (hb : b < 48) :
+    (a % 12 = b % 12) ↔ ∃ N : Nat, N < 144 ∧ N % 36 = a ∧ N % 48 = b := by
+  constructor
+  · exact t50_suff a b ha hb
+  · rintro ⟨N, _, h36, h48⟩
+    exact t50 a b ⟨N, h36, h48⟩
+
+
 end LaoChen40

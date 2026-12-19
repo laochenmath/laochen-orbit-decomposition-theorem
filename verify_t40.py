@@ -601,19 +601,23 @@ def t49():
 
 
 def t50():
-    # 两列台账相容的必要条件：∃N 使 N%36=a ∧ N%48=b ⟹ a≡b (mod 12)
+    # 两列台账相容判据（充要）：a<36、b<48 时，a≡b (mod 12) ⟺ ∃N<144 同时给出两列
     cnt = 0
-    bad = 0
-    for a in range(48):
+    bad_nec = 0   # 必要面：有解却不同余
+    bad_suf = 0   # 充分面：同余却无解
+    for a in range(36):
         for b in range(48):
             cnt += 1
-            if any(n % 36 == a and n % 48 == b for n in range(144)):
-                if a % 12 != b % 12:
-                    bad += 1
-    # 反向：a≡b (mod 12) 但不是每对都可达（36,48 的联合只有 144 个而非 36×48）
+            hit = any(n % 36 == a and n % 48 == b for n in range(144))
+            same = (a % 12 == b % 12)
+            if hit and not same:
+                bad_nec += 1
+            if same and not hit:
+                bad_suf += 1
+    # 可达对恰 144（= 36×48/12），与 T45 紧性一致
     reach = sum(1 for a in range(36) for b in range(48)
                 if any(n % 36 == a and n % 48 == b for n in range(144)))
-    return "两列台账相容：a≡b (mod 12) 是必要条件", cnt, bad == 0 and reach == 144
+    return "两列台账相容：模12同余 ⟺ 存在同一个 N（充要）", cnt, bad_nec == 0 and bad_suf == 0 and reach == 144
 
 
 CHECKS = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10,

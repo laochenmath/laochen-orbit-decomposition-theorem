@@ -15,6 +15,8 @@
 """
 
 import sys
+from itertools import combinations
+from math import gcd
 
 MODS = [6, 8, 12, 24, 36, 48]
 
@@ -41,6 +43,23 @@ def reverse_table(mods):
     return [sum(1 for k in mods if k % m == 0) for m in mods]
 
 
+def is_complete(S):
+    """集合 S 完备 ⟺ lcm(S) 被六模全部整除 ⟺ 由 mod lcm(S) 同余可推六模全同。"""
+    L = 1
+    for s in S:
+        L = L * s // gcd(L, s)
+    return all(L % k == 0 for k in MODS)
+
+
+def two_layer_lower_bound():
+    """两层下界：六模内最小充分集 = 2（唯一 (36,48)）；放开模集合 = 1，那个 1 取 144。"""
+    size1 = [S for S in combinations(MODS, 1) if is_complete(S)]
+    size2 = [S for S in combinations(MODS, 2) if is_complete(S)]
+    m_full = next(m for m in range(1, 4096) if all(m % k == 0 for k in MODS))
+    tight = len({tuple(n % k for k in MODS) for n in range(144)}) == 144
+    return len(size1), size2, m_full, tight
+
+
 def main():
     checks = []
 
@@ -65,6 +84,13 @@ def main():
     # 5) 36 ∤ 48：单模 48 定不了 36（T48 t48_neg 的数值影子）
     checks.append(("36 ∤ 48（48 % 36）", 48 % 36, 12))
     checks.append(("mod48 相同的 0 与 48，mod36 是否相同", 0 % 36 == 48 % 36, False))
+
+    # 6) 两层下界（T49 的表）：六模内最小充分集 = 2，放开后 = 1，那个 1 取 144
+    n1, s2, m_full, tight = two_layer_lower_bound()
+    checks.append(("六模内 size1 完备集个数（T48 的另一面）", n1, 0))
+    checks.append(("六模内 size2 完备集（T47c）", s2, [(36, 48)]))
+    checks.append(("放开后最小单模底（T49）", m_full, 144))
+    checks.append(("144 紧性：0..143 六模指纹互异", tight, True))
 
     ok = True
     print(f"{'检查项':<42}{'实算':<14}{'预期':<14}结果")

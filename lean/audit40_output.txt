@@ -60,3 +60,5 @@
 'LaoChen40.t48_count' depends on axioms: [propext]
 'LaoChen40.t49' depends on axioms: [propext]
 'LaoChen40.t50' depends on axioms: [propext]
+'LaoChen40.t50_suff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChen40.t50_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
