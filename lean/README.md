@@ -73,6 +73,29 @@ lake env lean Check.lean
 
 输出应全为 `propext / Classical.choice / Quot.sound`，无 `sorryAx`。单文件 `lean X.lean` 只生成到当前目录，要让 `Check.lean` 引用到必须先 `lake build`。
 
+### 覆盖类命题的表层门禁
+
+「联合状态数是多少」「一个模能覆盖几项」这类命题，真理在有限窗口里，靠推理容易差一或反向。`Check.lean` 末尾有一节 `#eval` 打印这些表：
+
+```
+144                                  -- (mod36,mod48) 在 0..143 上互异 = lcm，不是 36×48
+144                                  -- (mod24,mod36,mod48) 也是 144
+72                                   -- (mod24,mod36) = 72，三级台阶中段
+[1, 1, 2, 4, 3, 5]                   -- 覆盖数表（T48）
+true                                 -- 任何模覆盖 ≤ 5
+1                                    -- 达 5 的只有 1 个（48）
+```
+
+但 `#eval` 只打印、不失败，错了照样 exit 0。所以另配一个纯 Python 独立复算门禁：
+
+```bash
+D:\Py\python.exe selfcheck_tables.py     # 10 项，全 PASS 则 exit 0
+```
+
+改动任何「覆盖几项」「状态数」口径时，先跑这两样；`selfcheck_tables.py` 的 FAIL 是真门禁，`#eval` 的打印只是给人看的快照。
+
+**易错点（已留判据）**：覆盖数是 `k ∣ m`（知道 `mod m` 就能知道 `mod k`），不是 `m ∣ k`。两个方向给出的是两张不同的表——`k ∣ m` 得 `[1,1,2,4,3,5]`，`m ∣ k` 得 `[5,3,4,2,1,1]`；后者不是覆盖数。T48 初稿就差点写成反的。
+
 最近一次完整审计的结果存在 `axiom_audit.txt`，包含 38 条的公理依赖与四个源文件 SHA-256。三种组合是 `[propext]`、`[propext, Quot.sound]`、`[propext, Classical.choice, Quot.sound]`，没有第四种。
 
 ## `Framework.lean` 的层次

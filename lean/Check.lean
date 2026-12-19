@@ -72,3 +72,20 @@ open LaoChen.Charter
 -- 模 48 同余但模 36 不同余（0 与 48）
 #eval ((0 : Nat) % 48 == 48 % 48, (0 : Nat) % 36 == 48 % 36)
 
+
+/-! ### 覆盖类自检（"覆盖几项""联合状态数"这类命题，真理在有限窗口里）
+
+- 联合状态数必须等于 lcm：`(mod36,mod48)` 在 `0..143` 上互异 → **144**（T45 紧性的数值影子，不是 `36×48`）；
+  `(mod24,mod36,mod48)` 也是 144；`(mod24,mod36)` 是 72（三级台阶中段）。
+- 覆盖数表：模 `m` 能定 `k` 项 ⟺ `k ∣ m`。六模各自的覆盖数为 `[1,1,2,4,3,5]`（T48）。
+- 断言：六模内任何模的覆盖数 `≤ 5`，且**只有 48 达到 5** → 单模必差一项。
+
+任何"覆盖几项""状态数是多少"的改动，先跑这一节；对不上就是改错了。
+-/
+
+#eval ((List.range 144).map (fun n => (n % 36, n % 48))).dedup.length
+#eval ((List.range 144).map (fun n => (n % 24, n % 36, n % 48))).dedup.length
+#eval ((List.range 72).map (fun n => (n % 24, n % 36))).dedup.length
+#eval [6,8,12,24,36,48].map (fun m => ([6,8,12,24,36,48].filter (fun k => m % k == 0)).length)
+#eval ([6,8,12,24,36,48].map (fun m => ([6,8,12,24,36,48].filter (fun k => m % k == 0)).length)).all (fun c => c <= 5)
+#eval (([6,8,12,24,36,48].map (fun m => ([6,8,12,24,36,48].filter (fun k => m % k == 0)).length)).filter (fun c => c == 5)).length
