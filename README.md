@@ -7,7 +7,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 命题数（三套，不可相加） | ① 主定理库 `LaoChenOrbit.lean`：**72 条 = 64 `theorem` + 8 `lemma`**，另 12 `def`、19 `example`；② 框架层 `Framework.lean`：**38 条 `theorem`** + 4 `def`；③ 定理链 `Framework40.lean`：**50 条 / 64 个定理名**（拆合见 §2 末） |
-| Lean 规模 | 主定理库 1,539 行 / 75,073 字节；框架层 `Framework.lean` 21,592 字节；`Ledger.lean` 6,791 字节；定理链 `Framework40.lean` 625 行 / 27,909 字节 |
+| Lean 规模 | 字节数按仓库存储口径（LF 行尾）计，勿与工作副本 CRLF 混用：主定理库 1,539 行 / 75,073 字节；框架层 `Framework.lean` 485 行 / 21,107 字节；`Ledger.lean` 204 行 / 6,985 字节；定理链 `Framework40.lean` 625 行 / 27,909 字节 |
 | 构建 | 主定理库 `lake build LaoChenOrbit` → **2,088 jobs**；三库全建（含 `Framework`、`Ledger`）→ **4,160 jobs**（2026-12-20 实测，均 `Build completed successfully`） |
 | 公理依赖 | **三套分记，画像完全不同，不能混谈**：① 主定理库 72 条 —— 零公理 1 / `propext` 2 / `+Quot.sound` 2 / **`+choice` 67**（`Audit72.lean` 逐条 `#print axioms`，`stat72.py` 统计）；② 框架层 38 条 —— `Check.lean` 逐条 `#print axioms`，只出现 `propext`/`Classical.choice`/`Quot.sound`；③ 定理链 64 名 —— 零公理 3 / `propext` 27 / `+Quot.sound` 28 / `+choice` 6（见 §2.6）。三套合计无第四种公理，`sorry` 0、`admit` 0；`native_decide` 16 处全在 `example`；另 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）在定理体内做数值收口 |
 | 数值层 | **T1–T50**，Python 3.10.11（`D:\Py\python.exe`，sympy 1.14.0）全量复跑，`verify_t40.py 100000` → 50/50 PASS；样本人人可重建 |

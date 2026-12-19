@@ -1,0 +1,39 @@
+# 全套校验记录
+
+## 2026-12-20（v1.3.2 之后首次全量复跑）
+
+环境：Lean `leanprover/lean4:v4.36.0`，Python 3.10.11（`D:\Py\python.exe`，sympy 1.14.0），Windows。
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 1 | 主库编译 | `lake build LaoChenOrbit`（含在全库） | `Build completed successfully (4160 jobs)`，39 s，exit 0 |
+| 2 | 72 条公理审计 | `lake env lean Audit72.lean` | 72 行 `#print axioms`，`sorryAx` 0，87 s，与 `audit72_output.txt` **逐行一致** |
+| 3 | 64 名公理审计 | `lake env lean Audit40.lean` | 64 行，18 s，与 `audit40_output.txt` **逐行一致** |
+| 4 | 框架层公理 | `lake env lean Check.lean` | 38 行 `depends on axioms`，0 error，168 s；只出现 `propext` / `Quot.sound` / `Classical.choice` |
+| 5 | 公理四档断言 | `python selfcheck_axioms.py audit40_output.txt` | 11 项全 PASS（3 / 27 / 28 / 6，名单精确） |
+| 6 | 覆盖数/台阶断言 | `python selfcheck_tables.py` | 14 项全 PASS（含 144 紧性、(36,48) 唯一性、36∤48） |
+| 7 | 72 条分布统计 | `python stat72.py audit72_output.txt` | 1 / 2 / 2 / 67，exit 0 |
+| 8 | 数值核验 | `python verify_t40.py 100000` | **50/50 PASS，FAIL 0** |
+
+## 本轮查出的口径错（已修）
+
+| 位置 | 旧值 | 新值 | 原因 |
+| --- | --- | --- | --- |
+| README「Lean 规模」`Framework.lean` | 21,592 字节 | **21,107 字节** | 21,592 是工作副本 CRLF 口径；仓库按 LF 存，相差 485 字节 = 485 行，正好一个换行差 |
+| README「Lean 规模」`Ledger.lean` | 6,791 字节 | **6,985 字节** | 旧值取自更早版本的 `Ledger.lean`，文件已增至 204 行 / 6,985 字节 |
+
+两份 `Framework.lean` 内容同一：去掉行尾差异后 SHA-256 前缀同为 `778C0A9CE0F70F8F`。
+
+据此 README 增补一句：字节数按仓库存储口径（LF）计，勿与 CRLF 工作副本混用。
+
+## 编译警告（非错误，记录备查）
+
+`lake build` 有 4 条 `module` 系统提示（`LaoChenOrbit.lean` 三条、`Framework.lean` 一条，因 `Framework.lean` 的 import 被报两次），内容均为"import 了适配 module 系统的 Mathlib 模块，建议在文件首行加 `module`"。**注意：加 `module` 会改变编译单元语义，历史证明不保证兼容，故本次不动**；仅记录，不作"warning 0"宣称。`Framework40.lean` 本轮 0 warning。
+
+## 结论
+
+- 三套审计（72 / 38 / 64）全部可复跑且与入库产物逐行一致；
+- 两项断言门禁 25 项全 PASS；
+- 数值核验 50/50 PASS；
+- README 与 PDF 的数字与实测一致（PDF 14 页，含「一条边界」与「1/2/2/67」）；
+- 唯一不算数的：`Audit72.lean` 里的 72 个名字是生成时快照，若主库增删声明必须重新提取，否则审计会漏条而不报错。
