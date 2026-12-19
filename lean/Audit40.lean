@@ -488,6 +488,49 @@ theorem t48_count :
         (fun m => ([6, 8, 12, 24, 36, 48].filter (fun k => k ∣ m)).length))
       = [1, 1, 2, 4, 3, 5] := by decide
 
+/-! ### §14 放宽到任意模：144 一档就够（T49）；两列台账的相容判据（T50）
+
+T45–T48 的结论都限定在六模集合 $\{6,8,12,24,36,48\}$ 内：集合内单模最多五项，
+最小充分集大小恰为 2。本节把「模」本身放开，得到两条配套结论：
+
+- **T49**：允许自选模时，取 $144$ 一个就够——$144$ 是六模的 lcm，六模全整除它。
+  所以「最小充分指纹集 = 2」是**限定六模集合**的结论，不是绝对下界；
+  绝对下界是 1，代价是模底从 $\le 48$ 抬到 $144$。
+- **T50**：台账只存 `mod36` 与 `mod48` 两列时，这两列不可能随便拼——
+  必须存在同一个 $N$ 同时给出它们，其**必要条件**是 $a\equiv b \pmod{12}$
+  （$\gcd(36,48)=12$）。这是写入前的一致性闸门。
+-/
+
+/-- T49：`mod 144` 一个模就定全六模。$6,8,12,24,36,48$ 全整除 $144$（T45 的 lcm 即 144）。 -/
+theorem t49 (N M : Nat) (h : N % 144 = M % 144) :
+    N % 6 = M % 6 ∧ N % 8 = M % 8 ∧ N % 12 = M % 12 ∧
+    N % 24 = M % 24 ∧ N % 36 = M % 36 ∧ N % 48 = M % 48 := by
+  have k6 : (6 : Nat) ∣ 144 := by decide
+  have k8 : (8 : Nat) ∣ 144 := by decide
+  have k12 : (12 : Nat) ∣ 144 := by decide
+  have k24 : (24 : Nat) ∣ 144 := by decide
+  have k36 : (36 : Nat) ∣ 144 := by decide
+  have k48 : (48 : Nat) ∣ 144 := by decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [← Nat.mod_mod_of_dvd N k6, h, Nat.mod_mod_of_dvd M k6]
+  · rw [← Nat.mod_mod_of_dvd N k8, h, Nat.mod_mod_of_dvd M k8]
+  · rw [← Nat.mod_mod_of_dvd N k12, h, Nat.mod_mod_of_dvd M k12]
+  · rw [← Nat.mod_mod_of_dvd N k24, h, Nat.mod_mod_of_dvd M k24]
+  · rw [← Nat.mod_mod_of_dvd N k36, h, Nat.mod_mod_of_dvd M k36]
+  · rw [← Nat.mod_mod_of_dvd N k48, h, Nat.mod_mod_of_dvd M k48]
+
+/-- T50：两列台账的相容必要条件。若存在同一个 $N$ 同时给出 $a = N\bmod 36$、
+    $b = N\bmod 48$，则 $a\equiv b \pmod{12}$（因 $12=\gcd(36,48)$ 整除两者）。
+    反过来（充分性）属 CRT 非互素情形，本文件不立。 -/
+theorem t50 (a b : Nat) (h : ∃ N : Nat, N % 36 = a ∧ N % 48 = b) :
+    a % 12 = b % 12 := by
+  obtain ⟨N, h36, h48⟩ := h
+  rw [← h36, ← h48]
+  have k36 : (12 : Nat) ∣ 36 := by decide
+  have k48 : (12 : Nat) ∣ 48 := by decide
+  rw [Nat.mod_mod_of_dvd N k36, Nat.mod_mod_of_dvd N k48]
+
+
 end LaoChen40
 
 #print axioms LaoChen40.t1
@@ -550,3 +593,5 @@ end LaoChen40
 #print axioms LaoChen40.t48
 #print axioms LaoChen40.t48_neg
 #print axioms LaoChen40.t48_count
+#print axioms LaoChen40.t49
+#print axioms LaoChen40.t50

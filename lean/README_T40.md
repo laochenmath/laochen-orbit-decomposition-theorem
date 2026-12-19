@@ -1,6 +1,6 @@
-# 老陈模幂轨道定理 · 48 条 Lean 4 形式化
+# 老陈模幂轨道定理 · 50 条 Lean 4 形式化
 
-生成时间：2026-12-19 09:30　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（60 个定理名 = 48 条 + 2 条辅助引理）
+生成时间：2026-12-19 13:34　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（62 个定理名 = 50 条 + 2 条辅助引理）
 
 ## 编译与审计
 
@@ -10,7 +10,7 @@ lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-- 定理名 60 个，审计命中 60 个，缺失 0 个
+- 定理名 62 个，审计命中 62 个，缺失 0 个
 - `sorryAx` 出现次数：0
 - 编译告警：0
 - 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理
@@ -19,12 +19,12 @@ python stat_t40_axioms.py audit40_output.txt
 
 | 定理数 | 依赖公理 |
 |---:|---|
-| 25 | `propext` |
+| 27 | `propext` |
 | 24 | `propext, Quot.sound` |
 | 8 | `propext, Classical.choice, Quot.sound` |
 | 3 | `` |
 
-## 48 条对照表
+## 50 条对照表
 
 | 编号 | Lean 定理 | 依赖公理 | 断言 |
 |---|---|---|---|
@@ -76,6 +76,8 @@ python stat_t40_axioms.py audit40_output.txt
 | T46 | `t46` | `[propext]` | 指纹只剩三个自由度：mod6/mod8/mod12 由 mod24 定 |
 | T47 | `t47a+t47b+t47c` | `[propext, Classical.choice, Quot.sound]` | 两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够 |
 | T48 | `t48+t48_neg+t48_count` | `[propext]` | 单模极限：mod48 定五项（覆盖数表 1/1/2/4/3/5），定不了 36 |
+| T49 | `t49` | `[propext]` | 放宽到任意模：mod 144 一档定全六模（144 是六模 lcm） |
+| T50 | `t50` | `[propext]` | 两列台账相容的必要条件：a=N%36 ∧ b=N%48 ⟹ a≡b (mod 12) |
 | — | `sq_mod_two` | `[propext]` | x² mod 2 = x mod 2 |
 | — | `le_of_sq_le_sq` | `[propext, Quot.sound]` | a² ≤ b² ⟹ a ≤ b |
 
@@ -129,6 +131,14 @@ mid36$，
   两模里只有 $(36,48)$ 一对完备。`t48_count` 用内核 `decide` 直接算出六模各自的覆盖数
   `[1,1,2,4,3,5]`，最大 5 且只有 48 达到，这条是「单模不够」的机器证据，不是口头断言。
   `t48` 与 `t48_count` 吃 `propext`，`t48_neg` 纯 `decide`、零公理。
+- **T49**：把「模」本身放开。T45–T48 全限定在六模集合内，T49 说：允许自选模时，
+  取 $144$ 一个就够（`6,8,12,24,36,48` 全整除 144，故 `mod 144` 同余推六模全同）。
+  所以「最小充分集 = 2」是**限定六模集合**的结论，绝对下界其实是 1，
+  代价是模底从 $\le 48$ 抬到 $144$。吃 `propext`。
+- **T50**：两列台账的一致性闸门。台账若只存 `mod36` 与 `mod48` 两列，这两列不能随便拼：
+  $\exists N,\ Nmod36=a \wedge Nmod48=b \Longrightarrow a\equiv b \pmod{12}$
+  （因 $12=\gcd(36,48)$ 整除两者）。**必要条件，非充分**——充分性属 CRT 非互素情形，未立。
+  写入前先过这道闸，能挡住大部分拼错的记录。吃 `propext`。
 
 三条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 48 条，但一并审计。
 

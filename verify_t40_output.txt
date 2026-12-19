@@ -46,5 +46,7 @@ T45  PASS  samples=10005     六模塌缩到模 144（模 48 不足）
 T46  PASS  samples=41473     指纹只剩三个自由度（mod6/8/12 由 mod24 定）
 T47  PASS  samples=40000     两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够
 T48  PASS  samples=90000     单模极限：mod48 定五项，定不了 36
+T49  PASS  samples=90000     放宽到任意模：mod144 一档定全六模
+T50  PASS  samples=2304      两列台账相容：a≡b (mod 12) 是必要条件
 
-合计 48 条，PASS 48，FAIL 0，LIMIT=100000
+合计 50 条，PASS 50，FAIL 0，LIMIT=100000

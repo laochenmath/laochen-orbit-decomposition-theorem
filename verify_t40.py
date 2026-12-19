@@ -585,11 +585,42 @@ def t48():
     return "单模极限：mod48 定五项，定不了 36", cnt, bad == 0 and neg
 
 
+def t49():
+    # 放宽到任意模：mod 144 一档定全六模（6,8,12,24,36,48 全整除 144）
+    cnt = 0
+    bad = 0
+    for x in range(0, 300):
+        for y in range(0, 300):
+            cnt += 1
+            if x % 144 == y % 144:
+                if not all(x % k == y % k for k in (6, 8, 12, 24, 36, 48)):
+                    bad += 1
+    # 反向确认：144 恰好是紧的——0..143 上六模指纹两两互异，一个不多一个不少
+    tight = len({tuple(n % k for k in (6, 8, 12, 24, 36, 48)) for n in range(144)}) == 144
+    return "放宽到任意模：mod144 一档定全六模", cnt, bad == 0 and tight
+
+
+def t50():
+    # 两列台账相容的必要条件：∃N 使 N%36=a ∧ N%48=b ⟹ a≡b (mod 12)
+    cnt = 0
+    bad = 0
+    for a in range(48):
+        for b in range(48):
+            cnt += 1
+            if any(n % 36 == a and n % 48 == b for n in range(144)):
+                if a % 12 != b % 12:
+                    bad += 1
+    # 反向：a≡b (mod 12) 但不是每对都可达（36,48 的联合只有 144 个而非 36×48）
+    reach = sum(1 for a in range(36) for b in range(48)
+                if any(n % 36 == a and n % 48 == b for n in range(144)))
+    return "两列台账相容：a≡b (mod 12) 是必要条件", cnt, bad == 0 and reach == 144
+
+
 CHECKS = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10,
           t11, t12, t13, t14, t15, t16, t17, t18, t19, t20,
           t21, t22, t23, t24, t25, t26, t27, t28, t29, t30,
           t31, t32, t33, t34, t35, t36, t37, t38, t39, t40,
-          t41, t42, t43, t44, t45, t46, t47, t48]
+          t41, t42, t43, t44, t45, t46, t47, t48, t49, t50]
 
 
 def main():
