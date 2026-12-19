@@ -12,7 +12,7 @@
 | 公理依赖 | 全部 72 条 + 38 条 `#print axioms` 只出现 `propext`、`Classical.choice`、`Quot.sound`，无第四种组合；`sorry` 0、`admit` 0；`native_decide` 16 处，全在 `example`；另 5 处内核 `decide`（`Nat.Prime 5/4/6`、`uMax 25`、`uMax 125`）在定理体内做数值收口 |
 | 数值层 | T1–T34，Python 3.13，全量复跑，样本人人可重建 |
 | 定理链 | **50 条**（T1–T50），独立文件 `lean/Framework40.lean`，64 个定理名、0 `sorry`、0 自定义公理 |
-| 文档 | 13 页 PDF（T1–T50 定理链 + 逐条机器核验表），旧 32 页版存档为 `_原32页版.pdf`（含 ①–⑫ LaTeX 定稿） |
+| 文档 | 14 页 PDF（T1–T50 定理链 + 逐条机器核验表 + 公理梯度 + 边界声明 + 已知未证卡点），旧 32 页版存档为 `_原32页版.pdf`（含 ①–⑫ LaTeX 定稿） |
 
 原定理（论文 §3，修正后）：$N>3$ 奇、$\gcd(N,6)=1$，记 $B(N)=\{b:\ b^{2}\equiv N-1\ (\mathrm{mod}\ 3)\}$，则
 
@@ -64,7 +64,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/Ledger.lean` | 台账 CSV 读取器，单向 `import Framework`，定理库不反向依赖 | 定义层，无定理 |
 | `lean/Check.lean` | 38 条 `#print axioms` + 15 条 `#eval` 的核验脚本（指纹分层 24/48/144 + 覆盖类表） | — |
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条 + 四文件 SHA-256 + 复跑命令 | — |
-| `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录 | 13 节 |
+| `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录；§2.1–2.3 销掉指纹底数那笔账并上挂 T47c/T50，§14 为 T48/T49 交付层补遗 | 14 节 |
 | `lean/Framework40.lean` | 论文 T1–T50 定理链的独立落地，namespace `LaoChen40`，与框架层完全隔离 | 64 个定理名 / 50 条 |
 | `lean/Audit40.lean` | 50 条逐条 `#print axioms` 的核验脚本（自包含，可直接 `lake env lean`） | — |
 | `lean/README_T40.md` | 50 条 ↔ Lean 定理名对照表、公理分布、参数化表述口径 | — |
@@ -161,7 +161,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 | 文件 | 说明 |
 | --- | --- |
-| `老陈模幂轨道定理_形式化证明.pdf` | 交付主文档，13 页：T1–T50 定理链 + 逐条机器核验表 + 边界声明 |
+| `老陈模幂轨道定理_形式化证明.pdf` | 交付主文档，14 页：T1–T50 定理链 + 逐条机器核验表 + §9 公理梯度 + §10 边界声明 + §11 已知未证卡点 |
 | `老陈模幂轨道定理_形式化证明_原32页版.pdf` | 32 页旧版存档（§8.8 方法关系 + §9 LaTeX 定稿 ①–⑫），不再更新 |
 | `老陈模幂轨道定理_形式化证明.html` | 32 页旧版的自包含源（A4 打印 CSS + MathJax tex-svg） |
 | `LaoChenOrbit_mathlib.lean` | Lean 4 源文件副本，64 theorem / 8 lemma / 12 def / 1,540 行 / 75,073 字节 |
