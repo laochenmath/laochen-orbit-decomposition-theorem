@@ -1,6 +1,6 @@
-# 老陈模幂轨道定理 · 47 条 Lean 4 形式化
+# 老陈模幂轨道定理 · 48 条 Lean 4 形式化
 
-生成时间：2026-12-19 08:26　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（57 个定理名 = 47 条 + 2 条辅助引理）
+生成时间：2026-12-19 09:30　工具链：`leanprover/lean4:v4.36.0`　文件：`Framework40.lean`（60 个定理名 = 48 条 + 2 条辅助引理）
 
 ## 编译与审计
 
@@ -10,7 +10,7 @@ lake env lean Audit40.lean       # 约 20 秒，逐条 #print axioms
 python stat_t40_axioms.py audit40_output.txt
 ```
 
-- 定理名 57 个，审计命中 57 个，缺失 0 个
+- 定理名 60 个，审计命中 60 个，缺失 0 个
 - `sorryAx` 出现次数：0
 - 编译告警：0
 - 依赖公理全部为 Lean 标准三公理 `propext` / `Quot.sound` / `Classical.choice`，无自定义公理
@@ -19,12 +19,12 @@ python stat_t40_axioms.py audit40_output.txt
 
 | 定理数 | 依赖公理 |
 |---:|---|
+| 25 | `propext` |
 | 24 | `propext, Quot.sound` |
-| 23 | `propext` |
 | 8 | `propext, Classical.choice, Quot.sound` |
-| 2 | `` |
+| 3 | `` |
 
-## 47 条对照表
+## 48 条对照表
 
 | 编号 | Lean 定理 | 依赖公理 | 断言 |
 |---|---|---|---|
@@ -75,6 +75,7 @@ python stat_t40_axioms.py audit40_output.txt
 | T45 | `t45` | `[propext]` | 六模塌缩到模 144（36 ∤ 48，模 48 不够） |
 | T46 | `t46` | `[propext]` | 指纹只剩三个自由度：mod6/mod8/mod12 由 mod24 定 |
 | T47 | `t47a+t47b+t47c` | `[propext, Classical.choice, Quot.sound]` | 两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够 |
+| T48 | `t48+t48_neg+t48_count` | `[propext]` | 单模极限：mod48 定五项（覆盖数表 1/1/2/4/3/5），定不了 36 |
 | — | `sq_mod_two` | `[propext]` | x² mod 2 = x mod 2 |
 | — | `le_of_sq_le_sq` | `[propext, Quot.sound]` | a² ≤ b² ⟹ a ≤ b |
 
@@ -122,8 +123,14 @@ mid36$，
   **纠正一个常见误判**："六模里任取两个都能定第三个"是假的——只有 $(36,48)$ 一对可以。
   公理画像也分得开：`t47a`/`t47b` 是纯 `decide`，**零公理依赖**；`t47c` 走 `Nat.modEq_iff_dvd'`
   的整数除法，吃 `Classical.choice`。
+- **T48**：单模能顶几个。`mod 48` 是六模里信息量最大的一项：`6,8,12,24` 都整除 48，
+  故它一档定五项（`t48`）；但 `36 ∤ 48`，所以它定不了 `mod 36`（`t48_neg`，见证 $N=0,M=48$）。
+  合读 T47 与 T48 得到一条结构性结论：**最小充分指纹集大小恰为 2**——单模再多也只能到五项，
+  两模里只有 $(36,48)$ 一对完备。`t48_count` 用内核 `decide` 直接算出六模各自的覆盖数
+  `[1,1,2,4,3,5]`，最大 5 且只有 48 达到，这条是「单模不够」的机器证据，不是口头断言。
+  `t48` 与 `t48_count` 吃 `propext`，`t48_neg` 纯 `decide`、零公理。
 
-三条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 47 条，但一并审计。
+三条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 48 条，但一并审计。
 
 ## import 组合
 

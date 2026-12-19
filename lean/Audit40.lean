@@ -456,6 +456,38 @@ theorem t47c (N M : Nat) (h36 : N % 36 = M % 36) (h48 : N % 48 = M % 48) :
   · rw [(t46 N).2.1, (t46 M).2.1, h24]
   · rw [(t46 N).2.2, (t46 M).2.2, h24]
 
+/-! ## §13 单模的极限（T48） -/
+
+/-- T48（`mod 48` 一个模定五项）：`N % 48 = M % 48` 就决定 `mod 24 / 6 / 8 / 12` 全同。
+
+    六模里信息量最大的是 48——`6,8,12,24` 都整除 48，加上自身共五项。但它漏 `36`
+    （见 `t48_neg`），所以单模永远不够；两模里也只有 `(36,48)` 一对完备（T47）。
+    合读 T47 与 T48：最小充分指纹集的大小恰为 **2**。 -/
+theorem t48 (N M : Nat) (h : N % 48 = M % 48) :
+    N % 24 = M % 24 ∧ N % 6 = M % 6 ∧ N % 8 = M % 8 ∧ N % 12 = M % 12 := by
+  have k24 : (24 : Nat) ∣ 48 := by decide
+  have k12 : (12 : Nat) ∣ 48 := by decide
+  have k8 : (8 : Nat) ∣ 48 := by decide
+  have k6 : (6 : Nat) ∣ 48 := by decide
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← Nat.mod_mod_of_dvd N k24, h, Nat.mod_mod_of_dvd M k24]
+  · rw [← Nat.mod_mod_of_dvd N k6, h, Nat.mod_mod_of_dvd M k6]
+  · rw [← Nat.mod_mod_of_dvd N k8, h, Nat.mod_mod_of_dvd M k8]
+  · rw [← Nat.mod_mod_of_dvd N k12, h, Nat.mod_mod_of_dvd M k12]
+
+/-- T48 的另一半：`mod 48` 定不了 `mod 36`（$36\nmid48$），见证 $N=0$、$M=48$。
+    故单模再强也只到五项，`36` 这一路必须另取一模——这正是 T47c 需要两模的原因。 -/
+theorem t48_neg :
+    ∃ N M : Nat, N % 48 = M % 48 ∧ N % 36 ≠ M % 36 :=
+  ⟨0, 48, by decide, by decide⟩
+
+/-- T48 的支撑事实：六模各自能定几项（含自身）。`[6,8,12,24,36,48]` 对应的覆盖数为
+    `[1,1,2,4,3,5]`——最大 5，只有 48 达到，故单模最多五项，永远差一项。 -/
+theorem t48_count :
+    ([6, 8, 12, 24, 36, 48].map
+        (fun m => ([6, 8, 12, 24, 36, 48].filter (fun k => k ∣ m)).length))
+      = [1, 1, 2, 4, 3, 5] := by decide
+
 end LaoChen40
 
 #print axioms LaoChen40.t1
@@ -515,3 +547,6 @@ end LaoChen40
 #print axioms LaoChen40.t47a
 #print axioms LaoChen40.t47b
 #print axioms LaoChen40.t47c
+#print axioms LaoChen40.t48
+#print axioms LaoChen40.t48_neg
+#print axioms LaoChen40.t48_count

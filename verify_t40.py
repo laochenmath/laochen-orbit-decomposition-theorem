@@ -570,11 +570,26 @@ def t47():
     return "两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够", cnt, a_ok and b_ok and bad == 0
 
 
+def t48():
+    # 单模极限：mod48 定 24/6/8/12 四项（连同自身五项），但 36∤48，定不了 mod36
+    cnt = 0
+    bad = 0
+    for x in range(0, 300):
+        for y in range(0, 300):
+            cnt += 1
+            if x % 48 == y % 48:
+                if not (x % 24 == y % 24 and x % 6 == y % 6
+                        and x % 8 == y % 8 and x % 12 == y % 12):
+                    bad += 1
+    neg = (0 % 48 == 48 % 48) and (0 % 36 != 48 % 36)
+    return "单模极限：mod48 定五项，定不了 36", cnt, bad == 0 and neg
+
+
 CHECKS = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10,
           t11, t12, t13, t14, t15, t16, t17, t18, t19, t20,
           t21, t22, t23, t24, t25, t26, t27, t28, t29, t30,
           t31, t32, t33, t34, t35, t36, t37, t38, t39, t40,
-          t41, t42, t43, t44, t45, t46, t47]
+          t41, t42, t43, t44, t45, t46, t47, t48]
 
 
 def main():
