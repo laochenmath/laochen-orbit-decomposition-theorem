@@ -585,6 +585,8 @@ $+$\texttt{Classical.choice} & 6 & \texttt{t40\_prime}、\texttt{t42}、\texttt{
 
 本节读数可用 \texttt{axiom\_tiers.py} 复现（按档分组打印 $64$ 个定理名），并用 \texttt{selfcheck\_axioms.py} 作门禁：它断言四档规模精确为 $3/27/28/6$、choice 档精确等于上述六条白名单、且 \texttt{t23}/\texttt{t25}/\texttt{t26}/\texttt{t35} 不得回退。这一步必要，因为公理档漂移时 Lean 不报错、定理照样成立，只有读表才发现。
 
+\noindent\textit{一条边界.} 本节四档只属于 T1--T50 的 $64$ 名。主定理库 $72$ 条另有画像（$1/2/2/67$，因内容以因子对、基数、存在性为主，几乎每条都要取见证）；两套不可互推——$6$ 条带 choice 说明不了工程干净，$67$ 条也说明不了这 $50$ 条同样。
+
 \section{边界声明}
 
 \begin{enumerate}[leftmargin=2em]
@@ -606,20 +608,18 @@ $+$\texttt{Classical.choice} & 6 & \texttt{t40\_prime}、\texttt{t42}、\texttt{
 本文把「证到哪、卡在哪」写在同一处，避免把未证的东西混进定理表。以下三条都不进 T1--T50，各自标明卡点。
 
 \begin{center}
-\footnotesize
-\begin{tabular}{@{}p{3.1cm}p{5.2cm}p{6.2cm}@{}}
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}p{5.0cm}p{6.1cm}@{}}
 \toprule
 命题 & 目前证到什么程度 & 卡在哪一步\\
 \midrule
 $\sigma$ 的分布 & 只给机器读数：$5\sim10^5$ 上 $\sup\sigma/N=9996/99985\approx0.099975$，$62.02\%$ 的样本 $\sigma>\sqrt N$。属有限样本极值统计，不是任意 $N$ 的命题 & 要把它升成定理，须知道 $p_{\min}(N)$ 的分布——这是筛法层面的估计，超出本文的初等平方差框架。样本外可以更小，故「上界」在任意 $N$ 上不成立\\
-命题 8.6：$|B_p(N)|=(p-1+t)/2$ & 正文给了初等字符和推导，Lean 侧只做了 $p=3,5,7,11$ 四张具体表（\texttt{channel\_three}、\texttt{channel\_five}、\texttt{channel\_seven}、\texttt{channel\_eleven}） & 一般 $p$ 需要 Legendre 符号求和的统一处理。Mathlib 有 \texttt{ZMod} 与二次剩余，但把字符和整理成闭式（含 $t$ 的取值依赖 $N$ 的二次剩余性）需另建一层引理，本文未做\\
+命题 8.6：$|B_p(N)|=(p-1+t)/2$ & 正文给了初等字符和推导，Lean 侧只做了 $p=3,5,7,11$ 四张具体表（\texttt{channel\_three}、\texttt{channel\_five}、\texttt{channel\_seven}、\texttt{channel\_eleven}） & 一般 $p$ 需要 Legendre 符号求和的统一处理。\mbox{Mathlib} 有 \texttt{ZMod} 与二次剩余，但把字符和整理成闭式（含 $t$ 的取值依赖 $N$ 的二次剩余性）需另建一层引理，本文未做\\
 奇次幂首中闭式：$u^{*}(p^{2k+1})=p^{k}$、$\sigma=p^{k}(p-1)/2$ & 手证成立，T34 数值一致；内核只有充分方向 \texttt{odd\_power\_one\_step}——「这一步由因子对 $\{p,p^{2k}\}$ 写出，必有命中」 & 「首中」要对所有更小的 $b$ 证无解，是全称否定。T43 给了因子对层面的反序，但还差一步：「最均衡的因子对即首中」，需把 $u^{*}$ 的极大性与因子对枚举完整对应起来。$k\ge2$ 时 $\{p,p^{2k}\}$ 离均衡最远，本步并非首中（$7^5$：本步第 1075，首中第 67）\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-三者的共同点：结论本身可能是真的，但支撑它的是「样本读数」或「手工推导 + 数值一致」，不是内核里的全称命题。本文的立场是把它们留在定理表外，而不是补一个 \texttt{sorry} 占位——占位会让审计表看起来完整，实际把未证混进了已证。
-
-\noindent\textit{一条口径提醒.} 这三条\textbf{不是同一种弱}。$\sigma$ 分布是「命题形式本身不对」（样本极值不能升成全称上界）；命题 8.6 是「有推导、缺形式化」；奇次幂首中是「充分方向已证、首中性未证」。混成一句「都未证」会掩盖差别。
+三者的共同点：结论可能真，但支撑它的是「样本读数」或「手工推导 + 数值一致」，不是内核里的全称命题；故一律留在定理表外，不补 \texttt{sorry} 占位——占位会让审计表显得完整，实际把未证混进已证。但三条\textbf{不是同一种弱}：$\sigma$ 分布是「命题形式本身不对」（样本极值升不成全称上界），命题 8.6 是「有推导、缺形式化」，奇次幂首中是「充分方向已证、首中性未证」。混成一句「都未证」会掩盖差别。
 
 \end{document}
