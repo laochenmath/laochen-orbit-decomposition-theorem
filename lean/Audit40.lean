@@ -1,4 +1,5 @@
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
@@ -412,6 +413,49 @@ theorem t46 (N : Nat) :
   exact ⟨(Nat.mod_mod_of_dvd N k6).symm, (Nat.mod_mod_of_dvd N k8).symm,
          (Nat.mod_mod_of_dvd N k12).symm⟩
 
+/-! ## §12 两模合起来够不够（T47） -/
+
+/-- T47a（`mod 24` + `mod 36` 推不出 `mod 48`）：反例 $N=0$、$M=72$。
+    $72=\mathrm{lcm}(24,36)$，故两模上都取 0；但 $72\bmod48=24\ne0$。 -/
+theorem t47a :
+    ∃ N M : Nat, N % 24 = M % 24 ∧ N % 36 = M % 36 ∧ N % 48 ≠ M % 48 :=
+  ⟨0, 72, by decide, by decide, by decide⟩
+
+/-- T47b（`mod 24` + `mod 48` 推不出 `mod 36`）：反例 $N=0$、$M=48$。
+    $48=\mathrm{lcm}(24,48)$，故两模上都取 0；但 $48\bmod36=12\ne0$。 -/
+theorem t47b :
+    ∃ N M : Nat, N % 24 = M % 24 ∧ N % 48 = M % 48 ∧ N % 36 ≠ M % 36 :=
+  ⟨0, 48, by decide, by decide, by decide⟩
+
+/-- T47c（`mod 36` + `mod 48` **足以**定全部六模，特别是 `mod 24`）。
+
+    注意这与 T47a / T47b 不是同一类结论：判据是"第三模是否整除前两模的 lcm"。
+    $\mathrm{lcm}(36,48)=144$，而 $6,8,12,24$ 都整除 $144$，所以这一对是信息完备的；
+    反过来 $\mathrm{lcm}(24,36)=72$ 不整除 48、$\mathrm{lcm}(24,48)=48$ 不整除 36，
+    所以那两对确实不足。**"六模里任取两个都能定第三个"是错的**——只有 $(36,48)$ 这一对可以。 -/
+theorem t47c (N M : Nat) (h36 : N % 36 = M % 36) (h48 : N % 48 = M % 48) :
+    N % 24 = M % 24 ∧ N % 6 = M % 6 ∧ N % 8 = M % 8 ∧ N % 12 = M % 12 := by
+  have h24 : N % 24 = M % 24 := by
+    rcases Nat.le_total N M with h | h
+    · have d36 : (36 : Nat) ∣ M - N := (Nat.modEq_iff_dvd' (n := 36) h).mp h36
+      have d48 : (48 : Nat) ∣ M - N := (Nat.modEq_iff_dvd' (n := 48) h).mp h48
+      have dl : (Nat.lcm 36 48) ∣ M - N := Nat.lcm_dvd d36 d48
+      have h144 : (Nat.lcm 36 48) = 144 := by decide
+      rw [h144] at dl
+      have d24 : (24 : Nat) ∣ M - N := Nat.dvd_trans (by decide : (24 : Nat) ∣ 144) dl
+      exact (Nat.modEq_iff_dvd' (n := 24) h).mpr d24
+    · have d36 : (36 : Nat) ∣ N - M := (Nat.modEq_iff_dvd' (n := 36) h).mp h36.symm
+      have d48 : (48 : Nat) ∣ N - M := (Nat.modEq_iff_dvd' (n := 48) h).mp h48.symm
+      have dl : (Nat.lcm 36 48) ∣ N - M := Nat.lcm_dvd d36 d48
+      have h144 : (Nat.lcm 36 48) = 144 := by decide
+      rw [h144] at dl
+      have d24 : (24 : Nat) ∣ N - M := Nat.dvd_trans (by decide : (24 : Nat) ∣ 144) dl
+      exact ((Nat.modEq_iff_dvd' (n := 24) h).mpr d24).symm
+  refine ⟨h24, ?_, ?_, ?_⟩
+  · rw [(t46 N).1, (t46 M).1, h24]
+  · rw [(t46 N).2.1, (t46 M).2.1, h24]
+  · rw [(t46 N).2.2, (t46 M).2.2, h24]
+
 end LaoChen40
 
 #print axioms LaoChen40.t1
@@ -468,3 +512,6 @@ end LaoChen40
 #print axioms LaoChen40.t44
 #print axioms LaoChen40.t45
 #print axioms LaoChen40.t46
+#print axioms LaoChen40.t47a
+#print axioms LaoChen40.t47b
+#print axioms LaoChen40.t47c

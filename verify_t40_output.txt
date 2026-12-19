@@ -44,5 +44,6 @@ T43  PASS  samples=7738      因子对与 b 反序：u 升 b 降
 T44  PASS  samples=301       素平方非平凡解只能 b=0
 T45  PASS  samples=10005     六模塌缩到模 144（模 48 不足）
 T46  PASS  samples=41473     指纹只剩三个自由度（mod6/8/12 由 mod24 定）
+T47  PASS  samples=40000     两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够
 
-合计 46 条，PASS 46，FAIL 0，LIMIT=100000
+合计 47 条，PASS 47，FAIL 0，LIMIT=100000

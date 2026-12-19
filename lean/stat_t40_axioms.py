@@ -67,6 +67,7 @@ PAIRS = [
     ("T44", ["t44"],   "素平方的非平凡解只能 b = 0（T40 正向闭环）"),
     ("T45", ["t45"],   "六模塌缩到模 144（36 ∤ 48，模 48 不够）"),
     ("T46", ["t46"],   "指纹只剩三个自由度：mod6/mod8/mod12 由 mod24 定"),
+    ("T47", ["t47a", "t47b", "t47c"], "两模够不够：(36,48) 定六模，(24,36)/(24,48) 不够"),
 ]
 
 # 辅助引理（不计入 40 条，但一并审计）
@@ -76,6 +77,7 @@ AUX = [
 ]
 
 LINE_RE = re.compile(r"'LaoChen40\.(\w+)' depends on axioms: \[(.*?)\]")
+NONE_RE = re.compile(r"'LaoChen40\.(\w+)' does not depend on any axioms")
 
 
 def parse(path):
@@ -83,6 +85,8 @@ def parse(path):
     got = {}
     for name, ax in LINE_RE.findall(txt):
         got[name] = [a.strip() for a in ax.split(",") if a.strip()]
+    for name in NONE_RE.findall(txt):
+        got[name] = []
     return got, txt
 
 
@@ -192,8 +196,16 @@ def main():
   三者必须同时来自同一个 `N`，可达格数恰为 `lcm(24,36,48) = 144`（T45 的充分性反过来钉住这一点）。
   写法与 T45 同源，`Nat.mod_mod_of_dvd` 三路，`exact ⟨…, …, …⟩` 一次收口，只依赖 `propext`。
   **不夸大**：这不等于"六模可由 24 定"——`36 ∤ 24`、`48 ∤ 24`，那两个仍是独立自由度。
+- **T47**：T46 说的是"三维参数化"，T47 回答"任取两维能否补出第三维"。判据是
+  **第三模是否整除前两模的 lcm**。$\mathrm{lcm}(36,48)=144$，$6,8,12,24$ 都整除它，
+  故 $(36,48)$ 这一对是信息完备的（`t47c`：两模同 ⟹ 六模全同）；
+  而 $\mathrm{lcm}(24,36)=72\nmid48$、$\mathrm{lcm}(24,48)=48\nmid36$，
+  所以另两对确实不足（`t47a`：$N=0,M=72$；`t47b`：$N=0,M=48$）。
+  **纠正一个常见误判**："六模里任取两个都能定第三个"是假的——只有 $(36,48)$ 一对可以。
+  公理画像也分得开：`t47a`/`t47b` 是纯 `decide`，**零公理依赖**；`t47c` 走 `Nat.modEq_iff_dvd'`
+  的整数除法，吃 `Classical.choice`。
 
-两条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 46 条，但一并审计。
+三条辅助引理 `sq_mod_two`、`le_of_sq_le_sq` 不计入 47 条，但一并审计。
 
 ## import 组合
 
