@@ -1,0 +1,10 @@
+'TierProbe.omega_value' depends on axioms: [propext, Quot.sound]
+'TierProbe.omega_disj' depends on axioms: [propext, Quot.sound]
+'TierProbe.interval_cases_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TierProbe.decide_numerals' does not depend on any axioms
+'TierProbe.even_or_odd_lem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TierProbe.two_dvd_mul_succ_pure' depends on axioms: [propext, Quot.sound]
+'TierProbe.norm_num_close' depends on axioms: [propext]
+'TierProbe2.mod_lt_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TierProbe2.sq_mod_three_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TierProbe2.sq_mod_three_alt' depends on axioms: [propext, Quot.sound]

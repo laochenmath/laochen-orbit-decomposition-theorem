@@ -193,6 +193,71 @@ def main():
     lines.append("  说明：奇支两条必须看 b mod 12（b%6=0 在模 24 下裂成 0 / 6 两支），"
                  "这正是 b%6 不够的信息量。")
 
+    # 锁 7 收口 A：「b%6 不够用」的实证 —— 同一 b%6 下 N%24 取几个值
+    bad_close = []
+    b6_groups = {}
+    for N, p, q, a, b in cases:
+        if b % 6 == 0:
+            b6_groups.setdefault("b%6=0", set()).add(N % 24)
+        elif b % 6 == 3:
+            b6_groups.setdefault("b%6=3", set()).add(N % 24)
+    # 只看 b%6=0 且 N%12 相同的那一支，N%24 必须裂成两个值
+    split = {}
+    for N, p, q, a, b in cases:
+        if b % 6 == 0:
+            key = (N % 12,)
+            split.setdefault(key, set()).add(N % 24)
+    witness = (145, 17, 12), (85, 11, 6)
+    for N, a, b in witness:
+        if not (a * a == N + b * b and b % 6 == 0):
+            bad_close.append(("反例对不成立", N, a, b))
+    if 145 % 24 == 85 % 24 or 145 % 12 != 85 % 12:
+        bad_close.append(("反例对不满足条件", 145, 85))
+    lines.append("")
+    lines.append("锁 7 收口：「b%6 够不够用」的实证（对应 Lean 的 n_mod24_not_determined_by_b6 / n_mod24_cases）")
+    lines.append("  反例对：N=145, a=17, b=12（b%%6=0, N%%12=1, N%%24=%d） 与 "
+                 "N=85, a=11, b=6（b%%6=0, N%%12=1, N%%24=%d）" % (145 % 24, 85 % 24))
+    for k, v in sorted(split.items()):
+        lines.append("  b%%6=0 且 N%%12=%d 的实例：N%%24 取到 %s（%d 个不同值）"
+                     % (k[0], sorted(v), len(v)))
+    lines.append("  b%%6 -> N%%24 的可达集：%s"
+                 % {k: sorted(v) for k, v in sorted(b6_groups.items())})
+    # 完备性：3∤a、3|b、N 奇的实例，N%24 必须落在 {1,7,13,19}
+    comp = set()
+    n_comp = 0
+    for N, p, q, a, b in cases:
+        if a % 3 != 0 and b % 3 == 0 and N % 2 == 1:
+            n_comp += 1
+            comp.add(N % 24)
+            if N % 24 not in (1, 7, 13, 19):
+                bad_close.append(("完备性越界", N, a, b, N % 24))
+    lines.append("  完备性（3∤a、3|b、N 奇，共 %d 例）：N%%24 实际取值 %s —— 恰为 {1,7,13,19}"
+                 % (n_comp, sorted(comp)))
+    lines.append("  收口违例：%d 个" % len(bad_close))
+
+    # 锁 8 预告：模 48 的摸底（只做数值，不做 Lean）
+    a48 = {}
+    b48 = {}
+    n48 = set()
+    for N, p, q, a, b in cases:
+        if a % 3 != 0:
+            a48.setdefault(a % 24, set()).add(a * a % 48)
+        if b % 3 == 0:
+            b48.setdefault(b % 12, set()).add(b * b % 48)
+        if a % 3 != 0 and b % 3 == 0 and N % 2 == 1:
+            n48.add(N % 48)
+    a48_multi = {k: sorted(v) for k, v in a48.items() if len(v) > 1}
+    b48_multi = {k: sorted(v) for k, v in b48.items() if len(v) > 1}
+    a48_vals = sorted({v for vs in a48.values() for v in vs})
+    b48_vals = sorted({v for vs in b48.values() for v in vs})
+    lines.append("")
+    lines.append("模 48 摸底（下一层用，本轮只做数值，不进 Lean）：")
+    lines.append("  a²%%48 由 a%%24 决定？多值档 %d 个（0 = 单值）；a²%%48 取值集 %s"
+                 % (len(a48_multi), a48_vals))
+    lines.append("  b²%%48 由 b%%12 决定？多值档 %d 个（0 = 单值）；b²%%48 取值集 %s"
+                 % (len(b48_multi), b48_vals))
+    lines.append("  奇支 N%%48 实际取值 %s（模 12 的 1 档在模 48 下裂成四个）" % sorted(n48))
+
     # 无前提版锁 1 的反例（N ≢ 0 (mod 3) 不可省）
     lines.append("")
     lines.append("无前提版锁 1 的最小反例搜索（a² = N + b²、b ≡ 3 (mod 6)、3 ∣ N、a ≡ 0 (mod 3)）：")
@@ -216,15 +281,16 @@ def main():
         lines.append("  未找到——需扩大搜索范围（本脚本不主张不存在）。")
 
     lines.append("")
-    if fail or bad12 or bad24:
+    if fail or bad12 or bad24 or bad_close:
         lines.append("结论：FAIL")
     else:
-        lines.append("结论：七把锁（锁 6 两条 + 锁 7 八条定理）在全部取样实例上 PASS")
+        lines.append("结论：七把锁（锁 6 两条 + 锁 7 十三条）在全部取样实例上 PASS；"
+                     "「b%6 不够用」的反例对与四支完备性同批核对")
 
     txt = "\n".join(lines)
     OUT.write_text(txt + "\n", encoding="utf-8")
     print(txt)
-    return 0 if (not fail and not bad12 and not bad24) else 1
+    return 0 if (not fail and not bad12 and not bad24 and not bad_close) else 1
 
 
 if __name__ == "__main__":

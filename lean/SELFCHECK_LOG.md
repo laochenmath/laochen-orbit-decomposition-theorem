@@ -87,3 +87,25 @@ D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变—�
 
 1. **$b\bmod6$ 在模 24 下不够用。** $b\equiv0\ (6)$ 裂成 $b\equiv0\ (12)$（$b^{2}\equiv0$，$N\equiv1$）与 $b\equiv6\ (12)$（$b^{2}\equiv12$，$N\equiv13$）两支；偶支 $a$ 偶按 $a\bmod4$ 裂成 $a^{2}\equiv16/4$，$N\equiv7/19$。故奇支的前提必须写 $b\bmod12$，偶支必须写 $a\bmod4$——**这不是换写法，是多一层信息**。
 2. **纯 propext 仍是 7 条，模 24 一条也没降下来。** 四条平方表要 `omega` 从"$3\nmid a$"抽出 $3\mid k(k+1)$ 的见证，四条 $N$ 档要 `interval_cases` 走 24 个剩余类，全部落在 choice 档；条数增了 9，强度档没变，**不得把条数相加当强度提升**。
+
+> 补记（同日增补之四推翻）：上条第 2 点里「`interval_cases` / `omega` 导致 choice」的归因**是错的**，实测已改，见增补之四。锁定「文章不删改历史，只追加更正」的口径。
+
+---
+
+## 2027-01-01 增补之四：模 6 不够用的收口 + 公理档归因纠正（22–26）
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 22 | 锁层重编译（33 条） | `lake env lean OrbitLock.lean` | **0 error、0 warning、0 sorry**，约 20 s；锁 7 由 8 条扩到 13 条（新增 `sq_mod_24_of_b12_zero` / `_b12_six` / `six_dvd_mod_twelve` / `n_mod24_not_determined_by_b6` / `n_mod24_cases`） |
+| 23 | 锁层 33 条公理足迹 | `lake env lean AuditL.lean` | 33 行：**零公理 1**（`n_mod24_not_determined_by_b6`）/ `propext` 7 / `propext+Quot.sound` 14 / `+choice` 11；锁 7 十三条**全部脱离 choice** |
+| 24 | 公理档归因探针 | `lake env lean TierProbe.lean` | 7 条：`omega_value`、`omega_disj` = `[propext, Quot.sound]`；`norm_num_close` = `[propext]`；`decide_numerals` = 零公理；`interval_cases_only`、`even_or_odd_lem`、`mod_lt_only` = `+Classical.choice`（`sq_mod_three_alt` 用 `omega` 替 `Nat.mod_lt` 后回到 `[propext, Quot.sound]`） |
+| 25 | 锁层数值门禁（含收口） | `python verify_orbitlock.py 400` | 3003 例七把锁全 PASS、反常 0，exit 0；收口两块：反例对 $(145,17,12)/(85,11,6)$ 成立、$b\bmod6=0$ 且 $N\equiv1\ (12)$ 的实例 $N\bmod24$ 取到 $\{1,13\}$、完备性 1483 例全落 $\{1,7,13,19\}$ |
+| 26 | 回归：两项断言门禁 | `python selfcheck_axioms.py` / `python selfcheck_tables.py` | 11 项 + 14 项全 PASS（锁层不进 T 链，无漂移） |
+
+三条口径，全部有实测支撑：
+
+1. **「$b\bmod6$ 定 $N\bmod24$」是假命题，内核里有反例对。** `n_mod24_not_determined_by_b6` 给 $145=17^{2}-12^{2}$（$N\bmod24=1$）与 $85=11^{2}-6^{2}$（$N\bmod24=13$），两者 $b\bmod6=0$、$N\bmod12=1$ 全同。这条定理**零公理**，是全层唯一不带任何公理依赖的。
+2. **choice 的归因被探针测反，旧说法作废。** 真来源是 `Nat.mod_lt`、`interval_cases`、`Nat.even_or_odd`；`omega`（证值或证析取）、`norm_num`、`decide` 都不带 choice。据此做了三处替换（`two_dvd_mul_succ` 走纯路线、四条 $N$ 档改 `omega`、碎裂引理 `omega`），非 choice 档由 10 条升到 22 条。
+3. **四支是闭的。** `n_mod24_cases` 证明 $3\nmid a$、$3\mid b$、$N$ 奇时 $N\bmod24\in\{1,7,13,19\}$（仅此四值），配四条 `n_mod24_of_a_*` 才叫该层做完；实测 1483 例越界 0。
+
+模 48 摸底（只数值、不进 Lean）：$a^{2}\bmod48$ 由 $a\bmod24$ 单值决定，$b^{2}\bmod48$ **不由** $b\bmod12$ 决定（须 $b\bmod24$），奇支 $N\bmod48$ 取 8 值 $\{1,7,13,19,25,31,37,43\}$。下一层换的是被判对象的模，不是模数本身。

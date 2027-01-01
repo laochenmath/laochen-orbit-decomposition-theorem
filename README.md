@@ -75,8 +75,8 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/selfcheck_axioms.py` | 公理梯度门禁：断言四档规模 3/27/28/6、choice 档等于六条白名单、降级四条不得回退 | 11 项 |
 | `lean/DynamicB.lean` | **过程层**：活区间单调收缩 / 不漏解 / 终止计数 + A 域实例化，namespace `LaoChenDyn`，不入 `lake` 库，单文件门禁 | 17 条 theorem + 9 def |
 | `lean/AuditD.lean` | D 层 17 条逐条 `#print axioms`（全文拼接式核验，可独立 `lake env lean`） | 17 行，零 choice |
-| `lean/OrbitLock.lean` | **指纹锁层**：A 轨与 B 轨互推的七把锁（含 mod 12 两支、mod 24 八条），namespace `LaoChenLock`，不入 `lake` 库，单文件门禁 | 28 条 theorem |
-| `lean/AuditL.lean` | 锁层 28 条逐条 `#print axioms` | 28 行：propext 7 / +choice 21 |
+| `lean/OrbitLock.lean` | **指纹锁层**：A 轨与 B 轨互推的七把锁（含 mod 12 两支、mod 24 十三条），namespace `LaoChenLock`，不入 `lake` 库，单文件门禁 | 33 条 theorem |
+| `lean/AuditL.lean` | 锁层 33 条逐条 `#print axioms` | 33 行：零公理 1 / propext 7 / +Quot 14 / +choice 11 |
 | `verify_orbitlock.py` | 3003 例半素数上核七把锁（含 mod 24 八条），并给出无前提版锁 1 的最小反例 | 全 PASS / 反常 0 |
 
 **分层不是排版，是类型强制。** 硬定理层用 `theorem`（必须真证）；数据定义层是 `Fingerprint` / `Row` 这类可计算定义；经验层是 `EmpiricalCell`，只带 `proved / measured / conjectured` 标签，**永不出现在定理位置**。经验值想升格为定理，编译期就过不去，不靠自觉。
@@ -191,7 +191,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 ## 2.8 指纹锁层：A 轨与 B 轨的互推（`OrbitLock.lean`）
 
-2.7 管「区间怎么收缩」，这一节管「两条轨道怎么对上」。**这里的"指纹"指单模剩余**（$\bmod3,4,6,12,24$），是两条轨道之间的接口锁；与 §2.5 记录的六模指纹（$\{6,8,12,24,36,48\}$ 覆盖数表）不是同一张表，别混读。**B 轨**是 $b\equiv0\pmod3$ 且 $b$ 奇，即 $b=6m+3=3(2k+1)$；**A 轨**是 $a\equiv\pm1\pmod3$，即 $a=3k+1$ 或 $3k+2$。两条轨道由同一条恒等式 $a^{2}=N+b^{2}$ 连着，所以它们不是两套独立判据，是**一对应**。这层落成 `lean/OrbitLock.lean`（namespace `LaoChenLock`，**28 条 `theorem`、0 `lemma`、0 `def`、0 `sorry`、0 自定义公理**）。
+2.7 管「区间怎么收缩」，这一节管「两条轨道怎么对上」。**这里的"指纹"指单模剩余**（$\bmod3,4,6,12,24$），是两条轨道之间的接口锁；与 §2.5 记录的六模指纹（$\{6,8,12,24,36,48\}$ 覆盖数表）不是同一张表，别混读。**B 轨**是 $b\equiv0\pmod3$ 且 $b$ 奇，即 $b=6m+3=3(2k+1)$；**A 轨**是 $a\equiv\pm1\pmod3$，即 $a=3k+1$ 或 $3k+2$。两条轨道由同一条恒等式 $a^{2}=N+b^{2}$ 连着，所以它们不是两套独立判据，是**一对应**。这层落成 `lean/OrbitLock.lean`（namespace `LaoChenLock`，**33 条 `theorem`、0 `lemma`、0 `def`、0 `sorry`、0 自定义公理**）。
 
 七把锁：
 
@@ -203,7 +203,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | 4 | `b6_iff_a_even` | $N$ 奇、$b\equiv0\ (3)$ ⟹ $(b\equiv3\ (6)\iff a$ 偶$)$ | 6k+3 与 6k 由奇偶分档 |
 | 5 | `n_mod4_of_a_even` / `n_mod4_of_a_odd` | $a$ 偶 ⟹ $N\equiv3\ (4)$；$a$ 奇 ⟹ $N\equiv1\ (4)$ | 费马必要条件的内生版 |
 | 6 | `n_mod12_of_a_even` / `n_mod12_of_a_odd` | $a$ 偶、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv7\ (12)$；$a$ 奇、$a\not\equiv0\ (3)$、$b\equiv0\ (6)$ ⟹ $N\equiv1\ (12)$ | 模 12 平方表直算，见下 |
-| 7 | `sq_mod_24_of_*`（4 条）+ `n_mod24_of_a_*`（4 条） | 见 §2.8.1 的模 24 表 | 模 24 平方表 + $N$ 的 24 档 |
+| 7 | `sq_mod_24_of_*`（6 条）+ `six_dvd_mod_twelve` + `n_mod24_of_a_*`（4 条）+ 两条收口 | 见 §2.8.1 的模 24 表 | 模 24 平方表 + $N$ 的 24 档 + 「模 6 不够用」的证明与完备性 |
 
 **一处必须纠的前提（用户原表述没写）。** 锁 1 不能只说「$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$」，必须带 $3\nmid N$：若 $3\mid N$，$b\equiv0\ (3)$ 只给出 $a^{2}\equiv0\ (3)$，此时 $a\equiv0\ (3)$ 完全合法。反例不是构造出来的怪例，是内核能直接验的一条：$a=6,\ b=3,\ N=27$，$6^{2}-3^{2}=27$，$b\equiv3\ (6)$、$3\mid27$、$a\equiv0\ (3)$。所以**「$3\mid N$ 时 B 轨不锁 A 轨」**，这是锁的边界，不是笔误。
 
@@ -222,9 +222,9 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 四支都锁不住的是：$a$ 落在 $3k+1$ 还是 $3k+2$——那要 $a\bmod6$，$N$ 的模给不了。所以口径是：**$N\bmod12$ 锁 $a$ 的奇偶分档，在 $3\nmid N$ 时顺带锁 $b$ 的 6 档，但不锁 A 轨的两条子通道**。
 
-#### 2.8.1 模 24：把"奇偶分档"再切一刀（锁 7，八条）
+#### 2.8.1 模 24：把"奇偶分档"再切一刀（锁 7，十三条）
 
-模 12 只能定奇偶，模 24 能定到具体剩余类。八条定理分两半：四条平方表、四条 $N$ 档。
+模 12 只能定奇偶，模 24 能定到具体剩余类。十三条分四组：六条平方表、一条碎裂引理、四条 $N$ 档、两条收口。
 
 | 类 | Lean 名 | 陈述 |
 | --- | --- | --- |
@@ -232,22 +232,52 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | 平方 | `sq_mod_24_of_odd_ne` | $a$ 奇、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv1\ (24)$ |
 | 平方 | `sq_mod_24_of_four_ne` | $a\equiv0\ (4)$、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv16\ (24)$ |
 | 平方 | `sq_mod_24_of_two_ne` | $a\equiv2\ (4)$、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv4\ (24)$ |
+| 平方 | `sq_mod_24_of_b12_zero` | $b\equiv0\ (12)$ ⟹ $b^{2}\equiv0\ (24)$ |
+| 平方 | `sq_mod_24_of_b12_six` | $b\equiv6\ (12)$ ⟹ $b^{2}\equiv12\ (24)$ |
+| 碎裂 | `six_dvd_mod_twelve` | $b\equiv0\ (6)$ ⟹ $b\equiv0$ 或 $6\ (12)$——**模 6 不够用的算术根源** |
 | $N$ 档 | `n_mod24_of_a_even_four` | $a$ 偶、$a\equiv0\ (4)$、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv7\ (24)$ |
 | $N$ 档 | `n_mod24_of_a_even_two` | $a$ 偶、$a\equiv2\ (4)$、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv19\ (24)$ |
 | $N$ 档 | `n_mod24_of_a_odd_zero` | $a$ 奇、$a\not\equiv0\ (3)$、$b\equiv0\ (12)$ ⟹ $N\equiv1\ (24)$ |
 | $N$ 档 | `n_mod24_of_a_odd_six` | $a$ 奇、$a\not\equiv0\ (3)$、$b\equiv6\ (12)$ ⟹ $N\equiv13\ (24)$ |
+| 收口 | `n_mod24_not_determined_by_b6` | 反例对：$b\bmod6$ 与 $N\bmod12$ 全同，$N\bmod24$ 仍不同 |
+| 收口 | `n_mod24_cases` | 完备性：$3\nmid a$、$3\mid b$、$N$ 奇 ⟹ $N\bmod24\in\{1,7,13,19\}$，仅此四值 |
 
 **模 12 的 $b\bmod6$ 在模 24 下不够用，这是新的一层信息，不是换写法。** $b\equiv0\ (6)$ 一条信息，在模 24 下裂成两支：$b\equiv0\ (12)\Rightarrow b^{2}\equiv0$ 与 $b\equiv6\ (12)\Rightarrow b^{2}\equiv12$，于是 $N$ 分成 $1$ 与 $13$。同理偶支的 $a$ 偶在模 24 下按 $a\bmod4$ 裂成 $0/2$，$a^{2}$ 分 $16/4$，$N$ 分 $7/19$。所以：**奇支必须看 $b\bmod12$，偶支必须看 $a\bmod4$**——模 6 的奇偶档到这里刚好用完。
 
-实测 3003 例（$p\le q\le400$），六条结构全确定、零违例：$b\equiv3\ (6)\to b^{2}\equiv9$（720 例单值）；$a$ 奇且 $3\nmid a\to a^{2}\equiv1$（802 例单值）；$a\equiv0\ (4)\to16$（381 例）、$a\equiv2\ (4)\to4$（376 例）；偶支 $N\equiv7$（359 例）、$N\equiv19$（361 例）；奇支 $N\equiv1$（408 例）、$N\equiv13$（355 例）。
+**"不够用"不是嘴上说的，内核里有一条定理钉住它。** `n_mod24_not_determined_by_b6` 给出反例对：
+
+| $N$ | $a$ | $b$ | $b\bmod6$ | $N\bmod12$ | $N\bmod24$ |
+| --- | --- | --- | --- | --- | --- |
+| 145 | 17 | 12 | 0 | 1 | **1** |
+| 85 | 11 | 6 | 0 | 1 | **13** |
+
+两者 $b\bmod6$、$N\bmod12$ 完全相同，$N\bmod24$ 却不同——所以「$b\bmod6$ 定 $N\bmod24$」是**假命题**，必须升到 $b\bmod12$。这条定理**零公理**（全靠闭合数值 `decide`），是全层唯一一条不带任何公理依赖的。实测把 3003 例按 $b\bmod6$ 分组也对得上：$b\bmod6=0$ 的可达 $N\bmod24$ 是 $\{1,9,13\}$（其中 $N\equiv1\ (12)$ 那支裂成 $1$ 与 $13$），$b\bmod6=3$ 的可达集是 $\{7,19\}$——$b\bmod6$ 一条信息永远只给一个 2 元素的候选集，定不到单值。
+
+**四支是闭的，不是"枚举到此为止"。** `n_mod24_cases` 证明：只要 $3\nmid a$、$3\mid b$、$N$ 奇，$N\bmod24$ 只能落在 $\{1,7,13,19\}$；而四条 `n_mod24_of_a_*` 把这四值逐一定档。两半合起来才叫"模 24 层做完了"——**枚举已闭 + 每支已定**。实测 1483 例全部落在这四值内，越界 0。
+
+**下一层（模 48）的摸底已做，规律是"谁不够用"逐层换对象。** 数值上：$a^{2}\bmod48$ 由 $a\bmod24$ **单值**决定（取值 $\{1,4,16,25\}$）；$b^{2}\bmod48$ **不由** $b\bmod12$ 单值决定（有 2 个多值档，须升到 $b\bmod24$）；奇支 $N\bmod48$ 取到 $\{1,7,13,19,25,31,37,43\}$ 八值（即 $N\equiv1\ (6)$ 在模 48 的八档）。所以下一层的方向是**把 $b$ 的模升到 24、$a$ 的模只需 24**——模 6→12→24 之间不是简单翻倍，被替换的永远是被判对象的模，不是模数本身。本轮只把这组数字记进脚本输出，不进 Lean。
 
 **一个静态收益：$N\bmod24$ 直接给出候选 $a$ 的剩余类，不必再走 $a\bmod6$ 的两次判断。** $N\equiv7\ (24)\Rightarrow a\equiv0\ (4)$ 且 $b\equiv3\ (6)$；$N\equiv19\ (24)\Rightarrow a\equiv2\ (4)$；$N\equiv1,13\ (24)\Rightarrow a$ 奇，且 $b\bmod12$ 定 $N$ 是哪一支。这相当于把入口闸从"$N\bmod12$ + $a$ 奇偶"细化到"$N\bmod24$ 一步定档"，扫描时可少一次奇偶分支——**但这是常数层的省，量级层（最坏 $\Theta(N)$）不动**，与 §3 的口径一致。
 
-**公理画像：28 条里 21 条带 `Classical.choice`，但这一档的来源与 §2.6 不同。** 带 choice 的全是用了 `omega` / `interval_cases` / `simp_all` / `norm_num` 的那几条；停在纯 `propext` 的 7 条（`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_zero`、`sq_mod_four_of_even`、`sq_mod_three_eq_of_dvd`、`b6_imp_a3ne`、`a3zero_imp_b3ne`）恰好是**一条 tactic 都不用的**——只用 `rw`、整除展开、`ring`、`calc`。这条界线比"用了哪种 tactic"更硬：只要碰 `omega` 或 `interval_cases`，choice 就进来（`b6_iff_a_even` 只用 `omega` 也是 choice 档，可作对照）。也就是说：**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试过一条下降路线（`sq_mod_four_of_odd` 走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 没把 $a/2$ 与 $a$ 的关系纳入，反例报告里只剩 $a/2$ 一个自由变量。锁 6 两条与锁 7 八条同样落在 choice 档（锁 7 的平方表要用 `omega` 抽整除见证、$N$ 档要 `interval_cases` 走 24 个剩余类），所以纯 propext 仍是那 7 条，总数变 28；下降留作下一步，不在结论里冒充"全构造"。
+**公理画像与一条必须更正的界线：33 条里 11 条带 `Classical.choice`。** 四档是：零公理 1（`n_mod24_not_determined_by_b6`）、仅 `propext` 7、`propext + Quot.sound` 14、`+Classical.choice` 11。
 
-**数值门禁：3003 例，七把锁全 PASS、反常 0。** `verify_orbitlock.py 400` 在 $p\le q\le 400$ 的全部奇素数对上跑：费马量自证（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$）→ 各锁按前提成立的实例逐条核对（锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例），再跑锁 6 的 mod 12 四支（763 / 37 / 720 / 40 例，违例 0）——其中 7 与 1 两支现在核对的是定理的实例，3 与 9 两支仍只是边界实测。锁 7 的八条另按前提命中逐条核对（720 / 802 / 381 / 376 例与 359 / 361 / 408 / 355 例，违例 0）。同一脚本还顺手给出无前提版锁 1 的最小反例 $(6,3,27)$，与上面的边界声明互为印证。
+之前这里写的"只要碰 `omega` 或 `interval_cases`，choice 就进来"**是错的**，本轮用 `lean/TierProbe.lean` 七条最小探针把它测反了：
 
-口径上分清楚：**七把锁全部是 Lean 定理（28 条，含 1 条整除辅助 `two_dvd_mul_succ`），脚本里的"锁 6 / 锁 7"块核的全是定理实例**；只有 mod 12 的 3 / 9 两支按实测记，不冒充定理。
+| 探针 | 手段 | 实测公理档 |
+| --- | --- | --- |
+| `omega_value` | `omega` 证唯一值 | `[propext, Quot.sound]` |
+| `omega_disj` | `omega` 证析取 | `[propext, Quot.sound]` |
+| `interval_cases_only` | `interval_cases` | `+Classical.choice` |
+| `decide_numerals` | 闭合数值 `decide` | 零公理 |
+| `even_or_odd_lem` | 引 `Nat.even_or_odd` | `+Classical.choice` |
+| `two_dvd_mul_succ_pure` | 同上命题，不引它 | `[propext, Quot.sound]` |
+| `mod_lt_only` → `sq_mod_three_alt` | `Nat.mod_lt` → `omega` | `+choice` → `[propext, Quot.sound]` |
+
+结论：**choice 不来自 `omega`、也不来自 `norm_num`，而来自 `Nat.mod_lt`、`interval_cases`、`Nat.even_or_odd` 这三类**。锁 7 据此做了三处替换（`two_dvd_mul_succ` 改走纯路线、四条 $N$ 档的 `Nat.mod_lt` + `interval_cases` 改 `omega`、碎裂引理直接 `omega`），十三条全部脱离 choice；全层非 choice 档由 10 条升到 22 条。仍带 choice 的 11 条**全部集中在锁 1–6**（`sq_mod_two`、`sq_mod_four_of_odd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`、`b6_iff_a_even`、`n_mod4_of_a_even`、`n_mod4_of_a_odd`、`a3ne_even_imp_b6`、`n_mod12_of_a_even`、`n_mod12_of_a_odd`），它们的共同点是**要算 $a^{2}\bmod 4/6/12$ 这类非线性余数**，只能靠 `interval_cases` 逐格代入；下一步的降档要在那里做代数化，不在锁 7。**条数与强度档分开记：33 条不是 33 条都同档。**
+
+**数值门禁：3003 例，七把锁全 PASS、反常 0。** `verify_orbitlock.py 400` 在 $p\le q\le 400$ 的全部奇素数对上跑：费马量自证（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$）→ 各锁按前提成立的实例逐条核对（锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例），再跑锁 6 的 mod 12 四支（763 / 37 / 720 / 40 例，违例 0）——其中 7 与 1 两支现在核对的是定理的实例，3 与 9 两支仍只是边界实测。锁 7 的八条另按前提命中逐条核对（720 / 802 / 381 / 376 例与 359 / 361 / 408 / 355 例，违例 0），收口两块同批跑：反例对 $(145,17,12)/(85,11,6)$ 成立、$b\bmod6=0$ 且 $N\equiv1\ (12)$ 的实例 $N\bmod24$ 确实取到 $\{1,13\}$、完备性 1483 例全部落在 $\{1,7,13,19\}$。同一脚本还顺手给出无前提版锁 1 的最小反例 $(6,3,27)$，与上面的边界声明互为印证。
+
+口径上分清楚：**七把锁全部是 Lean 定理（33 条，含 1 条整除辅助 `two_dvd_mul_succ`），脚本里的"锁 6 / 锁 7 / 收口"块核的全是定理实例**；只有 mod 12 的 3 / 9 两支按实测记，不冒充定理。
 
 
 
@@ -278,7 +308,8 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条记录 + 四个源文件 SHA-256 + 复跑命令 |
 | `lean/CHARTER_MAPPING.md` | 框架九节每条陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订与命名决策 |
 | `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3 + A 域 4 条（17 条）及其实测公理足迹；**零 choice** |
-| `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推七把锁（28 条）及其实测公理足迹；propext 7 / +choice 21 |
+| `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推七把锁（33 条）及其实测公理足迹；零公理 1 / propext 7 / +Quot 14 / +choice 11 |
+| `lean/TierProbe.lean` / `lean/tier_probe_output.txt` | 公理档归因探针（7 条）：测出 choice 来自 `Nat.mod_lt` / `interval_cases` / `Nat.even_or_odd`，不来自 `omega` / `norm_num` |
 | `verify_orbitlock.py` | A/B 七把锁的数值实例门禁：3003 个半素数逐条核对 + 无前提版锁 1 的最小反例；出口码 0/1 |
 | `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lc_orbit_verify.py` | T1–T10：轨道判据、计数闭式、伪代码误判复现 |
@@ -325,8 +356,9 @@ cd /d D:\lean\lc_orbit
 lake build                        # 2088 jobs，约 20 秒
 lake env lean LaoChenOrbit.lean   # 单文件复核，约 30 秒
 lake env lean DynamicB.lean       # 过程层 17 条单文件门禁，约 6 秒，0 error 0 warning
-lake env lean OrbitLock.lean      # 指纹层 28 条单文件门禁，首次约 260 秒（含 Mathlib import），之后约 20 秒
-lake env lean AuditL.lean         # 锁层 28 条 #print axioms，约 18 秒，输出落 auditL_output.txt
+lake env lean OrbitLock.lean      # 指纹层 33 条单文件门禁，首次约 260 秒（含 Mathlib import），之后约 20 秒
+lake env lean AuditL.lean         # 锁层 33 条 #print axioms，约 18 秒，输出落 auditL_output.txt
+lake env lean TierProbe.lean      # 公理档归因探针 7 条，约 12 秒，输出落 tier_probe_output.txt
 lake env lean AuditD.lean         # D 层 13 条 #print axioms，约 6 秒，输出落 auditD_output.txt
 ```
 

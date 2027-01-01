@@ -70,14 +70,14 @@ theorem mod_three_zero_of_mod_six_three {b : Nat} (hb : b % 6 = 3) : b % 3 = 0 :
   rw [hb] at h
   simpa using h.symm
 
-/-- `a ≢ 0 (mod 3)` 时 `a² ≡ 1 (mod 3)`（平方模 3 只有 0 和 1）。 -/
+/-- `a ≢ 0 (mod 3)` 时 `a² ≡ 1 (mod 3)`（平方模 3 只有 0 和 1）。
+    不调 `Nat.mod_lt`（它带 choice），改由 `omega` 出二分。 -/
 theorem sq_mod_three_of_ne {a : Nat} (ha : a % 3 ≠ 0) : (a * a) % 3 = 1 := by
-  have hlt : a % 3 < 3 := Nat.mod_lt a (by norm_num)
   have hcases : a % 3 = 1 ∨ a % 3 = 2 := by omega
   rw [Nat.mul_mod]
   rcases hcases with h1 | h2
-  · norm_num [h1]
-  · norm_num [h2]
+  · simp [h1]
+  · simp [h2]
 
 /-- `a ≡ 0 (mod 3)` 时 `a² ≡ 0 (mod 3)`。 -/
 theorem sq_mod_three_of_zero {a : Nat} (ha : a % 3 = 0) : (a * a) % 3 = 0 := by
@@ -298,10 +298,25 @@ theorem n_mod12_of_a_odd {N a b : Nat} (h : a * a = N + b * b)
 
 /- ## 锁 7：模 24 层（平方表 + N 的 24 档） -/
 
+/- 公理档归因（2027-01-01 实测，证据见 `TierProbe.lean` 与其输出）：
+   `Classical.choice` 不来自 `omega` 或 `norm_num`（两者实测为 `[propext, Quot.sound]`
+   与 `[propext]`），而来自 `Nat.mod_lt`、`interval_cases`、`Nat.even_or_odd` 这三类。
+   锁 7 因此把 `two_dvd_mul_succ` 换成不引 `Nat.even_or_odd` 的纯路线，
+   四条 N 档把 `Nat.mod_lt` + `interval_cases` 换成 `omega`。 -/
+
+/-- 相邻两数必有偶（不引 `Nat.even_or_odd`，故不带 choice）。 -/
 theorem two_dvd_mul_succ (q : Nat) : 2 ∣ q * (q + 1) := by
-  rcases Nat.even_or_odd q with ⟨t, ht⟩ | ⟨t, ht⟩
-  · exact ⟨t * (q + 1), by rw [ht]; ring⟩
-  · exact ⟨(2 * t + 1) * (t + 1), by rw [ht]; ring⟩
+  have h2 : q % 2 = 0 ∨ q % 2 = 1 := by omega
+  have hmod : (q * (q + 1)) % 2 = 0 := by
+    rw [Nat.mul_mod]
+    rcases h2 with h | h
+    · simp [h]
+    · have h1 : (q + 1) % 2 = 0 := by
+        have := Nat.add_mod q 1 2
+        rw [h] at this
+        simpa using this
+      simp [h, h1]
+  exact Nat.dvd_of_mod_eq_zero hmod
 
 /-- `b ≡ 3 (mod 6)` ⟹ `b² ≡ 9 (mod 24)`。 -/
 theorem sq_mod_24_of_mod_six_three {b : Nat} (hb : b % 6 = 3) : (b * b) % 24 = 9 := by
@@ -394,6 +409,32 @@ theorem sq_mod_24_of_two_ne {a : Nat} (ha4 : a % 4 = 2) (ha3 : a % 3 ≠ 0) :
 
 
 
+/-- `b ≡ 0 (mod 12)` ⟹ `b² ≡ 0 (mod 24)`。-/
+theorem sq_mod_24_of_b12_zero {b : Nat} (h : b % 12 = 0) : (b * b) % 24 = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k := by
+    refine ⟨b / 12, ?_⟩
+    have hd := Nat.div_add_mod b 12
+    rw [h] at hd
+    omega
+  have hsq : (12 * k) * (12 * k) = 6 * (k * k) * 24 := by ring
+  rw [hsq]
+  exact Nat.mod_eq_zero_of_dvd ⟨6 * (k * k), by ring⟩
+
+/-- `b ≡ 6 (mod 12)` ⟹ `b² ≡ 12 (mod 24)`。-/
+theorem sq_mod_24_of_b12_six {b : Nat} (h : b % 12 = 6) : (b * b) % 24 = 12 := by
+  obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k + 6 := by
+    refine ⟨b / 12, ?_⟩
+    have hd := Nat.div_add_mod b 12
+    rw [h] at hd
+    omega
+  have hsq : (12 * k + 6) * (12 * k + 6) = 12 + 24 * (6 * (k * (k + 1)) + 1) := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+/-- `b ≡ 0 (mod 6)` ⟹ `b ≡ 0` 或 `6 (mod 12)`：模 6 的一条信息在模 12 下裂成两支。
+    这条就是「模 6 在模 24 下不够用」的算术根源。 -/
+theorem six_dvd_mod_twelve {b : Nat} (h : b % 6 = 0) : b % 12 = 0 ∨ b % 12 = 6 := by
+  omega
+
 /- ## 锁 7：N 的 mod 24 档 -/
 
 theorem n_mod24_of_a_even_four {N a b : Nat} (h : a * a = N + b * b)
@@ -404,8 +445,7 @@ theorem n_mod24_of_a_even_four {N a b : Nat} (h : a * a = N + b * b)
     have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
     rwa [Nat.add_mod] at hh
   rw [hsa, hsb] at hkey
-  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
-  interval_cases N % 24 <;> simp_all
+  omega
 
 theorem n_mod24_of_a_even_two {N a b : Nat} (h : a * a = N + b * b)
     (ha4 : a % 4 = 2) (ha3 : a % 3 ≠ 0) (hb6 : b % 6 = 3) : N % 24 = 19 := by
@@ -415,52 +455,55 @@ theorem n_mod24_of_a_even_two {N a b : Nat} (h : a * a = N + b * b)
     have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
     rwa [Nat.add_mod] at hh
   rw [hsa, hsb] at hkey
-  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
-  interval_cases N % 24 <;> simp_all
+  omega
 
 theorem n_mod24_of_a_odd_zero {N a b : Nat} (h : a * a = N + b * b)
     (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb12 : b % 12 = 0) : N % 24 = 1 := by
   have hsa := sq_mod_24_of_odd_ne ha2 ha3
-  have hsb : (b * b) % 24 = 0 := by
-    obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k := by
-      refine ⟨b / 12, ?_⟩
-      have hd := Nat.div_add_mod b 12
-      rw [hb12] at hd
-      omega
-    have hsq : (12 * k) * (12 * k) = 6 * (k * k) * 24 := by ring
-    rw [hsq]
-    exact Nat.mod_eq_zero_of_dvd ⟨6 * (k * k), by ring⟩
+  have hsb := sq_mod_24_of_b12_zero hb12
   have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
     have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
     rwa [Nat.add_mod] at hh
   rw [hsa, hsb] at hkey
-  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
-  interval_cases N % 24 <;> simp_all
+  omega
 
 theorem n_mod24_of_a_odd_six {N a b : Nat} (h : a * a = N + b * b)
     (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb12 : b % 12 = 6) : N % 24 = 13 := by
   have hsa := sq_mod_24_of_odd_ne ha2 ha3
-  have hsb : (b * b) % 24 = 12 := by
-    obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k + 6 := by
-      refine ⟨b / 12, ?_⟩
-      have hd := Nat.div_add_mod b 12
-      rw [hb12] at hd
-      omega
-    obtain ⟨w, hw⟩ : ∃ w, (2 * k + 1) * (2 * k + 1) = 2 * w + 1 := by
-      refine ⟨2 * (k * (k + 1)), ?_⟩
-      ring
-    have hsq : (12 * k + 6) * (12 * k + 6) = 12 + 24 * (3 * w + 1) := by
-      calc (12 * k + 6) * (12 * k + 6)
-          = 36 * ((2 * k + 1) * (2 * k + 1)) := by ring
-        _ = 36 * (2 * w + 1) := by rw [hw]
-        _ = 12 + 24 * (3 * w + 1) := by ring
-    rw [hsq, Nat.add_mul_mod_self_left]
+  have hsb := sq_mod_24_of_b12_six hb12
   have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
     have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
     rwa [Nat.add_mod] at hh
   rw [hsa, hsb] at hkey
-  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
-  interval_cases N % 24 <;> simp_all
+  omega
+
+/- ## 锁 7 收口：「模 6 不够用」的反例与四支完备性 -/
+
+/-- **模 6 不够用的反例对**：$145=17^{2}-12^{2}$ 与 $85=11^{2}-6^{2}$ 都满足
+    $b\equiv0\ (6)$、$N\equiv1\ (12)$，但 $N\bmod24$ 分别是 $1$ 与 $13$。
+    故「$b\bmod6$ 定 $N\bmod24$」为假：必须升到 $b\bmod12$（配 `six_dvd_mod_twelve`）。 -/
+theorem n_mod24_not_determined_by_b6 :
+    ∃ N₁ a₁ b₁ N₂ a₂ b₂ : Nat,
+      a₁ * a₁ = N₁ + b₁ * b₁ ∧ a₂ * a₂ = N₂ + b₂ * b₂ ∧
+        b₁ % 6 = 0 ∧ b₂ % 6 = 0 ∧ N₁ % 12 = N₂ % 12 ∧ N₁ % 24 ≠ N₂ % 24 := by
+  refine ⟨145, 17, 12, 85, 11, 6, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+
+/-- **锁 7 四支的完备性**：$3\nmid a$、$3\mid b$、$N$ 奇时 $N\bmod24$ 只可能是
+    $1,7,13,19$（即 $N\equiv1\pmod6$ 的四个 24 档），四支已由 `n_mod24_of_*` 逐条定档。
+    这条把「四支」从"实测枚举"升成"枚举已闭"。 -/
+theorem n_mod24_cases {N a b : Nat} (h : a * a = N + b * b)
+    (ha3 : a % 3 ≠ 0) (hb3 : b % 3 = 0) (hN2 : N % 2 = 1) :
+    N % 24 = 1 ∨ N % 24 = 7 ∨ N % 24 = 13 ∨ N % 24 = 19 := by
+  have hsa : (a * a) % 3 = 1 := sq_mod_three_of_ne ha3
+  have hsb : (b * b) % 3 = 0 := by
+    rw [Nat.mul_mod, hb3]
+  have hkey : (N % 3 + (b * b) % 3) % 3 = (a * a) % 3 := by
+    have hh : (N + b * b) % 3 = (a * a) % 3 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hN3 : N % 3 = 1 := by omega
+  have hN6 : N % 6 = 1 := by omega
+  omega
 
 
 
@@ -489,9 +532,14 @@ theorem n_mod24_of_a_odd_six {N a b : Nat} (h : a * a = N + b * b)
 #print axioms LaoChenLock.sq_mod_24_of_odd_ne
 #print axioms LaoChenLock.sq_mod_24_of_four_ne
 #print axioms LaoChenLock.sq_mod_24_of_two_ne
+#print axioms LaoChenLock.sq_mod_24_of_b12_zero
+#print axioms LaoChenLock.sq_mod_24_of_b12_six
+#print axioms LaoChenLock.six_dvd_mod_twelve
 #print axioms LaoChenLock.n_mod24_of_a_even_four
 #print axioms LaoChenLock.n_mod24_of_a_even_two
 #print axioms LaoChenLock.n_mod24_of_a_odd_zero
 #print axioms LaoChenLock.n_mod24_of_a_odd_six
+#print axioms LaoChenLock.n_mod24_not_determined_by_b6
+#print axioms LaoChenLock.n_mod24_cases
 
 end LaoChenLock
