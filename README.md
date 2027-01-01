@@ -549,6 +549,10 @@ $$P^{*}\sim N^{0.52},\qquad T^{*}\sim N^{0.48}\ \Longrightarrow\ T^{*}=\Theta(\s
 | `verify_order.py` | 周期层数值门禁：2926 例上支级周期、复现步数、个别周期分布、根集大小与 $\pm$ 对称；出口码 0/1 |
 | `probe_orderstep.py` / `probe_orderstep_output.txt` | 周期层边界探针：$k$ 按 $a\bmod12$ 单值性、合法步长（6 的倍数）的支级取值、偶支合法 6 步计数、奇支 $N$ 侧预判的模数扫描（$m=8\sim576$ 恒失配） |
 | `order_guide_bench.py` / `order_guide_bench2.py` | 周期导引原始基准（用户侧脚本入库）：基线 vs 导引候选点、单例降幅分位、合法残差密度、同解判定；v2 用 $(mods,N\bmod P)$ 缓存合法表 |
+| `probe_lehman.py` / `probe_lehman_output.txt` | Lehman 乘子通道总账：两种内窗写法 $\lceil N^{1/3}/(2\sqrt k)\rceil$ 与 $\lceil N^{1/3}/(2k)\rceil$ 的实测指数（0.486 / 0.364）、$t_{\rm hit}$ 命中档、正确性自检 |
+| `probe_lehman_stress.py` / `probe_lehman_stress_output.txt` | 乘子通道压力测试（`lin`/`sqrt` 两窗各 160 例零漏解）+ oracle 最坏所需步数 + 与混合类交叉表 |
+| `probe_lehman_margin.py` / `probe_lehman_margin_output.txt` | 最坏档 $p\approx N^{1/3}$ 的 $k$ 窗余量（450 例零漏，命中均在 $d=0$） |
+| `probe_lehman_one.py` / `probe_lehman_one_output.txt` | $W=0$ 捷径证伪：每 $k$ 只试 $a_0$ 时中档漏解 1–7/60，窗口为必需项 |
 | `probe_depth.py` / `probe_depth_output.txt` | 试除深度平衡点：$D(P)=\pi(P)$、$W(P)=N/(6P)$、$T(P)=D+c\,W$；四档 $N$ 的 $P^{*}$／$T^{*}$、$\log$–$\log$ 拟合指数、钉 $P=N^{1/3}$ 的 $N^{1/6}$ 差、$t_{\rm hit}$ 点检 |
 | `probe_ecm.py` / `probe_ecm_output.txt` | ECM 阶段一（Montgomery + Suyama，每素数幂一次 $\gcd$）选型摸底：$B_1\times$曲线数$\times$因子位数三档；含自然批负结论与 4/5/6 位因子控制批 |
 | `verify_periodguide.py` / `verify_periodguide_output.txt`（400 例）/ `verify_periodguide_output_n800.txt`（800 例，分层与稳健性用） | 同批复算（CRT 构建合法集，替代 $[0,P)$ 蛮扫）：六模 $P=1{,}616{,}615$ 也可算；自带“CRT 合法集 ≡ 暴力合法集”与“四模／五模两行逐位复现”两项自检 |
@@ -595,6 +599,10 @@ python order_guide_bench2.py 400  # 约 20 秒，周期导引原始基准：四�
 python verify_periodguide.py 400  # 约 10 秒，CRT 同批复算：四模/五模逐位吻合 + 六模同批 + CRT≡暴力 自检（自带输出文件）
 python probe_ecm.py          # 约 10 秒，ECM 阶段一选型摸底：自然批负结论 + 4/5/6 位因子控制批（自带输出文件）
 python probe_depth.py        # 约 20 秒，试除深度平衡点 P*/T*、拟合指数、N^(1/3) 负结论、t_hit 点检（自带输出文件）
+python probe_lehman.py       # 两种内窗写法的乘子通道总账与拟合（自带输出文件）
+python probe_lehman_stress.py   # 压力测试 + 与混合类交叉表（约 1 分钟）
+python probe_lehman_margin.py   # 最坏档 k 窗余量（约 2 分钟）
+python probe_lehman_one.py      # W=0 捷径证伪（约 2 分钟）
 lake env lean Order.lean     # 约 45 秒（首次含 Mathlib import），周期层内核编译
 lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 auditO_output.txt
 ```
