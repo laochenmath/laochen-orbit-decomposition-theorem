@@ -97,7 +97,7 @@ def main():
     lines.append("")
     lines.append(f"N mod 6 分布：{dict(sorted(dist.items()))}")
 
-    # 锁 6（口径表，不进 Lean）：N mod 12 的四支分档
+    # 锁 6 实例核对：n_mod12_of_a_even / n_mod12_of_a_odd 已成定理（3 ∤ N 两支），
     bad12 = []
     m12 = {}
     for N, p, q, a, b in cases:
@@ -119,7 +119,7 @@ def main():
         if not ok:
             bad12.append((N, p, q, a, b))
     lines.append("")
-    lines.append("锁 6（口径表，Lean 未形式化）：N mod 12 四支分档")
+    lines.append("锁 6：N mod 12 四支（7/1 两支 = n_mod12_of_a_even / _of_a_odd，已成定理；3/9 两支 = 前提失效区实测）")
     for r in (1, 3, 7, 9):
         if r in m12:
             d = m12[r]
@@ -153,7 +153,7 @@ def main():
     if fail:
         lines.append("结论：FAIL")
     else:
-        lines.append("结论：五把锁 + 锁 6 分档表在全部取样实例上 PASS")
+        lines.append("结论：六把锁（含锁 6 两条定理）在全部取样实例上 PASS")
 
     txt = "\n".join(lines)
     OUT.write_text(txt + "\n", encoding="utf-8")

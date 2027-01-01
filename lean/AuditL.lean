@@ -20,6 +20,8 @@
     3 a3zero_imp_b3ne    N ≡ 2 (mod 3)、a ≡ 0 (mod 3)  ⟹  b ≢ 0 (mod 3)（B 轨报废）
     4 b6_iff_a_even      N 奇、b ≡ 0 (mod 3)  ⟹  (b ≡ 3 (mod 6) ⟺ a 偶)
     5 n_mod4_of_a_even    N 奇、a 偶 ⟹ N ≡ 3 (mod 4)；a 奇 ⟹ N ≡ 1 (mod 4)
+    6 n_mod12_of_a_even   a 偶、a ≢ 0 (mod 3)、b ≡ 3 (mod 6)  ⟹  N ≡ 7 (mod 12)
+      n_mod12_of_a_odd    a 奇、a ≢ 0 (mod 3)、b ≡ 0 (mod 6)  ⟹  N ≡ 1 (mod 12)
 
   ----------------------------------------------------------------------
   边界（写明，不粉饰）
@@ -29,8 +31,9 @@
     b ≢ 0 (mod 3) 的那一支；取 N = 3·9 一类即可见 3 ∣ N 时两轨不再互推）。
     用户原表述未写这条前提，此处补齐：**3 ∣ N 时 B 轨不锁 A 轨**。
 
-  · 第 5 条只给 mod 4，不是 mod 12。a 偶 ⟹ N ≡ 3 (mod 4)，a 奇 ⟹ N ≡ 1 (mod 4)；
-    再细分到 mod 12 需要模 12 的平方表，本文件未做（留作下一步，不在结论里冒充）。
+  · 第 5、6 条讲的是 3 ∤ N 的两支（a 偶 ⟹ N ≡ 7，a 奇 ⟹ N ≡ 1）。
+    3 ∣ N 的两支（实测 N ≡ 3 (12) 时 b 奇、b mod 6 ∈ {1,5}；N ≡ 9 (12) 时 b 偶、
+    b mod 6 ∈ {0,2,4}）落在前提失效区，B 轨不在场，故不做成锁。
 -/
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Ring
@@ -219,8 +222,66 @@ theorem a3ne_even_imp_b6 {N a b : Nat}
     interval_cases b % 3 <;> simp_all
   exact (b6_iff_a_even h hNodd hb).mpr ha2
 
-/-! ## 公理足迹：17 条逐条打印 -/
+/-! ## 锁 6：N 的 mod 12 档（模 12 平方表，两支各一） -/
 
+/-- A 轨（`a` 偶、`a ≢ 0 (mod 3)`）且 B 轨（`b ≡ 3 (mod 6)`）⟹ `N ≡ 7 (mod 12)`。 -/
+theorem n_mod12_of_a_even {N a b : Nat} (h : a * a = N + b * b)
+    (ha2 : a % 2 = 0) (ha3 : a % 3 ≠ 0) (hb6 : b % 6 = 3) : N % 12 = 7 := by
+  have hsa : (a * a) % 12 = 4 := by
+    have h2 : (a % 12) % 2 = 0 := by
+      have hh : (a % 12) % 2 = a % 2 := Nat.mod_mod_of_dvd a (show (2 : Nat) ∣ 12 by norm_num)
+      rw [hh, ha2]
+    have h3 : (a % 12) % 3 ≠ 0 := by
+      have hh : (a % 12) % 3 = a % 3 := Nat.mod_mod_of_dvd a (show (3 : Nat) ∣ 12 by norm_num)
+      rw [hh]
+      exact ha3
+    have hlt : a % 12 < 12 := Nat.mod_lt a (by norm_num)
+    rw [Nat.mul_mod]
+    interval_cases a % 12 <;> simp_all
+  have hsb : (b * b) % 12 = 9 := by
+    have h6 : (b % 12) % 6 = 3 := by
+      have hh : (b % 12) % 6 = b % 6 := Nat.mod_mod_of_dvd b (show (6 : Nat) ∣ 12 by norm_num)
+      rw [hh, hb6]
+    have hlt : b % 12 < 12 := Nat.mod_lt b (by norm_num)
+    rw [Nat.mul_mod]
+    interval_cases b % 12 <;> simp_all
+  have hkey : (N % 12 + (b * b) % 12) % 12 = (a * a) % 12 := by
+    have hh : (N + b * b) % 12 = (a * a) % 12 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 12 < 12 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 12 <;> simp_all
+
+/-- A 轨（`a` 奇、`a ≢ 0 (mod 3)`）且 `b ≡ 0 (mod 6)` ⟹ `N ≡ 1 (mod 12)`。 -/
+theorem n_mod12_of_a_odd {N a b : Nat} (h : a * a = N + b * b)
+    (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb6 : b % 6 = 0) : N % 12 = 1 := by
+  have hsa : (a * a) % 12 = 1 := by
+    have h2 : (a % 12) % 2 = 1 := by
+      have hh : (a % 12) % 2 = a % 2 := Nat.mod_mod_of_dvd a (show (2 : Nat) ∣ 12 by norm_num)
+      rw [hh, ha2]
+    have h3 : (a % 12) % 3 ≠ 0 := by
+      have hh : (a % 12) % 3 = a % 3 := Nat.mod_mod_of_dvd a (show (3 : Nat) ∣ 12 by norm_num)
+      rw [hh]
+      exact ha3
+    have hlt : a % 12 < 12 := Nat.mod_lt a (by norm_num)
+    rw [Nat.mul_mod]
+    interval_cases a % 12 <;> simp_all
+  have hsb : (b * b) % 12 = 0 := by
+    have h6 : (b % 12) % 6 = 0 := by
+      have hh : (b % 12) % 6 = b % 6 := Nat.mod_mod_of_dvd b (show (6 : Nat) ∣ 12 by norm_num)
+      rw [hh, hb6]
+    have hlt : b % 12 < 12 := Nat.mod_lt b (by norm_num)
+    rw [Nat.mul_mod]
+    interval_cases b % 12 <;> simp_all
+  have hkey : (N % 12 + (b * b) % 12) % 12 = (a * a) % 12 := by
+    have hh : (N + b * b) % 12 = (a * a) % 12 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 12 < 12 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 12 <;> simp_all
+
+
+-- 逐条公理足迹（AuditL，19 条；由 OrbitLock.lean 全文拼接生成）
 #print axioms LaoChenLock.dvd_three_of_mod_three_zero
 #print axioms LaoChenLock.mod_three_zero_of_mod_six_three
 #print axioms LaoChenLock.sq_mod_three_of_ne
@@ -238,5 +299,7 @@ theorem a3ne_even_imp_b6 {N a b : Nat}
 #print axioms LaoChenLock.n_mod4_of_a_even
 #print axioms LaoChenLock.n_mod4_of_a_odd
 #print axioms LaoChenLock.a3ne_even_imp_b6
+#print axioms LaoChenLock.n_mod12_of_a_even
+#print axioms LaoChenLock.n_mod12_of_a_odd
 
 end LaoChenLock

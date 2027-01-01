@@ -517,11 +517,11 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 
 ---
 
-## 十六、指纹锁层：A 轨与 B 轨的互推（`OrbitLock.lean`，17 条）
+## 十六、指纹锁层：A 轨与 B 轨的互推（`OrbitLock.lean`，19 条）
 
 十五节记的是「区间怎么收缩」，本节记「两条轨道怎么对上」。**这里的"指纹"指单模剩余**（mod 3/4/6/12）构成的接口锁，与 §八 记的六模指纹（{6,8,12,24,36,48} 覆盖数）不是同一张表，不可混读。B 轨为 $b\equiv0\pmod 3$ 且 $b$ 奇（$b=6m+3=3(2k+1)$），A 轨为 $a\equiv\pm1\pmod3$（$a=3k+1$ 或 $3k+2$）；两者由 $a^{2}=N+b^{2}$ 连着，故互推不是两套独立判据，是一对应。落在 `lean/OrbitLock.lean`（namespace `LaoChenLock`）。
 
-### 16.1 五把锁
+### 16.1 六把锁
 
 | # | Lean 名 | 陈述 | 定位 |
 |---|---|---|---|
@@ -530,8 +530,9 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 | 3 | `a3zero_imp_b3ne` | $N\equiv2\ (3)$、$a\equiv0\ (3)$ ⟹ $b\not\equiv0\ (3)$ | 该支 B 轨报废 |
 | 4 | `b6_iff_a_even` | $N$ 奇、$b\equiv0\ (3)$ ⟹ $(b\equiv3\ (6)\iff a$ 偶$)$ | 6k+3 与 6k 由奇偶分档 |
 | 5 | `n_mod4_of_a_even` / `n_mod4_of_a_odd` | $a$ 偶 ⟹ $N\equiv3\ (4)$；$a$ 奇 ⟹ $N\equiv1\ (4)$ | 费马必要条件内生版 |
+| 6 | `n_mod12_of_a_even` / `n_mod12_of_a_odd` | $a$ 偶、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv7\ (12)$；$a$ 奇、$a\not\equiv0\ (3)$、$b\equiv0\ (6)$ ⟹ $N\equiv1\ (12)$ | 模 12 平方表直算，不需 $N$ 奇 |
 
-辅助 10 条：`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_ne`、`sq_mod_three_of_zero`、`sq_mod_two`、`sq_mod_four_of_even`、`sq_mod_four_of_odd`、`sq_mod_three_eq_of_dvd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`（其中 `parity_ne` 等构成奇偶分档的算术底座）。
+辅助 10 条（锁 6 的平方事实内联，不计入条数）：`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_ne`、`sq_mod_three_of_zero`、`sq_mod_two`、`sq_mod_four_of_even`、`sq_mod_four_of_odd`、`sq_mod_three_eq_of_dvd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`（其中 `parity_ne` 等构成奇偶分档的算术底座）。
 
 ### 16.2 前提纠正：锁 1 必须带 $3\nmid N$
 
@@ -545,20 +546,20 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 |---|---|---|---|
 | 7（720 例） | 偶 | 恒 $b\equiv3\ (6)$ | $3\nmid N$，B 轨在跑 |
 | 1（763 例） | 奇 | 恒 $b\equiv0\ (6)$ | $3\nmid N$ |
-| 3（37 例） | 偶 | $b$ 奇，$b\bmod6\in\{1,5\}$ | $3\mid N$，锁 1 前提失效区 |
-| 9（40 例） | 奇 | $b$ 偶，$b\bmod6\in\{0,2,4\}$ | $3\mid N$，锁 1 前提失效区 |
+| 3（37 例） | 偶 | $b$ 奇，$b\bmod6\in\{1,5\}$ | $3\mid N$，锁 1 前提失效区（只实测） |
+| 9（40 例） | 奇 | $b$ 偶，$b\bmod6\in\{0,2,4\}$ | $3\mid N$，锁 1 前提失效区（只实测） |
 
-故 $N\bmod12$ 锁得住 $a$ 的奇偶分档，且在 $3\nmid N$ 的两支上顺带锁 $b$ 的 6 档；$N\equiv3,9$ 两支必然 $3\mid N$（实测 77 例全中），正是锁 1 的前提失效区，那里 B 轨根本不在场（$b$ 的 6 档连 3 都取不到）。仍**锁不住** $a$ 落在 $3k+1$ 还是 $3k+2$（那要 $a\bmod6$）。Lean 只形式化 mod 4 那一档。$3\nmid N$ 的两支在 mod 12 上其实一步可算（$a$ 偶且 $3\nmid a\Rightarrow a^{2}\equiv4$ 配 $b^{2}\equiv9$ 得 $N\equiv7$；$a$ 奇且 $3\nmid a\Rightarrow a^{2}\equiv1$ 配 $b^{2}\equiv0$ 得 $N\equiv1$），但未形式化，故本节四支表按实测记、按口径表记，不在"17 条"里，也不在结论里冒充。
+故 $N\bmod12$ 锁得住 $a$ 的奇偶分档，且在 $3\nmid N$ 的两支上顺带锁 $b$ 的 6 档；$N\equiv3,9$ 两支必然 $3\mid N$（实测 77 例全中），正是锁 1 的前提失效区，那里 B 轨根本不在场（$b$ 的 6 档连 3 都取不到）。仍**锁不住** $a$ 落在 $3k+1$ 还是 $3k+2$（那要 $a\bmod6$）。mod 4 那一档由锁 5 给，mod 12 的两支由锁 6 给（`n_mod12_of_a_even` / `n_mod12_of_a_odd`）：$a$ 偶且 $3\nmid a\Rightarrow a^{2}\equiv4$ 配 $b^{2}\equiv9$ 得 $N\equiv7$；$a$ 奇且 $3\nmid a\Rightarrow a^{2}\equiv1$ 配 $b^{2}\equiv0$ 得 $N\equiv1$，两条都不需要 $N$ 奇。$3\mid N$ 的两支（$N\equiv3,9$）落在前提失效区，B 轨不在场，不做成锁、只留实测。
 
-### 16.4 公理画像：17 条里 7 条纯 `propext`、10 条带 `choice`
+### 16.4 公理画像：19 条里 7 条纯 `propext`、12 条带 `choice`
 
 | 档 | 条数 | 说明 |
 |---|---|---|
 | 零公理 | 0 | — |
 | 纯 `propext` | 7 | `dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_zero`、`sq_mod_four_of_even`、`sq_mod_three_eq_of_dvd`、`b6_imp_a3ne`、`a3zero_imp_b3ne` |
-| `+Classical.choice` | 10 | 其余全部，来源是 `norm_num` / `interval_cases` / `simp_all` 内部的决值见证 |
+| `+Classical.choice` | 12 | 其余全部，来源是 `omega` / `interval_cases` / `simp_all` / `norm_num` 内部的决值见证（`b6_iff_a_even` 只用 `omega` 亦在此档，可作对照） |
 
-**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试一条下降路线（`sq_mod_four_of_odd` 改走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 未把 $a/2$ 与 $a$ 的关系纳入模型，反例报告只剩 $a/2$ 一个自由变量。故本层按 10/17 记，下降留作下一步。
+**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试一条下降路线（`sq_mod_four_of_odd` 改走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 未把 $a/2$ 与 $a$ 的关系纳入模型，反例报告只剩 $a/2$ 一个自由变量。故本层按 7/12 记（19 条中的 12 条），下降留作下一步。
 
 ### 16.5 数值门禁
 
