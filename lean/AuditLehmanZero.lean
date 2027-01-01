@@ -16,11 +16,6 @@
 
   本文件为**新库**，与 Order 层（18 条）互不 import，也不进 lakefile 的 defaultTargets。
 -/
-import Mathlib.Data.Nat.Find
-import Mathlib.NumberTheory.DiophantineApproximation.Basic
-
-/-!
-# 老陈模幂轨道分解 · Lehman 支 · 零 choice 档（阶段一）
 
 import Mathlib.Data.Nat.Find
 import Mathlib.NumberTheory.DiophantineApproximation.Basic

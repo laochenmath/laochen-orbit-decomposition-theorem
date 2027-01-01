@@ -600,3 +600,27 @@ $$d\le\frac{c^{3}}{4m(c+1)^{2}}\ \le\ \frac{c^{2}}{m^{2}}=W\qquad(m=k_a\le c),$$
 **"真错才回写"判据（本轮与老陈拍定）**：纸面 §2.12.1 保留 $|\rho|$ 原式，Lean 侧走平方口径（不用 `Int.natAbs`）。同值改写（$|\rho|<p/C\iff\rho^{2}<p^{2}/C^{2}$）与可计算化改造（`Int.ceil`/`Real.sqrt`→`Nat.find`、`natAbs`→平方）**一律不回写**；**回写的唯一入口是形式化抓出真数学错误**（如 $F_2$ 形状）。用途：防"机器能跑就算纸面对"与"纸面好看就不改"两个方向的漂移。
 
 **边界（还没做，不是不用做）**：`lake build` 整体未跑通；`Order` 层 18 条一字未动；"命中后抽因子"不在本库范围（仍走 Lehman 检验 + §2.7 A 侧）；`LehmanZero` 列入 lakefile 但**不进 `defaultTargets`**（决策记录，不是待办）。
+
+---
+
+## 增补之二十六：`lake build` 整体跑通 + 两个真事故（143–145）
+
+老陈点题"lake build 整体跑通"。此前 README 一直挂着"`lake build` 未跑（冷读 Mathlib 约 20 min）"，本轮证明那是**迁盘后冷缓存的一次性开销**，缓存热起来后整条 lake 通路可用。
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 143 | 默认三库整体构建 | `lake build`（`D:\lean\lc_orbit`） | **`Build completed successfully (4160 jobs)`**，exit 0、零 error、6 s（缓存 replay） |
+| 144 | 强制真编复核 | 删 `LaoChenOrbit.olean/.ilean/.trace/.hash` 后 `lake build` | **65 s**，4160 jobs 全绿、零 error，产物从源码重建，源文件 SHA256 前后不变（`45654140B3942116`） |
+| 145 | 非默认库与审计 | `lake build LehmanZero`（25 s，`Built LehmanZero (18s)`）/ `lake env lean AuditLehmanZero.lean`（23 s）/ `lake env lean Order.lean`（80 s） | 全 exit 0、零 error；LehmanZero 首次生成 olean 1,793,632 字节；审计 10 条 `#print axioms` 仍 choice 0 |
+
+**两个真事故（都属基础设施，不是数学）**
+
+1. **构建场地与仓库副本不同步，导致"unknown target `LehmanZero`"。** `lakefile.toml` 的第五个 `[[lean_lib]]` 只进了仓库副本 `chats\...\lean\`，D 盘构建场地仍是四库版；D 盘也没有 `AuditLehmanZero.lean`（`lake env lean` 报 `no such file or directory`）。**教训：入库副本改了，构建场地必须同批同步**，否则"已落地"是纸面事实。同步后 `lake build LehmanZero` 25 s 通过。
+2. **`AuditLehmanZero.lean` 入库文件本身是坏的（嵌套块注释）。** `lake env lean` 报 `unterminated comment`（:669）。原因：审计副本在 18 行头部说明之后，又粘了一遍主库的 `/-!` 与 `import`，形成嵌套 `/-!`，lexer 走到文件尾仍在找 `-/`。而 `auditLehmanZero_output.txt` 里的 10 行 axioms 是**更早一版**跑出来的——**"有输出文件"不等于"当前文件能编译"**。修法：审计副本只由「头部说明块 + 主库全文」构成（主库自带末尾 5 条 `#check` + 10 条 `#print axioms`，在 `end` 之后、用全名），重建后 663 行、23 s、exit 0、10 条 axioms 复现。
+
+**两条工程判向（可复用）**
+
+1. **Lake 按内容哈希判 replay，`touch` 改时间戳无效。** 想验证"真能从源码编出来"，唯一可靠的办法是删产物（`.olean/.ilean/.trace/.hash`）再 build，或改内容。
+2. **`lake` 与 `lean` 并发冷读会互相拖死。** 首轮 `lake env lean Order.lean` 与另一条测试并发，CPU 停在 20.9 s 空转 >10 min（历史"整卡死 16 min"同因）；停掉并发后单跑 **80 s** 通过。**串行跑，别并行冷启动。**
+
+**读数更正**：作业总数 **4160**（旧记 2088 是加 `Lehman`/`LehmanZero` 两个 `lean_lib` 之前的数）；`lake env lean` 各库实测 LehmanZero 21 s / AuditLehmanZero 23 s / Order 80 s / Lehman 121 s，窄导入仍最快（21 s 对 121 s）但不是唯一通路。

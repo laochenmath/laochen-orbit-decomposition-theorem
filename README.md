@@ -643,9 +643,22 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 
 **范围**：本库只到"候选枚举不漏见证点"。穿透到"命中后抽出因子"仍走 Lehman 检验 + §2.7 A 侧实例化，本库不认领。
 
-**编译口径（是本机 I/O，不是库的问题）**：`lake env lean` 在本机一次 `import Mathlib` 冷读约 20 min 且曾整卡死；本库改**窄导入**（只引 `NumberTheory.DiophantineApproximation.Basic` + `Analysis.SpecialFunctions.Pow.Real`），单文件约 2 min 全绿、零警告。`lake build` 未跑（同一 I/O 限制），验证走 `lean` + 手工 `LEAN_PATH`，命令见 §5。
+**编译口径（2027-01-01 深夜重测，旧结论已作废）**：此前记录的"`lake env lean` 一次 `import Mathlib` 冷读约 20 min 且曾整卡死、`lake build` 未跑通"**已不成立**，原因是迁盘（2026-12-11 从系统盘移到 D 盘）后首次读 6.34 GB / 8731 个 olean 的**冷缓存**一次性开销，不是库或 lake 的问题。缓存热起来之后实测：
 
-**`defaultTargets` 刻意不含 `Lehman`**（仍为 `LaoChenOrbit` / `Framework` / `Ledger`）：加进去等于每次 `lake build` 都驮上本库 2 min 与冷读风险，收益只是"顺手编一下"；本库独立成库、窄导入，用 `lean Lehman.lean` 单文件跑更稳。待 `lake build` 整体能跑通再议——**形式化资产不该变成日常负担**。这条是决策记录，不是待办。
+| 命令 | 实测 | 结果 |
+| --- | --- | --- |
+| `lake build`（默认三库） | 6 s | **`Build completed successfully (4160 jobs)`**，exit 0、零 error |
+| `lake build`（删 `LaoChenOrbit` 产物强制真编） | **65 s** | 4160 jobs 全绿，产物从源码重建，源文件哈希不变 |
+| `lake build LehmanZero` | 25 s | `Built LehmanZero (18s)`，ole an 1,793,632 字节 |
+| `lake build Lehman` | 126 s | exit 0 零 error |
+| `lake env lean LehmanZero.lean` | **21 s** | 27 条，choice 0 |
+| `lake env lean AuditLehmanZero.lean` | 23 s | 10 条 `#print axioms`，choice 0 |
+| `lake env lean Lehman.lean` | 121 s | 11 条全绿 |
+| `lake env lean Order.lean` | 80 s | 18 条全绿（首次并发冷读时曾空转 >10 min，属 I/O 争用） |
+
+由此修正两条工程事实：① **`lake env lean` 现可用**，窄导入与手工 `LEAN_PATH` 不再是唯一通路，只是窄导入仍更快（21 s 对 121 s）；② shell 侧仍需注意 `lake` 与 `lean` 并发冷读会互相拖死，串行跑。复跑命令见 §5。
+
+**`defaultTargets` 刻意不含 `Lehman` / `LehmanZero`**（仍为 `LaoChenOrbit` / `Framework` / `Ledger`）：这两库即使现已能从 lake 构建，加进去仍等于每次 `lake build` 都驮上 126 s / 25 s；独立成库 + 显式 `lake build LehmanZero` 已经把"能不能编"这个问题解决，日常负担与"顺手编一下"的收益不匹配——**形式化资产不该变成日常负担**。这条是决策记录，不是待办。
 
 #### 2.12.3 零 choice 档落地：`lean/LehmanZero.lean`（27 条，choice 0）
 
@@ -825,24 +838,31 @@ lake env lean Order.lean     # 约 45 秒（首次含 Mathlib import），周期
 lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 auditO_output.txt
 ```
 
-**Lehman 库的复跑（绕开 lake，用窄导入；本机 `lake env lean` 冷读 Mathlib 约 20 min，不可用）**：
+**Lehman 库的复跑（两条通路，2027-01-01 深夜起都可用）**：
 
 ```powershell
+# 通路 A（推荐）：lake 直接编，无需手工 LEAN_PATH
+cd D:\lean\lc_orbit
+lake build LehmanZero        # 25 s，Built LehmanZero (18s)，olean 落 .lake\build\lib\lean
+lake env lean LehmanZero.lean        # 21 s，27 条，choice 0
+lake env lean AuditLehmanZero.lean   # 23 s，10 条 #print axioms → auditLehmanZero_output.txt
+lake env lean Lehman.lean            # 121 s，11 条全绿
+lake env lean AuditLehman.lean       # 11 条 #print axioms → auditLehman_output.txt
+
+# 通路 B（窄导入，更快但需手工拼路径）：仅引两个模块
 # 9 条 LEAN_PATH：工程 + Mathlib + 8 个依赖包（aesop batteries Cli importGraph LeanSearchClient plausible proofwidgets Qq）
 $env:LEAN_PATH = "D:\lean\lc_orbit\.lake\build\lib\lean;D:\lean\mathlib4\.lake\build\lib\lean;<8 个包的 .lake\build\lib\lean>"
-lean Lehman.lean             # 约 2 min，零警告零错误（11 条声明）
-lean AuditLehman.lean        # 约 2 min，11 条 #print axioms → auditLehman_output.txt
 lean LehmanZero.lean         # 约 20 s，零警告零错误（27 条声明，choice 0）
 lean AuditLehmanZero.lean    # 约 20 s，10 条 #print axioms → auditLehmanZero_output.txt
 ```
 
-审计文件按既有模式**重建**：读 `Lehman.lean` → 去掉末尾 `end LaoChenLehman` → 逐条 append `#print axioms LaoChenLehman.<name>` → 补 `end LaoChenLehman`；名字数须与源文件声明数一致（当前 11）。`LehmanZero` 同法（`namespace LaoChenLehmanZero`，10 条业务定理的名，辅助算术引理不单列）。
+审计文件按既有模式**重建**：读 `Lehman.lean` → 去掉末尾 `end LaoChenLehman` → 逐条 append `#print axioms LaoChenLehman.<name>` → 补 `end LaoChenLehman`；名字数须与源文件声明数一致（当前 11）。`LehmanZero` 同法（`namespace LaoChenLehmanZero`，10 条业务定理的名，辅助算术引理不单列）——注意 `LehmanZero.lean` 自带末尾 5 条 `#check` + 10 条 `#print axioms`（在 `end` 之后、用全名），故审计副本只需"头部说明块 + 主库全文"，**不要再粘主库的 `/-!` 与 `import`**（重复会形成嵌套块注释，lexer 报 `unterminated comment`，本轮踩过）。
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
 
 ```bash
 cd /d D:\lean\lc_orbit
-lake build                        # 2088 jobs，约 20 秒
+lake build                        # 4160 jobs，6 s（缓存 replay）；删产物强制真编 65 s，全绿
 lake env lean LaoChenOrbit.lean   # 单文件复核，约 30 秒
 lake env lean DynamicB.lean       # 过程层 17 条单文件门禁，约 6 秒，0 error 0 warning
 lake env lean OrbitLock.lean      # 指纹层 33 条单文件门禁，首次约 260 秒（含 Mathlib import），之后约 20 秒
@@ -1027,7 +1047,7 @@ LaoChen-Orbit-Decomposition-Theorem
 git init
 git add .
 git commit -m "老陈模幂轨道分解定理 v1.0.0：判定判据 + 代价闭式 + Lean 4 形式化"
-git tag -a v1.0.0 -m "v1.0.0: 72 propositions, 2088 jobs, 0 sorry, axioms = propext/choice/Quot.sound"
+git tag -a v1.0.0 -m "v1.0.0: 72 propositions, 4160 jobs, 0 sorry, axioms = propext/choice/Quot.sound"
 git remote add origin git@github.com:<账号>/laochen-orbit-decomposition-theorem.git
 git push -u origin main --tags
 ```
@@ -1048,7 +1068,7 @@ https://doi.org/10.5281/zenodo.XXXXXXX
 ## 11. 环境
 
 - Lean 4 `v4.36.0`，Mathlib `fc4f59e5`（2026-11-16），缓存已解压，工程走 `[[require]] path="../mathlib4"`。
-- 构建：`lake build` → `Build completed successfully (2088 jobs)`。
+- 构建：`lake build` → `Build completed successfully (4160 jobs)`（2027-01-01 深夜实测；缓存 replay 6 s，删 `LaoChenOrbit` 产物强制真编 65 s，均零 error）。旧记录的 2088 jobs 是加 `Lehman`/`LehmanZero` 两个 `[[lean_lib]]` 之前的作业数，两数不可混用。
 - PDF 由 Edge 无头打印（`--headless=new --no-pdf-header-footer --virtual-time-budget=60000`）。**两条已验证的坑**：`<pre>` 内裸 `<` 必须写 `&lt;`，否则其后内容被吞；CSS 分页规则必须写对选择器——只写 `pre.pb` 时给 `<h2 class="pb">` 加类是无效的，证据是两版 PDF 字节数完全相同（3441001 = 3441001）。
 
 *2026-12-11 · 计算与文本可复跑 · 定理先立，印章后到*
