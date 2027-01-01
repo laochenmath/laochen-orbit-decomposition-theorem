@@ -18,9 +18,9 @@
 \newcommand{\T}[1]{\needspace{5\baselineskip}\par\medskip\noindent\textbf{定理 #1}\quad}
 \newcommand{\Z}{\mathbb{Z}}
 
-\title{\textbf{老陈模幂轨道定理}\\[4pt]\large 形式化证明：50 条定理链 T1--T50}
+\title{\textbf{老陈模幂轨道定理}\\[4pt]\large 形式化证明：50 条定理链 T1--T50\\[2pt]\normalsize 附过程层、指纹锁层、条数口径三篇附录}
 \author{}
-\date{2026 年 12 月 19 日}
+\date{2027 年 1 月 1 日}
 
 \begin{document}
 \maketitle
@@ -30,7 +30,8 @@
 \small
 \textbf{口径.} 本文的对象是大于 $3$ 的奇整数 $N$，且 $3\nmid N$，即 $N\equiv\pm1\pmod 6$。
 全部定理只使用初等整数算术，无解析工具、无概率假设。第 8 节给出 50 条的逐条机器核验：
-样本量、判定与复跑命令，全部 50 条为 PASS。
+样本量、判定与复跑命令，全部 50 条为 PASS。附录 A--C 另收过程层（动态 B 区间，17 条）、
+指纹锁层（锁 1--8，66 条）与条数口径的六套分区；三层各自独立审计，不与 T1--T50 相加。
 \end{minipage}
 \end{center}
 
@@ -621,5 +622,154 @@ $\sigma$ 的分布 & 只给机器读数：$5\sim10^5$ 上 $\sup\sigma/N=9996/999
 \end{center}
 
 三者的共同点：结论可能真，但支撑它的是「样本读数」或「手工推导 + 数值一致」，不是内核里的全称命题；故一律留在定理表外，不补 \texttt{sorry} 占位——占位会让审计表显得完整，实际把未证混进已证。但三条\textbf{不是同一种弱}：$\sigma$ 分布是「命题形式本身不对」（样本极值升不成全称上界），命题 8.6 是「有推导、缺形式化」，奇次幂首中是「充分方向已证、首中性未证」。混成一句「都未证」会掩盖差别。
+
+\appendix
+
+\section{附录 A：过程层——动态 B 搜索区间（17 条）}
+
+正文前 50 条给的是「窗口有多宽」的静态界；本附录给「窗口如何随步收缩」。对象是活区间
+\[
+B_{\text{live}}(t)=\big[\,B_{\min}(t),\;B_{\max}(t)\,\big]\subset\Z ,
+\]
+一步要么是正向失败（平方差自 $\sqrt N$ 下扫一格），要么是反向失败（试除一格）；两者各剥区间的一侧。
+
+\textbf{定义九条}：\texttt{Live}（区间 $\langle\mathrm{lo},\mathrm{hi}\rangle$）、\texttt{Step}（\texttt{fwd d} 抬底 / \texttt{rev d} 削顶，$d$ 为剥除量）、\texttt{apply}、\texttt{run}（步表作用）、\texttt{fwdSum}、\texttt{revSum}、\texttt{size}$=\mathrm{hi}+1-\mathrm{lo}$、\texttt{UniStride}（每步步长同为 $s$）、\texttt{aLive}（A 侧同构实例）。
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}m{2.2cm}m{3.2cm}m{5.2cm}m{2.2cm}@{}}
+\toprule
+性质 & \mbox{Lean} 名 & 陈述 & 档\\
+\midrule
+D1 单调 & \texttt{lo\_mono\_step}\newline\texttt{hi\_mono\_step} & 单步：抬底不动顶、削顶不动底 & 零公理\\
+D1 复合 & \texttt{lo\_mono}\newline\texttt{hi\_mono} & 步表作用下仍单调，不回退 & \mbox{propext}+Quot\newline 仅 \mbox{propext}\\
+D2 不漏解 & \texttt{mem\_step} & 该步未排除 $B$ 时，$B$ 仍在新区间内 & \mbox{propext}+Quot\\
+D2 复合 & \texttt{run\_mem}\newline\texttt{not\_empty\_of\_mem} & 步表保持包含，故区间非空 & \mbox{propext}+Quot\\
+D3 计数 & \texttt{sum\_eq} & 步数和 $=$ \texttt{fwdSum} $+$ \texttt{revSum} & \mbox{propext}+Quot\\
+D3 终止 & \texttt{size\_run} & 宽度精确式（见下方修正） & \mbox{propext}+Quot\\
+D3 上界 & \texttt{failures\_bound} & 失败步数有界，$\lceil W(0)/6p\rceil$ 型 & \mbox{propext}+Quot\\
+D3 反序 & \texttt{b\_anti} & 剥除量单调性（见下方修正） & \mbox{propext}+Quot\\
+A 侧 & \texttt{a\_scan\_star\_stays}\newline\texttt{a\_scan\_lo\_mono}\newline\texttt{a\_scan\_steps\_bound} & 真值恒在区间内、下界单调、步数有界 & \mbox{propext}+Quot\\
+交换 & \texttt{apply\_fwd\_rev\_comm} & 正向与反向的先后可交换 & 零公理\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{两处实质修正是真错，不是笔误。} 一是 \texttt{size\_run} 的宽度式若缺前提 $\mathrm{revSum}\le \mathrm{hi}$ 即不成立；二是 \texttt{b\_anti} 若缺前提 $u\le v$ 即不成立，反例 $3\cdot 2=6\cdot 1$。两条都按「补前提、不改结论」处置，写进本节而非悄悄修掉。
+
+\textbf{公理档}：17 条 $=$ 零公理 3（\texttt{lo\_mono\_step}、\texttt{hi\_mono\_step}、\texttt{apply\_fwd\_rev\_comm}）/ 仅 \texttt{propext} 2 / \texttt{propext}+\texttt{Quot.sound} 12 / \texttt{choice} 0。
+
+\textbf{数值门禁}：\texttt{verify\_dynamicb.py 300}，300 个半素数全 \mbox{PASS}；总剥离量占初始宽度 $99.05\%\sim99.9996\%$。这是\textbf{常数层}收益——量级层仍 $\Theta(N/p)$ 不动。也就是说：动态双向夹击钉死的是「实际行走格数」，不是复杂度阶。
+
+\section{附录 B：指纹锁层（锁 1--8，66 条）}
+
+本附录与前 50 条互不 import，独立审计。B 轨为 $b\equiv0\pmod 3$ 且 $b$ 奇（即 $b=6m+3=3(2k+1)$），A 轨为 $a\equiv\pm1\pmod 3$（即 $a=3k+1$ 或 $3k+2$）；两者由 $a^{2}=N+b^{2}$ 连着，故这里不是两套独立判据，是一对互推。
+
+\subsection*{B.1 锁 1--5：五把锁（17 条）}
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}llp{7.6cm}@{}}
+\toprule
+\# & \mbox{Lean} 名 & 陈述\\
+\midrule
+1 & \texttt{b6\_imp\_a3ne} & $N\not\equiv0\ (3)$、$b\equiv3\ (6)$ $\Rightarrow$ $a\not\equiv0\ (3)$\\
+2 & \texttt{a3ne\_even\_imp\_b6} & $N\equiv1\ (3)$、$N$ 奇、$a$ 偶、$a\not\equiv0\ (3)$ $\Rightarrow$ $b\equiv3\ (6)$\\
+3 & \texttt{a3zero\_imp\_b3ne} & $N\equiv2\ (3)$、$a\equiv0\ (3)$ $\Rightarrow$ $b\not\equiv0\ (3)$（该支 B 轨报废）\\
+4 & \texttt{b6\_iff\_a\_even} & $N$ 奇、$b\equiv0\ (3)$ $\Rightarrow$ $\big(b\equiv3\ (6)\iff a$ 偶$\big)$\\
+5 & \texttt{n\_mod4\_of\_a\_even} / \texttt{n\_mod4\_of\_a\_odd} & $a$ 偶 $\Rightarrow N\equiv3\ (4)$；$a$ 奇 $\Rightarrow N\equiv1\ (4)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{锁 1 的前提 $3\nmid N$ 是实前提。} 无前提版在 $3\mid N$ 时是假命题：反例 $a=6$、$b=3$、$N=27$（$6^{2}-3^{2}=27$，$b\equiv3\ (6)$，而 $a\equiv0\ (3)$），由 \texttt{verify\_orbitlock.py} 自动搜出。
+
+\subsection*{B.2 锁 6：模 12 四支（2 条）}
+
+\texttt{n\_mod12\_of\_a\_even}：$a$ 偶、$3\nmid a$、$b\equiv3\ (6)$ $\Rightarrow$ $N\equiv7\ (12)$；\texttt{n\_mod12\_of\_a\_odd}：$a$ 奇、$3\nmid a$、$b\equiv0\ (6)$ $\Rightarrow$ $N\equiv1\ (12)$。两条都不需要「$N$ 奇」。实测 3003 例按 $N\bmod12$ 分四支：$7$（720 例）、$1$（763 例）两支 $3\nmid N$、B 轨在跑；$3$（37 例）、$9$（40 例）两支必然 $3\mid N$，落在锁 1 的前提失效区——那里 $b$ 的模 6 档连 $3$ 都取不到，故不做成锁、只留实测。
+
+\subsection*{B.3 锁 7：模 24（13 条）}
+
+六条平方表（$b\equiv3\ (6)\Rightarrow b^{2}\equiv9$；$a$ 奇且 $3\nmid a\Rightarrow1$；$a\equiv0\ (4)\Rightarrow16$；$a\equiv2\ (4)\Rightarrow4$）、一条碎裂引理、四条 $N$ 档（偶支 $7/19$、奇支 $1/13$）、两条收口（反例对与完备性）。
+
+\textbf{这一层不够用的是 $b\bmod6$。} 反例对 $145=17^{2}-12^{2}$（$b\bmod6=0$，$N\bmod24=1$）与 $85=11^{2}-6^{2}$（$b\bmod6=0$，$N\bmod24=13$）内核可验、零公理；实测 $b\bmod6=0$ 可达 $N\bmod24\in\{1,9,13\}$、$b\bmod6=3$ 可达 $\{7,19\}$，单看 $b\bmod6$ 永远只给 2 元素候选集。完备性 \texttt{n\_mod24\_cases}：$3\nmid a$、$3\mid b$、$N$ 奇 $\Rightarrow$ $N\bmod24\in\{1,7,13,19\}$ 且仅此四值，实测 1483 例越界 0。
+
+\subsection*{B.4 锁 8：模 48（33 条）}
+
+even 支 18 条（$a$ 偶、$3\nmid a$、$b\bmod6=3$）与 odd 支 15 条（$a$ 奇、$3\nmid a$、$b\bmod12\in\{0,6\}$）。
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}c@{\hspace{1.2cm}}c@{\hspace{0.6cm}}c@{\hspace{0.4cm}}|@{\hspace{0.4cm}}c@{\hspace{1.2cm}}c@{\hspace{0.6cm}}c@{}}
+\toprule
+$a\bmod4$ & $b\bmod24$ & $N\bmod48$ & $a\bmod8$ & $b\bmod12$ & $N\bmod48$\\
+\midrule
+0 & 3 & 7 & 1 & 0 & 1\\
+0 & 9 & 31 & 1 & 6 & 13\\
+0 & 15 & 31 & 3 & 0 & 25\\
+0 & 21 & 7 & 3 & 6 & 37\\
+2 & 3 & 43 & 5 & 0 & 25\\
+2 & 9 & 19 & 5 & 6 & 37\\
+2 & 15 & 19 & 7 & 0 & 1\\
+2 & 21 & 43 & 7 & 6 & 13\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{两支的判别量不对称。} even 支看 $a\bmod4$，odd 支必须升到 $a\bmod8$——$a$ 奇时 $a^{2}\equiv1\ (8)$ 恒成立，模 48 上 $1$ 与 $25$ 之差恰好落在 $a\bmod8\in\{1,7\}$ 与 $\{3,5\}$ 的二分上；$b$ 侧反过来，even 支要 $b\bmod24$、odd 支只要 $b\bmod12$。
+
+\textbf{这一层不够用的是 $b\bmod12$。} 反例对 $7=4^{2}-3^{2}$（$b\bmod12=3$，$N\bmod48=7$）与 $175=20^{2}-15^{2}$（$b\bmod12=3$，$N\bmod48=31$），$a\bmod4$ 同为 $0$；内核可验、零公理。实测 720 例按 $(a\bmod4,b\bmod12)$ 分组，四组全部一分为二。\textbf{规律：每上一层，被判对象的模抬一档（$6\to12\to24$），模数本身不负责这件事。}
+
+\textbf{两支都是闭支。} even 支 \texttt{n\_mod48\_cases\_even}：$N\bmod48\in\{7,19,31,43\}$（实测 720 例，越界 0）；odd 支 \texttt{n\_mod48\_cases\_odd}：$N\bmod48\in\{1,13,25,37\}$（实测 763 例，越界 0）。
+
+\subsection*{B.5 公理档与归因（实测，不靠猜）}
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+层 & 条数 & 零公理 & 仅 \texttt{propext} & \texttt{+Quot} / \texttt{+choice}\\
+\midrule
+锁 1--8（\texttt{OrbitLock}） & 33 & 1 & 7 & 14 / 11\\
+锁 8（\texttt{Orbit48}） & 33 & 1 & 1 & 31 / 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\texttt{choice} 的来源用五组共十六条最小探针测出。带 \texttt{choice} 的有四类：
+\texttt{Nat.mod\_lt}、\allowbreak \texttt{interval\_cases}、\allowbreak
+\texttt{Nat.even\_or\_odd}、\allowbreak \texttt{nlinarith}。
+不带 \texttt{choice} 的手段是：\texttt{omega}（证值、证析取、解模内线性式）、\allowbreak
+\texttt{norm\_num}、\allowbreak \texttt{decide}、\allowbreak \texttt{Nat.mul\_mod}、\allowbreak
+\texttt{Nat.div\_add\_mod}、\allowbreak \texttt{Nat.dvd\_of\_mod\_eq\_zero}、\allowbreak \texttt{ring}。
+据此锁 7 十三条全部脱离 \texttt{choice}，锁 8 的 33 条做到全层零 \texttt{choice}。
+
+\subsection*{B.6 数值门禁}
+
+\texttt{verify\_orbitlock.py 400}：3003 例上七把锁逐条核对，锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例，反常 0。\texttt{verify\_mod48.py 400}：even 支 720 例 $+$ odd 支 763 例，平方表与八格失败 0、两支完备性越界 0，\mbox{PASS}、退出码 0。
+
+\section{附录 C：条数口径（六套分区，不得相加）}
+
+本文及仓库里并存六套条数，各有各的对象，\textbf{不得相加当强度分}：
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}llp{7.4cm}@{}}
+\toprule
+口径 & 条数 & 内容\\
+\midrule
+\texttt{LaoChenOrbit} & 72 & 64 条定理 $+$ 8 条引理（T1--T50 的正式链）\\
+\texttt{Framework} & 38 定理 $+$ 4 定义 & 框架层\\
+\texttt{Framework40} & 50 条 / 64 定理名 & T40 之后的打包层\\
+\texttt{DynamicB} & 17 定理 $+$ 9 定义 & 附录 A 的过程层\\
+\texttt{OrbitLock} & 33 & 附录 B 的锁 1--8（模 6/12/24）\\
+\texttt{Orbit48} & 33 & 附录 B 的锁 8（模 48，两支皆闭）\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+三条读法禁令，与正文第 9 节一致：一是\textbf{条数不等于强度}（同一个命题拆成两条不算加强）；二是\textbf{常数层不等于量级层}（锁层与过程层只压缩常数，最坏仍 $\Theta(N)$）；三是\textbf{不与被证命题之外的量混算}（锁层不进 T 链，故 \texttt{lake build} 的作业数与三套正式口径都不因附录变动）。
+
+以上三层（附录 A--C）全部本地编译通过、\texttt{\#print axioms} 逐条落盘、数值脚本可复跑；论文正文的 50 条口径未因此改动。
 
 \end{document}
