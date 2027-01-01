@@ -553,6 +553,7 @@ $$P^{*}\sim N^{0.52},\qquad T^{*}\sim N^{0.48}\ \Longrightarrow\ T^{*}=\Theta(\s
 | `probe_lehman_stress.py` / `probe_lehman_stress_output.txt` | 乘子通道压力测试（`lin`/`sqrt` 两窗各 160 例零漏解）+ oracle 最坏所需步数 + 与混合类交叉表 |
 | `probe_lehman_margin.py` / `probe_lehman_margin_output.txt` | 最坏档 $p\approx N^{1/3}$ 的 $k$ 窗余量（450 例零漏，命中均在 $d=0$） |
 | `probe_lehman_one.py` / `probe_lehman_one_output.txt` | $W=0$ 捷径证伪：每 $k$ 只试 $a_0$ 时中档漏解 1–7/60，窗口为必需项 |
+| `probe_lehman_ratio.py` / `probe_lehman_ratio_output.txt` | 临界区 $p\in[3,20]\cdot N^{1/3}$ 加密扫描（576 例零漏，实测 margin 最小 = 0；解析 $W/d$ 最低点 $c\approx8.5$；命中 $k$ 的冗余路径） |
 | `probe_depth.py` / `probe_depth_output.txt` | 试除深度平衡点：$D(P)=\pi(P)$、$W(P)=N/(6P)$、$T(P)=D+c\,W$；四档 $N$ 的 $P^{*}$／$T^{*}$、$\log$–$\log$ 拟合指数、钉 $P=N^{1/3}$ 的 $N^{1/6}$ 差、$t_{\rm hit}$ 点检 |
 | `probe_ecm.py` / `probe_ecm_output.txt` | ECM 阶段一（Montgomery + Suyama，每素数幂一次 $\gcd$）选型摸底：$B_1\times$曲线数$\times$因子位数三档；含自然批负结论与 4/5/6 位因子控制批 |
 | `verify_periodguide.py` / `verify_periodguide_output.txt`（400 例）/ `verify_periodguide_output_n800.txt`（800 例，分层与稳健性用） | 同批复算（CRT 构建合法集，替代 $[0,P)$ 蛮扫）：六模 $P=1{,}616{,}615$ 也可算；自带“CRT 合法集 ≡ 暴力合法集”与“四模／五模两行逐位复现”两项自检 |
@@ -603,6 +604,7 @@ python probe_lehman.py       # 两种内窗写法的乘子通道总账与拟合�
 python probe_lehman_stress.py   # 压力测试 + 与混合类交叉表（约 1 分钟）
 python probe_lehman_margin.py   # 最坏档 k 窗余量（约 2 分钟）
 python probe_lehman_one.py      # W=0 捷径证伪（约 2 分钟）
+python probe_lehman_ratio.py    # 临界区 p∈[3,20]·N^(1/3) 加密扫描：实测 margin 与解析 W/d（约 1 分钟）
 lake env lean Order.lean     # 约 45 秒（首次含 Mathlib import），周期层内核编译
 lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 auditO_output.txt
 ```
