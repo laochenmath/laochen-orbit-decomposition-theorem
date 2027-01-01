@@ -138,3 +138,23 @@ _mod48_of_a_* 才算该支做完；实测 720 例分布 178/185/181/176，越界
 4. **odd 支只到数值，不进 Lean 就不算定理。** odd 支 %8 -> a²%48（1→1, 3→25, 5→25, 7→1）、%12 -> b²%48（0→0, 6→36）、(a%8,b%12) 八格定 N%48 ∈ {1,13,25,37} 只是脚本输出，本轮零条定理。对外只能说「even 支已闭、odd 支仅数值」。
 
 另记：Orbit48.lean 与 OrbitLock.lean 互不 import，小工具 sq_mod_three_of_ne、key_diff_mod48 就地复刻并注明来源；该文件同样**不入 lake 的三个 lean_lib**，故 lake build 的 4160 jobs 与三套条数口径不动。
+
+---
+
+## 2027-01-01 增补之六：odd 支补齐，模 48 层两支皆闭（32–35）
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 32 | 锁 8 扩充后单文件编译（33 条） | lake env lean Orbit48.lean | **0 error、0 warning**，约 40 s；odd 支新增 15 条（4 条 a%8 平方表 + 2 条 b%12 平方表 + 8 格 N 档 + 1 条闭支） |
+| 33 | 锁 8 公理足迹（33 条） | lake env lean Audit48.lean | 33 行：**零公理 1** / propext 1 / propext+Quot.sound 31 / **+choice 0**（扩充未破坏零 choice） |
+| 34 | 数值门禁（两支） | python verify_mod48.py 400 | even 支 720 例 + odd 支 763 例：平方表与八格失败 0、两支完备性越界 0、%12 多值档 4 个、反例对成立，总判定 PASS、exit 0 |
+| 35 | 回归：两项断言门禁 | python selfcheck_axioms.py / python selfcheck_tables.py | 11 项 + 14 项全 PASS（锁层不进 T 链，无漂移） |
+
+三条口径：
+
+1. **odd 支的判别量是 %8，不是 %4。** a 奇时 a² ≡ 1 (8) 恒成立，模 48 的 1 与 25 之差落在 a%8 ∈ {1,7} 与 {3,5} 的二分上；%8 -> a²%48 为 1→1、3→25、5→25、7→1，%12 -> b²%48 为 0→0、6→36，八格定 N%48 ∈ {1,13,25,37}。
+2. **odd 支平方表能零 choice 且不靠枚举。** a%8=3 用 k(4k+3) = k² + 3(k²+k)，故 u%3 = k²%3 = 1（直接引 sq_mod_three_of_ne）；a%8=5 用 k(4k+5) = k(k+2) + 3(k²+k)，3∤a 逼出 k%3 ∈ {0,1}，两种情形分别是 3|k 与 3|k+2。两条都只走 Nat.add_mul_mod_self_left + 整除，档位仍是 propext + Quot.sound。
+3. **上一版的边界说法已作废。** 增补之五第 4 条写的是「odd 支只到数值，不进 Lean 就不算定理」——本轮已补，该判断本身没错（当时确实零条定理），但结论已过期，模 48 层现在两支皆闭（18 + 15 = 33），不是半层。
+
+另记：本条同时修正了两处实现踩坑——Nat.add_mul_mod_self_left 要求「模数等于右乘数」，故 (k + k*3) % 3 必须先 Nat.add_mul_mod_self_left k k 3 单独取出，不能在 Nat.add_mod 之后再用；以及 w 把目标改到 fl 后仍写 
+orm_num 会报 No goals to be solved（本次五处，逐一删掉）。

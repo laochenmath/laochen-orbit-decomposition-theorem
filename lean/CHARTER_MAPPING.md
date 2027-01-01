@@ -609,22 +609,26 @@ python verify_orbitlock.py 400  # 约 1 秒，3003 例门禁，exit 0
 
 ---
 
-## 十七、模 48 层第一片：锁 8（`Orbit48.lean`，18 条，2027-01-01 新建）
+## 十七、模 48 层：锁 8（`Orbit48.lean`，33 条，2027-01-01 新建）
 
 `OrbitLock.lean` 之后新开 `Orbit48.lean`（namespace `LaoChen48`），处置与前两层一致：**不入 `lake` 的 `lean_lib`**，靠 `lake env lean` 单文件门禁 + `Audit48.lean` 全文拼接 `#print axioms` 复核。与 `OrbitLock.lean` 互不 import，需要的三个小工具（`sq_mod_three_of_ne`、`key_diff_mod48`）就地复刻并标注来源。
 
-### 17.1 十八条的构成
+### 17.1 三十三条的构成
 
 | 组 | 条数 | 名单 |
 | --- | --- | --- |
 | 小工具 | 2 | `sq_mod_three_of_ne`、`key_diff_mod48`（$N=a^{2}-b^{2}\Rightarrow(N\bmod48+b^{2}\bmod48)\bmod48=a^{2}\bmod48$） |
-| $a$ 平方表 | 2 | `sq_mod_48_of_a_four_ne`（$a\bmod4=0,3\nmid a\Rightarrow16$）、`sq_mod_48_of_a_two_ne`（$a\bmod4=2,3\nmid a\Rightarrow4$） |
-| $b$ 平方表 | 4 | `sq_mod_48_of_b24_three`(9)、`_nine`(33)、`_fifteen`(33)、`_twentyone`(9) |
-| $N$ 档八格 | 8 | `n_mod48_of_a_even_{four,two}_{three,nine,fifteen,twentyone}` |
+| even 支 $a$ 平方表 | 2 | `sq_mod_48_of_a_four_ne`（$a\bmod4=0,3\nmid a\Rightarrow16$）、`sq_mod_48_of_a_two_ne`（$a\bmod4=2\Rightarrow4$） |
+| even 支 $b$ 平方表 | 4 | `sq_mod_48_of_b24_three`(9)、`_nine`(33)、`_fifteen`(33)、`_twentyone`(9) |
+| even 支 $N$ 档 | 8 | `n_mod48_of_a_even_{four,two}_{three,nine,fifteen,twentyone}` |
 | 层间不足 | 1 | `n_mod48_not_determined_by_b12`（反例对 $7/175$，**零公理**） |
-| 闭支 | 1 | `n_mod48_cases_even`（$N\bmod48\in\{7,19,31,43\}$） |
+| even 支闭支 | 1 | `n_mod48_cases_even`（$N\bmod48\in\{7,19,31,43\}$） |
+| odd 支 $a$ 平方表 | 4 | `sq_mod_48_of_odd_one`(1)、`_seven`(1)、`_three`(25)、`_five`(25) |
+| odd 支 $b$ 平方表 | 2 | `sq_mod_48_of_b12_zero`(0)、`sq_mod_48_of_b12_six`(36) |
+| odd 支 $N$ 档 | 8 | `n_mod48_of_a_odd_{one,seven,three,five}_{zero,six}` |
+| odd 支闭支 | 1 | `n_mod48_cases_odd`（$N\bmod48\in\{1,13,25,37\}$） |
 
-### 17.2 八格表（3003 例实测，每格实例数写在这里）
+### 17.2 even 支八格表（3003 例实测）
 
 | $a\bmod4$ | $b\bmod24$ | $N\bmod48$ | 实例 |
 | --- | --- | --- | --- |
@@ -637,15 +641,30 @@ python verify_orbitlock.py 400  # 约 1 秒，3003 例门禁，exit 0
 | 2 | 15 | 19 | 98 |
 | 2 | 21 | 43 | 77 |
 
-### 17.3 关键口径：这一层不够用的是 $b\bmod12$
+### 17.3 odd 支八格表（763 例实测）
+
+| $a\bmod8$ | $b\bmod12$ | $N\bmod48$ | 实例 |
+| --- | --- | --- | --- |
+| 1 | 0 | 1 | 96 |
+| 1 | 6 | 13 | 96 |
+| 3 | 0 | 25 | 103 |
+| 3 | 6 | 37 | 80 |
+| 5 | 0 | 25 | 102 |
+| 5 | 6 | 37 | 94 |
+| 7 | 0 | 1 | 107 |
+| 7 | 6 | 13 | 85 |
+
+两支的判别量不同：**even 支看 $a\bmod4$，odd 支要看 $a\bmod8$**——$a$ 奇时 $a^{2}\equiv1\ (8)$ 恒成立，模 48 的 1 与 25 之差落在 $a\bmod8$ 的 $\{1,7\}$ 与 $\{3,5\}$ 二分上；$b$ 侧 even 支要 $b\bmod24$、odd 支只要 $b\bmod12$。
+
+### 17.4 关键口径：这一层不够用的是 $b\bmod12$
 
 模 24 层用的是「$b\bmod6$ 定不了 $N\bmod24$」；模 48 层同构地是「$b\bmod12$ 定不了 $N\bmod48$」。反例对：$7=4^{2}-3^{2}$（$b\bmod12=3$、$b\bmod24=3$、$N\bmod48=7$）与 $175=20^{2}-15^{2}$（$b\bmod12=3$、$b\bmod24=15$、$N\bmod48=31$），$a\bmod4$ 同为 0。**每上一层，被判对象的模抬一档（6→12→24），模数本身不负责这件事。** 实测 720 例按 $(a\bmod4,b\bmod12)$ 分组，四组全部一分为二。
 
-### 17.4 公理画像：零 choice
+### 17.5 公理画像：零 choice
 
-18 条 = **零公理 1**（`n_mod48_not_determined_by_b12`）/ **仅 `propext` 1**（`key_diff_mod48`）/ **`propext + Quot.sound` 16** / **`+Classical.choice` 0**。
+33 条 = **零公理 1**（`n_mod48_not_determined_by_b12`）/ **仅 `propext` 1**（`key_diff_mod48`）/ **`propext + Quot.sound` 31** / **`+Classical.choice` 0**。
 
-**档位表的第五条归因（本轮新增，实测）：`nlinarith` 带 `Classical.choice`。** 第一版两条 $a$ 平方定理用 `nlinarith` 收尾，18 条里 11 条带 choice；换成纯 `ring`（两步：$16\cdot(k\cdot k)=16+48c$、$(4k)^{2}=16\cdot(k\cdot k)$，再用 `Nat.add_mul_mod_self_left`）后 choice 全层消失。九条探针（`Probe48.lean` 5 条 + `Probe48b.lean` 4 条）实测：
+**档位表的第五条归因（本轮新增，实测）：`nlinarith` 带 `Classical.choice`。** 第一版两条 $a$ 平方定理用 `nlinarith` 收尾，当时 18 条里 11 条带 choice；换成纯 `ring`（两步：$16\cdot(k\cdot k)=16+48c$、$(4k)^{2}=16\cdot(k\cdot k)$，再用 `Nat.add_mul_mod_self_left`）后 choice 全层消失。九条探针（`Probe48.lean` 5 条 + `Probe48b.lean` 4 条）实测：
 
 | 探针 | 手段 | 档 |
 | --- | --- | --- |
@@ -659,23 +678,26 @@ python verify_orbitlock.py 400  # 约 1 秒，3003 例门禁，exit 0
 
 合读 §16.4：choice 的来源是 `Nat.mod_lt`、`interval_cases`、`Nat.even_or_odd`、**`nlinarith`** 四类；`omega`、`norm_num`、`decide`、`Nat.mul_mod`、`Nat.div_add_mod`、`Nat.dvd_of_mod_eq_zero` 都不带。
 
-### 17.5 边界：odd 支只到数值，未进 Lean
+### 17.6 odd 支平方表为什么能零 choice 且不用枚举
 
-odd 支（$a$ 奇、$b$ 偶、$b\bmod12\in\{0,6\}$）数值已定：$a\bmod8\to a^{2}\bmod48$ 为 $1\to1$、$3\to25$、$5\to25$、$7\to1$；$b\bmod12\to b^{2}\bmod48$ 为 $0\to0$、$6\to36$；$(a\bmod8,b\bmod12)$ 八格给出 $N\bmod48\in\{1,13,25,37\}$。**本轮未写成定理**，故模 48 层对外只能说「even 支已闭、odd 支仅数值」，不能说整层已完。下一轮补：$a\bmod8$ 两条平方表 + 八格 $N$ 档 + `n_mod48_cases_odd`。
+$a\bmod8=3$：$k(4k+3)=k^{2}+3(k^{2}+k)$，故 $u\bmod3=(k^{2})\bmod3=1$，而 $3\nmid k$ 由 $3\nmid a$（$8k+3=2k+3(2k+1)$）压出——直接引 `sq_mod_three_of_ne`，不碰 `interval_cases`。
+$a\bmod8=5$：$k(4k+5)=k(k+2)+3(k^{2}+k)$，$3\nmid a$（$8k+5=2(k+1)+3(2k+1)$）逼出 $k\bmod3\in\{0,1\}$，两种情形分别是 $3\mid k$ 与 $3\mid k+2$，于是 $3\mid u$。
+两条都只走 `Nat.add_mul_mod_self_left` + 整除，落在 `propext + Quot.sound` 档。
 
-### 17.6 数值门禁
+### 17.7 数值门禁
 
-`verify_mod48.py 400`（输出 `verify_mod48_output.txt`）：720 例 even 支上平方表与八格失败 0、完备性越界 0、$b\bmod12$ 多值档 4 个、反例对内核复核成立，总判定 PASS、exit 0。结构摸底另有 `probe_mod48.py`（3003 例）。
+`verify_mod48.py 400`（输出 `verify_mod48_output.txt`）：even 支 720 例 + odd 支 763 例，平方表与八格失败 0、两支完备性越界 0、$b\bmod12$ 多值档 4 个、反例对内核复核成立，总判定 PASS、exit 0。结构摸底另有 `probe_mod48.py`（3003 例）。
 
-### 17.7 复跑
+### 17.8 复跑
 
 ```bash
 cd /d D:\lean\lc_orbit
-lake env lean Orbit48.lean   # 首次约 3–4 分钟（含 Mathlib import），之后约 30 秒，0 error 0 warning
-lake env lean Audit48.lean   # 18 行 #print axioms 落 audit48_output.txt
+lake env lean Orbit48.lean   # 首次约 3–4 分钟（含 Mathlib import），之后约 40 秒，0 error 0 warning
+lake env lean Audit48.lean   # 33 行 #print axioms 落 audit48_output.txt
 lake env lean Probe48.lean   # 探针一组 5 条落 probe48_output.txt
 lake env lean Probe48b.lean  # 探针二组 4 条落 probe48b_output.txt
 python probe_mod48.py 400    # 模 48 结构摸底
 python verify_mod48.py 400   # 锁 8 实例门禁，exit 0
 ```
+
 

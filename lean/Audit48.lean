@@ -221,6 +221,225 @@ theorem n_mod48_cases_even {N a b : Nat} (h : a * a = N + b * b)
   rcases hsa with hsa | hsa <;> rcases hsb with hsb | hsb <;>
     (rw [hsa, hsb] at hkey; omega)
 
+/-! ## 六、odd 支：a%8 -> a²%48（a 奇、3∤a）
+   数值结构：a%8 = 1 -> 1，3 -> 25，5 -> 25，7 -> 1。
+   b 侧在这一支走 b%12：0 -> 0，6 -> 36（b 偶、3∣b）。
+   下令 N%48 ∈ {1,13,25,37}，取值由 (a%8, b%12) 八格定。 -/
+
+/-- a%8=1、3∤a ⟹ a² ≡ 1 (mod 48)。 -/
+theorem sq_mod_48_of_odd_one {a : Nat} (h8 : a % 8 = 1) (h3 : a % 3 ≠ 0) :
+    (a * a) % 48 = 1 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 8 * k + 1 := by
+    refine ⟨a / 8, ?_⟩
+    have hh := Nat.div_add_mod a 8
+    rw [h8] at hh
+    omega
+  have hsq3 : (8 * k + 1) * (8 * k + 1) % 3 = 1 := sq_mod_three_of_ne h3
+  obtain ⟨s, hs⟩ : ∃ s, (8 * k + 1) * (8 * k + 1) = 1 + 3 * s := by
+    refine ⟨(8 * k + 1) * (8 * k + 1) / 3, ?_⟩
+    have hh := Nat.div_add_mod ((8 * k + 1) * (8 * k + 1)) 3
+    rw [hsq3] at hh
+    omega
+  have hu : (8 * k + 1) * (8 * k + 1) = 1 + 16 * (k * (4 * k + 1)) := by ring
+  have hdiv : 3 ∣ k * (4 * k + 1) := by
+    have h16 : 3 ∣ 16 * (k * (4 * k + 1)) := ⟨s, by omega⟩
+    exact Nat.Coprime.dvd_of_dvd_mul_left (by decide : Nat.Coprime 3 16) h16
+  obtain ⟨v, hv⟩ := hdiv
+  rw [hu, hv]
+  have hfx : 1 + 16 * (3 * v) = 1 + 48 * v := by ring
+  rw [hfx, Nat.add_mul_mod_self_left]
+
+/-- a%8=7、3∤a ⟹ a² ≡ 1 (mod 48)。 -/
+theorem sq_mod_48_of_odd_seven {a : Nat} (h8 : a % 8 = 7) (h3 : a % 3 ≠ 0) :
+    (a * a) % 48 = 1 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 8 * k + 7 := by
+    refine ⟨a / 8, ?_⟩
+    have hh := Nat.div_add_mod a 8
+    rw [h8] at hh
+    omega
+  have hsq3 : (8 * k + 7) * (8 * k + 7) % 3 = 1 := sq_mod_three_of_ne h3
+  obtain ⟨s, hs⟩ : ∃ s, (8 * k + 7) * (8 * k + 7) = 1 + 3 * s := by
+    refine ⟨(8 * k + 7) * (8 * k + 7) / 3, ?_⟩
+    have hh := Nat.div_add_mod ((8 * k + 7) * (8 * k + 7)) 3
+    rw [hsq3] at hh
+    omega
+  have hu : (8 * k + 7) * (8 * k + 7) = 1 + 16 * (4 * k * k + 7 * k + 3) := by ring
+  have hdiv : 3 ∣ 4 * k * k + 7 * k + 3 := by
+    have h16 : 3 ∣ 16 * (4 * k * k + 7 * k + 3) := ⟨s, by omega⟩
+    exact Nat.Coprime.dvd_of_dvd_mul_left (by decide : Nat.Coprime 3 16) h16
+  obtain ⟨v, hv⟩ := hdiv
+  rw [hu, hv]
+  have hfx : 1 + 16 * (3 * v) = 1 + 48 * v := by ring
+  rw [hfx, Nat.add_mul_mod_self_left]
+
+/-- a%8=3、3∤a ⟹ a² ≡ 25 (mod 48)。 -/
+theorem sq_mod_48_of_odd_three {a : Nat} (h8 : a % 8 = 3) (h3 : a % 3 ≠ 0) :
+    (a * a) % 48 = 25 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 8 * k + 3 := by
+    refine ⟨a / 8, ?_⟩
+    have hh := Nat.div_add_mod a 8
+    rw [h8] at hh
+    omega
+  have hk0 : k % 3 ≠ 0 := by
+    intro h0
+    apply h3
+    have hh : (8 * k + 3) % 3 = (2 * k) % 3 := by
+      have h1 : 8 * k + 3 = 2 * k + 3 * (2 * k + 1) := by omega
+      rw [h1, Nat.add_mul_mod_self_left]
+    rw [hh, Nat.mul_mod, h0]
+  have hu_eq : k * (4 * k + 3) = k * k + 3 * (k * k + k) := by ring
+  have hu3 : (k * (4 * k + 3)) % 3 = 1 := by
+    rw [hu_eq, Nat.add_mul_mod_self_left]
+    exact sq_mod_three_of_ne hk0
+  obtain ⟨v, hv⟩ : ∃ v, k * (4 * k + 3) = 3 * v + 1 := by
+    refine ⟨k * (4 * k + 3) / 3, ?_⟩
+    have hh := Nat.div_add_mod (k * (4 * k + 3)) 3
+    rw [hu3] at hh
+    omega
+  have hu : (8 * k + 3) * (8 * k + 3) = 9 + 16 * (k * (4 * k + 3)) := by ring
+  rw [hu, hv]
+  have hfx : 9 + 16 * (3 * v + 1) = 25 + 48 * v := by ring
+  rw [hfx, Nat.add_mul_mod_self_left]
+
+/-- a%8=5、3∤a ⟹ a² ≡ 25 (mod 48)。 -/
+theorem sq_mod_48_of_odd_five {a : Nat} (h8 : a % 8 = 5) (h3 : a % 3 ≠ 0) :
+    (a * a) % 48 = 25 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 8 * k + 5 := by
+    refine ⟨a / 8, ?_⟩
+    have hh := Nat.div_add_mod a 8
+    rw [h8] at hh
+    omega
+  have hk : k % 3 = 0 ∨ k % 3 = 1 := by
+    have hk2 : k % 3 ≠ 2 := by
+      intro h2
+      apply h3
+      have hh : (8 * k + 5) % 3 = (2 * (k + 1)) % 3 := by
+        have h1 : 8 * k + 5 = 2 * (k + 1) + 3 * (2 * k + 1) := by omega
+        rw [h1, Nat.add_mul_mod_self_left]
+      have hk1 : (k + 1) % 3 = 0 := by
+        rw [Nat.add_mod k 1 3, h2]
+      rw [hh, Nat.mul_mod, hk1]
+    omega
+  have hu_eq : k * (4 * k + 5) = k * (k + 2) + 3 * (k * k + k) := by ring
+  have hu3 : (k * (4 * k + 5)) % 3 = 0 := by
+    rw [hu_eq, Nat.add_mul_mod_self_left]
+    rcases hk with h0 | h1
+    · exact Nat.mod_eq_zero_of_dvd ((Nat.dvd_of_mod_eq_zero h0).mul_right (k + 2))
+    · have hk2 : (k + 2) % 3 = 0 := by
+        rw [Nat.add_mod k 2 3, h1]
+      exact Nat.mod_eq_zero_of_dvd ((Nat.dvd_of_mod_eq_zero hk2).mul_left k)
+  obtain ⟨v, hv⟩ : ∃ v, k * (4 * k + 5) = 3 * v := Nat.dvd_of_mod_eq_zero hu3
+  have hu : (8 * k + 5) * (8 * k + 5) = 25 + 16 * (k * (4 * k + 5)) := by ring
+  rw [hu, hv]
+  have hfx : 25 + 16 * (3 * v) = 25 + 48 * v := by ring
+  rw [hfx, Nat.add_mul_mod_self_left]
+
+/-- b%12=0 ⟹ b² ≡ 0 (mod 48)。 -/
+theorem sq_mod_48_of_b12_zero {b : Nat} (h : b % 12 = 0) : (b * b) % 48 = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k := by
+    refine ⟨b / 12, ?_⟩
+    have hh := Nat.div_add_mod b 12
+    rw [h] at hh
+    omega
+  have hd : 48 ∣ (12 * k) * (12 * k) := ⟨3 * k * k, by ring⟩
+  exact Nat.mod_eq_zero_of_dvd hd
+
+/-- b%12=6 ⟹ b² ≡ 36 (mod 48)。 -/
+theorem sq_mod_48_of_b12_six {b : Nat} (h : b % 12 = 6) : (b * b) % 48 = 36 := by
+  obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k + 6 := by
+    refine ⟨b / 12, ?_⟩
+    have hh := Nat.div_add_mod b 12
+    rw [h] at hh
+    omega
+  have hsq : (12 * k + 6) * (12 * k + 6) = 36 + 48 * (3 * k * k + 3 * k) := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+/-! ## 七、odd 支 N 档：八格（(a%8 , b%12) -> N%48） -/
+
+theorem n_mod48_of_a_odd_one_zero {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 1) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 0) : N % 48 = 1 := by
+  have hsa := sq_mod_48_of_odd_one ha8 ha3
+  have hsb := sq_mod_48_of_b12_zero hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_one_six {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 1) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 6) : N % 48 = 13 := by
+  have hsa := sq_mod_48_of_odd_one ha8 ha3
+  have hsb := sq_mod_48_of_b12_six hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_seven_zero {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 7) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 0) : N % 48 = 1 := by
+  have hsa := sq_mod_48_of_odd_seven ha8 ha3
+  have hsb := sq_mod_48_of_b12_zero hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_seven_six {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 7) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 6) : N % 48 = 13 := by
+  have hsa := sq_mod_48_of_odd_seven ha8 ha3
+  have hsb := sq_mod_48_of_b12_six hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_three_zero {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 3) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 0) : N % 48 = 25 := by
+  have hsa := sq_mod_48_of_odd_three ha8 ha3
+  have hsb := sq_mod_48_of_b12_zero hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_three_six {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 3) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 6) : N % 48 = 37 := by
+  have hsa := sq_mod_48_of_odd_three ha8 ha3
+  have hsb := sq_mod_48_of_b12_six hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_five_zero {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 5) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 0) : N % 48 = 25 := by
+  have hsa := sq_mod_48_of_odd_five ha8 ha3
+  have hsb := sq_mod_48_of_b12_zero hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+theorem n_mod48_of_a_odd_five_six {N a b : Nat} (h : a * a = N + b * b)
+    (ha8 : a % 8 = 5) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 6) : N % 48 = 37 := by
+  have hsa := sq_mod_48_of_odd_five ha8 ha3
+  have hsb := sq_mod_48_of_b12_six hb
+  have hkey := key_diff_mod48 h
+  rw [hsa, hsb] at hkey
+  omega
+
+/-! ## 八、闭支：odd 支 N%48 只取四值 -/
+
+theorem n_mod48_cases_odd {N a b : Nat} (h : a * a = N + b * b)
+    (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb : b % 12 = 0 ∨ b % 12 = 6) :
+    N % 48 = 1 ∨ N % 48 = 13 ∨ N % 48 = 25 ∨ N % 48 = 37 := by
+  have h8 : a % 8 = 1 ∨ a % 8 = 3 ∨ a % 8 = 5 ∨ a % 8 = 7 := by omega
+  have hsa : (a * a) % 48 = 1 ∨ (a * a) % 48 = 25 := by
+    rcases h8 with h1 | h3 | h5 | h7
+    · exact Or.inl (sq_mod_48_of_odd_one h1 ha3)
+    · exact Or.inr (sq_mod_48_of_odd_three h3 ha3)
+    · exact Or.inr (sq_mod_48_of_odd_five h5 ha3)
+    · exact Or.inl (sq_mod_48_of_odd_seven h7 ha3)
+  have hsb : (b * b) % 48 = 0 ∨ (b * b) % 48 = 36 := by
+    rcases hb with h0 | h6
+    · exact Or.inl (sq_mod_48_of_b12_zero h0)
+    · exact Or.inr (sq_mod_48_of_b12_six h6)
+  have hkey := key_diff_mod48 h
+  rcases hsa with hsa | hsa <;> rcases hsb with hsb | hsb <;>
+    (rw [hsa, hsb] at hkey; omega)
+
 
 #print axioms LaoChen48.sq_mod_three_of_ne
 #print axioms LaoChen48.key_diff_mod48
@@ -240,4 +459,19 @@ theorem n_mod48_cases_even {N a b : Nat} (h : a * a = N + b * b)
 #print axioms LaoChen48.n_mod48_of_a_even_two_twentyone
 #print axioms LaoChen48.n_mod48_not_determined_by_b12
 #print axioms LaoChen48.n_mod48_cases_even
+#print axioms LaoChen48.sq_mod_48_of_odd_one
+#print axioms LaoChen48.sq_mod_48_of_odd_seven
+#print axioms LaoChen48.sq_mod_48_of_odd_three
+#print axioms LaoChen48.sq_mod_48_of_odd_five
+#print axioms LaoChen48.sq_mod_48_of_b12_zero
+#print axioms LaoChen48.sq_mod_48_of_b12_six
+#print axioms LaoChen48.n_mod48_of_a_odd_one_zero
+#print axioms LaoChen48.n_mod48_of_a_odd_one_six
+#print axioms LaoChen48.n_mod48_of_a_odd_seven_zero
+#print axioms LaoChen48.n_mod48_of_a_odd_seven_six
+#print axioms LaoChen48.n_mod48_of_a_odd_three_zero
+#print axioms LaoChen48.n_mod48_of_a_odd_three_six
+#print axioms LaoChen48.n_mod48_of_a_odd_five_zero
+#print axioms LaoChen48.n_mod48_of_a_odd_five_six
+#print axioms LaoChen48.n_mod48_cases_odd
 end LaoChen48
