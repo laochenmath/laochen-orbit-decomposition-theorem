@@ -1,0 +1,13 @@
+'LaoChenDyn.run_lo' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.run_hi' depends on axioms: [propext]
+'LaoChenDyn.lo_mono' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.hi_mono' depends on axioms: [propext]
+'LaoChenDyn.lo_mono_step' does not depend on any axioms
+'LaoChenDyn.hi_mono_step' does not depend on any axioms
+'LaoChenDyn.mem_step' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.run_mem' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.not_empty_of_mem' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.sum_eq' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.size_run' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.failures_bound' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.b_anti' depends on axioms: [propext, Quot.sound]

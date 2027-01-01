@@ -64,7 +64,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/Ledger.lean` | 台账 CSV 读取器，单向 `import Framework`，定理库不反向依赖 | 定义层，无定理 |
 | `lean/Check.lean` | 38 条 `#print axioms` + 15 条 `#eval` 的核验脚本（指纹分层 24/48/144 + 覆盖类表） | — |
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条 + 四文件 SHA-256 + 复跑命令 | — |
-| `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录；§2.1–2.3 销掉指纹底数那笔账并上挂 T47c/T50，§14 为 T48/T49 交付层补遗 | 14 节 |
+| `lean/CHARTER_MAPPING.md` | 每条框架陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订记录；§2.1–2.3 销掉指纹底数那笔账并上挂 T47c/T50，§14 为 T48/T49 交付层补遗，§15 为过程层 D1–D3 | 15 节 |
 | `lean/Framework40.lean` | 论文 T1–T50 定理链的独立落地，namespace `LaoChen40`，与框架层完全隔离 | 64 个定理名 / 50 条 |
 | `lean/Audit40.lean` | 50 条逐条 `#print axioms` 的核验脚本（自包含，可直接 `lake env lean`） | — |
 | `lean/Audit72.lean` | 主定理库 72 条（64 `theorem` + 8 `lemma`）逐条 `#print axioms`，`import LaoChenOrbit` | 72 条 |
@@ -73,6 +73,8 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/axiom_tiers.py` | 读 `audit40_output.txt`，按公理档分组打印名单（§2.6 的取数脚本） | 4 档 / 64 名 |
 | `lean/selfcheck_tables.py` | 覆盖类与两层下界的独立复算门禁，14 项 assert、带退出码 | 14 项 |
 | `lean/selfcheck_axioms.py` | 公理梯度门禁：断言四档规模 3/27/28/6、choice 档等于六条白名单、降级四条不得回退 | 11 项 |
+| `lean/DynamicB.lean` | **过程层**：活区间单调收缩 / 不漏解 / 终止计数，namespace `LaoChenDyn`，不入 `lake` 库，单文件门禁 | 13 条 theorem + 8 def |
+| `lean/AuditD.lean` | D 层 13 条逐条 `#print axioms`（全文拼接式核验，可独立 `lake env lean`） | 13 行，零 choice |
 
 **分层不是排版，是类型强制。** 硬定理层用 `theorem`（必须真证）；数据定义层是 `Fingerprint` / `Row` 这类可计算定义；经验层是 `EmpiricalCell`，只带 `proved / measured / conjectured` 标签，**永不出现在定理位置**。经验值想升格为定理，编译期就过不去，不靠自觉。
 
@@ -152,6 +154,36 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 > 本节的取数脚本：`lean/axiom_tiers.py` 按档分组打印 64 个定理名；`lean/selfcheck_axioms.py` 是带 assert 与退出码的**门禁**，断言四档规模精确为 3 / 27 / 28 / 6、choice 档精确等于六条白名单、`t23`/`t25`/`t26`/`t35` 不得回退到 choice 档。改任何一条定理都要跑它——公理档漂移时 Lean 不会报错，定理照样成立，只有读表才发现。
 
+## 2.7 过程层：动态 B 搜索区间（D1–D3）
+
+2.5 分的是「数字归哪层」，2.6 分的是「证明多硬」，这一节补第三件事：**算法过程本身**。前两节钉住的全是静态判据与代价闭式——轨道存在性、$\sigma$ 闭式、复杂度夹定；「双向夹击 + 逐步收缩」是过程的属性，静态判据里没有它的位置，所以在三库之外单开一层 `lean/DynamicB.lean`（namespace `LaoChenDyn`，**13 条 `theorem` + 8 个 `def`、0 `sorry`、0 自定义公理**）。
+
+模型只有两个动作。活区间 `Live = [lo, hi]`（`lo > hi` 即空）；反向试除失败一步剥上端（`hi := hi − d`），正向平方差失败一步剥下端（`lo := lo + d`）。整个形式化的支点是一句话：**fwd 只动 `lo`、rev 只动 `hi`，两者互不干扰**——于是任意交错次序的整段运行只取决于两方向的步长总和（`run_lo`、`run_hi` 两条），"逐步传递测试点仍在区间内"这类依赖型递归被整体消掉，剩下的是两次算术。
+
+| 编号 | Lean 名 | 陈述 | 前提 |
+| --- | --- | --- | --- |
+| D1 | `lo_mono` / `hi_mono` | `lo` 单调不减、`hi` 单调不增 | **无** |
+| D1 | `lo_mono_step` / `hi_mono_step` | 单步必然朝内收、不回退 | **无** |
+| D2 | `run_mem` | 真解 $B^{*}$ 跑完全部失败步后仍在 $[lo,hi]$ 内 | `lo+F ≤ B*`、`B*+R ≤ hi`（聚合形式） |
+| D2 | `not_empty_of_mem` | 只要 $B^{*}$ 还在，区间就不可能被跑空 | 同上 |
+| D3 | `size_run` | 宽度 $=$ 初始宽度 $-(F+R)$，是等式不是估计 | 上端剥离不越界 |
+| D3 | `failures_bound` | 等步长 $s$ 下 $n\cdot s+1\le W_0$ | 同上 |
+| 接口 | `b_anti` | $u_1<u_2\Rightarrow b_2<b_1$（乘法形式，避开除法） | $u\le v$ |
+
+三条边界，写死在这里：
+
+1. **`hF` / `hR` 是假设接收，不是自然律。** "为什么剥离不越过 $B^{*}$"由轨道定理承担：因子对与 $b$ 严格反序，$p$ 越大 $b$ 越小，故反向剥离只排除 $p<p_{\min}$、正向只排除 $p>p_{\min}$。`b_anti` 就是这个反序的乘法形式，与 `Framework40` 的 `t43` 同源，此处独立复述使本文件自洽。**"逐步 $\Rightarrow$ 聚合"的前缀和引理尚未做**，工程量在 `List` 前缀和，是下一步而不是已完成项。
+2. **`b_anti` 必须带 $u\le v$。** 若允许 $u>v$，`Nat` 减法把 $v-u$ 截断成 $0$，$b$ 退化为 $0$，反序就成了假命题——反例 $3\cdot 2=6\cdot 1$，两个 $b$ 都被截断为 $0$，是 $b_2=b_1$ 而非 $b_2<b_1$。算法里因子对恒有序（$p<\sqrt N<q$），故这条假设是实的，不是补丁。
+3. **模型不等于 C 控制流。** 本文件的定理说的是"区间账本"：区间怎么收缩、真解为什么不掉出去。它不形式化 `lc_factor.c` 的循环与模闸，也不断言"每次失败恰好剥掉一整段步长"是自然律——那是格点跳步纪律的建模前提。
+
+**公理画像：13 条零 `Classical.choice`。** 2 条零公理（`lo_mono_step`、`hi_mono_step`）、2 条纯 `propext`（`run_hi`、`hi_mono`）、9 条 `propext + Quot.sound`。这一层不产出任何见证，故"干净"是结构性的，不是运气好；这也是它该与 72 条（67 条吃 choice）分开记账、不能混成一个总数的又一理由。
+
+**量级层一寸未动，这条必须与 2.5 的三条禁令合读。** `size_run` + `failures_bound` 只给常数层：步数 $=W_0/(6p)$，而 $W_0\approx(N-25)/10$，故步数 $\approx (N-25)/(60p)$——量级仍是 $\Theta(N/p)\subset$ 最坏的 $\Theta(N)$；$\sigma(N)=(N/u^{*}-u^{*})/2$ 一字未改。**双端夹击减少的不是"要排除的格点总数"**：真解在区间内部，除它以外的每一格终究都要被排除，实测总剥离量 / 初始宽度落在 $99.05\%\sim99.9996\%$（`verify_dynamicb.py`，300 例）。它减少的是"每排除一格要花一次试除"——每步走 $6p$ 格，试除次数因而除以 $6p$。这是常数层收益，说成"量级追上了"就是禁令 2 的重犯。
+
+**可证的那部分，恰好是"收缩"和"不漏解"这两条。** D1 无条件成立（不需要"该侧无因子"这类语义前提）；D2 把"真解始终不掉出区间"从经验变成命题。所以"动态 B 搜索"的地位不是"一个更快的启发式"，而是**一类可证的算法性质**：快慢的部分（常数 $6p$）是账算出来的，不错的部（单调 + 完备）是证出来的。
+
+这份文件**不入 `lake` 库**，与 `Framework40.lean` 同一处置法：由 `lake env lean DynamicB.lean` 单独门禁 + `AuditD.lean`（全文拼接 + 13 条 `#print axioms`）复核。理由与 2.5 的"三套分记"直接相关——进了库，`lake build` 的 4160 jobs 会变，README 里所有构建数字与条数口径都要跟着改，而这一层的价值不靠"进库"体现。
+
 ## 3. 边界自陈（本文先写，不等别人来写）
 
 - **"取等 $\iff N$ 为 $5p$" 不成立。** $125=5^{3}$ 是反例，正确的充要条件是 $u^{*}=5$（定理 4.11）。$125$ 因此不是例外，而是正例：$u^{*}(125)=5$。
@@ -176,6 +208,8 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/Check.lean` | 公理核验脚本：38 条 `#print axioms` + 15 条 `#eval`（通道判别、指纹模 144、三通道序列、区间计数、指纹分层 24/48/144） |
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条记录 + 四个源文件 SHA-256 + 复跑命令 |
 | `lean/CHARTER_MAPPING.md` | 框架九节每条陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订与命名决策 |
+| `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3（13 条）及其实测公理足迹；**零 choice** |
+| `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lc_orbit_verify.py` | T1–T10：轨道判据、计数闭式、伪代码误判复现 |
 | `lc_scan_bound.py` | T11–T19：扫描区间上界、开方计价、首中步数精确式 |
 | `lc_joint_scan.py` | T20–T23：模 3/5/7/8/11/16 密度与通道数、逐级试除总量 |
@@ -209,6 +243,7 @@ python lc_t32_cubes.py        # 约 20 秒，T32
 python lc_t33_cube_identity.py # 秒级，T33
 python lc_joint_curve.py      # 约 8 秒，出图 8.1
 python stat_lean.py           # 秒级，72 条分类
+python verify_dynamicb.py 300 # 约 4 秒，D1–D3 在 300 个半素数上的实例门禁（自带输出文件）
 ```
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
@@ -217,7 +252,11 @@ Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0
 cd /d D:\lean\lc_orbit
 lake build                        # 2088 jobs，约 20 秒
 lake env lean LaoChenOrbit.lean   # 单文件复核，约 30 秒
+lake env lean DynamicB.lean       # 过程层 D1–D3 单文件门禁，约 6 秒，0 error 0 warning
+lake env lean AuditD.lean         # D 层 13 条 #print axioms，约 6 秒，输出落 auditD_output.txt
 ```
+
+`DynamicB.lean` 与 `Framework40.lean` 一样**不在 `lake` 的三个 `lean_lib` 内**，故 `lake build` 的 4160 jobs 与三套条数口径都不因新增这一层而变动——这是刻意为之，不是漏配。
 
 ---
 

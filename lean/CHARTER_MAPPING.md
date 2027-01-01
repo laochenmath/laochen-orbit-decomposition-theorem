@@ -451,3 +451,66 @@ T47c、T48、T49 三条其实是一条三级台阶：
 这三条不改任何定理陈述，只改「怎么记账」。写进论文的边界声明第 9、10 条（T48、T49），并作为 T50 那条（第 11 条）的前置口径；不进框架层。
 
 
+
+---
+
+## 十五、过程层：动态 B 搜索区间（D1–D3，2027-01-01 新建）
+
+前十四节钉的都是静态判据与代价闭式。用户指出「双向夹击 + 逐步收缩」是**算法过程层**属性，静态层里没有它的位置，故单开 `DynamicB.lean`（namespace `LaoChenDyn`），**13 条 `theorem` + 8 个 `def`、0 `sorry`、0 自定义公理**。
+
+### 15.1 模型与那个支点
+
+活区间 `Live = [lo, hi]`（`lo > hi` 即空）。两类失败剥离：
+
+- `fwd d` —— 正向（平方差自 $\sqrt N$ 下扫）失败：剥下端，`lo := lo + d`
+- `rev d` —— 反向（试除上升）失败：剥上端，`hi := hi - d`
+
+支点：**`fwd` 只动 `lo`、`rev` 只动 `hi`，两者互不干扰**。故任何交错次序的整段运行，结果只取决于两方向的步长总和——`run_lo` / `run_hi` 两条一立，「逐步传递测试点仍在区间内」的依赖型递归整体消掉。
+
+### 15.2 13 条与三条主引理
+
+| 用户口径 | Lean 声明 | 内容 |
+|---|---|---|
+| D1 单调收缩 | `lo_mono`、`hi_mono` | `lo` 不减、`hi` 不增，**无条件** |
+| D1 逐步版 | `lo_mono_step`、`hi_mono_step` | 单步必朝内收，**零公理** |
+| D2 不漏解 | `run_mem` | `lo+F ≤ B*`、`B*+R ≤ hi` ⟹ $B^{*}\in[lo,hi]$ 全程成立 |
+| D2 推论 | `not_empty_of_mem` | 只要 $B^{*}$ 还在，区间不会被跑空 |
+| D3 终止 | `size_run` | $W=W_0-(F+R)$，等式 |
+| D3 计数 | `failures_bound` | $n\cdot s+1\le W_0$ |
+| 轨道接口 | `b_anti` | $u_1<u_2\Rightarrow b_2<b_1$（乘法形式） |
+
+辅助：`apply`、`run`、`fwdSum`、`revSum`、`size`、`UniStride`、`mem_step`、`sum_eq`。
+
+### 15.3 三条边界（不粉饰）
+
+1. **`hF` / `hR` 是假设接收。** 「为什么剥离不越过 $B^{*}$」由轨道定理承担：`b_anti` 给出因子对与 $b$ 的严格反序，故反向只排除 $p<p_{\min}$、正向只排除 $p>p_{\min}$。**「逐步 ⟹ 聚合」的前缀和引理尚未做**，工程量在 `List` 前缀和。
+2. **`b_anti` 必须带 $u\le v$。** 若无序，`Nat` 减法把 $v-u$ 截断成 0，$b$ 退化为 0，反序即假：反例 $3\cdot2=6\cdot1$，两 $b$ 均为 0，是 $b_2=b_1$。算法里因子对恒有序，故假设是实的。
+3. **模型 ≠ C 控制流。** 本层证的是「区间账本」，不形式化 `lc_factor.c` 的循环与模闸；「每次失败恰好剥一整段步长」是跳步纪律的建模前提。
+
+### 15.4 公理画像：13 条零 `choice`
+
+| 档 | 条数 | 名单 |
+|---|---|---|
+| 零公理 | 2 | `lo_mono_step`、`hi_mono_step` |
+| `propext` | 2 | `run_hi`、`hi_mono` |
+| `+Quot.sound` | 9 | `run_lo`、`lo_mono`、`mem_step`、`run_mem`、`not_empty_of_mem`、`sum_eq`、`size_run`、`failures_bound`、`b_anti` |
+| `+Classical.choice` | **0** | — |
+
+这一层不产出见证，故干净是结构性的。**不可与 72 条（67 条 choice）、50 条（6 条 choice）合并计数**——三套仍是三套，D 层是第四套独立编号。
+
+### 15.5 量级层一寸未动
+
+`size_run` + `failures_bound` 只给常数层：步数 $=W_0/(6p)$，$W_0\approx(N-25)/10$，故步数 $\approx(N-25)/(60p)$，量级仍 $\Theta(N/p)\subset$ 最坏 $\Theta(N)$；$\sigma(N)=(N/u^{*}-u^{*})/2$ 一字未改。
+
+`verify_dynamicb.py`（300 例，种子 20270101）实测：**总剥离量 / 初始宽度 = 99.05%…99.9996%**——真解在区间内部，除它以外的每一格终究都要排除。所以双端夹击省的不是「要排除的格点数」，而是「每排除一格要花一次试除」：每步走 $6p$ 格，试除次数除以 $6p$。**这是常数，不是量级**，与第二节的三条禁令同一条纪律。
+
+### 15.6 复跑
+
+```bash
+cd /d D:\lean\lc_orbit
+lake env lean DynamicB.lean     # 约 6 秒，0 error 0 warning
+lake env lean AuditD.lean       # 约 6 秒，13 行 #print axioms 落 auditD_output.txt
+python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
+```
+
+`DynamicB.lean` 与 `Framework40.lean` 同一处置：**不入 `lake` 的三个 `lean_lib`**，由 `lake env lean` 单文件门禁 + `AuditD.lean` 全文拼接复核。这样 `lake build` 的 4160 jobs 与三套条数口径都不动。

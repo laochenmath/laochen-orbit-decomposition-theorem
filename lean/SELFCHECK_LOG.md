@@ -37,3 +37,18 @@
 - 数值核验 50/50 PASS；
 - README 与 PDF 的数字与实测一致（PDF 14 页，含「一条边界」与「1/2/2/67」）；
 - 唯一不算数的：`Audit72.lean` 里的 72 个名字是生成时快照，若主库增删声明必须重新提取，否则审计会漏条而不报错。
+
+---
+
+## 2027-01-01 增补：过程层（D 层）门禁
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 9 | D 层单文件编译 | `lake env lean DynamicB.lean` | **0 error、0 warning**，6 s，13 theorem + 8 def，0 `sorry` |
+| 10 | D 层 13 条公理足迹 | `lake env lean AuditD.lean` | 13 行，6 s，见 `auditD_output.txt`：零公理 2 / `propext` 2 / `+Quot.sound` 9 / **`+choice` 0** |
+| 11 | D 层数值实例门禁 | `python verify_dynamicb.py 300` | 300 个半素数逐步断言全 PASS，4 s，exit 0；输出落 `verify_dynamicb_output.txt` |
+| 12 | 回归：两项断言门禁 | `python selfcheck_axioms.py` / `python selfcheck_tables.py` | 11 项 + 14 项全 PASS（D 层未触碰 T 链与覆盖表，如预期无漂移） |
+
+D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变——这是与 `Framework40.lean` 一致的既有处置法。
+
+`verify_dynamicb.py` 顺手给出一个必须写进口径的实测事实：**总剥离量 / 初始宽度 = 99.05%…99.9996%**。真解在区间内部，除它以外的每一格终究都要排除，故双端夹击省下的不是「要排除的格点数」，而是「每排除一格花一次试除」——每步走 $6p$ 格，试除次数除以 $6p$。常数层收益，量级层不动。
