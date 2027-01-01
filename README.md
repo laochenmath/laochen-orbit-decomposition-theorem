@@ -639,13 +639,75 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 | propext + Quot.sound | 3 | `cand_sq_diff` `le_div_succ_mul` `pk_lt` |
 | propext + Quot.sound + choice | 4 | `candD` `candW` `dirichlet_witness` `window_sufficiency` |
 
-**choice 来自取整与开方，不来自证明手段**：`candD`/`candW` 用 `Int.ceil`（非计算定义，走 Classical）与 `Real.sqrt`；`dirichlet_witness` 继承 Mathlib 逼近定理的 choice。故本库口径是 **propext + choice + Quot.sound，且无 `sorryAx`**，与阶导引层（`Order`）、锁 8（`Orbit48`）的"零 choice"是**两档，不得混算**（见 §2.6 公理梯度）。要降到零 choice 需把 $d,W$ 改成 floor/整数除口径并重写 ③④ 两环——属"还没做"，不是"不用做"。
+**choice 来自取整与开方，不来自证明手段**：`candD`/`candW` 用 `Int.ceil`（非计算定义，走 Classical）与 `Real.sqrt`；`dirichlet_witness` 继承 Mathlib 逼近定理的 choice。故本库口径是 **propext + choice + Quot.sound，且无 `sorryAx`**，与阶导引层（`Order`）、锁 8（`Orbit48`）的"零 choice"是**两档，不得混算**（见 §2.6 公理梯度）。要降到零 choice 需把 $d,W$ 改成 floor/整数除口径并重写 ③④ 两环——**已落地，见 §2.12.3**（`lean/LehmanZero.lean`，27 条，choice 0）。
 
 **范围**：本库只到"候选枚举不漏见证点"。穿透到"命中后抽出因子"仍走 Lehman 检验 + §2.7 A 侧实例化，本库不认领。
 
 **编译口径（是本机 I/O，不是库的问题）**：`lake env lean` 在本机一次 `import Mathlib` 冷读约 20 min 且曾整卡死；本库改**窄导入**（只引 `NumberTheory.DiophantineApproximation.Basic` + `Analysis.SpecialFunctions.Pow.Real`），单文件约 2 min 全绿、零警告。`lake build` 未跑（同一 I/O 限制），验证走 `lean` + 手工 `LEAN_PATH`，命令见 §5。
 
 **`defaultTargets` 刻意不含 `Lehman`**（仍为 `LaoChenOrbit` / `Framework` / `Ledger`）：加进去等于每次 `lake build` 都驮上本库 2 min 与冷读风险，收益只是"顺手编一下"；本库独立成库、窄导入，用 `lean Lehman.lean` 单文件跑更稳。待 `lake build` 整体能跑通再议——**形式化资产不该变成日常负担**。这条是决策记录，不是待办。
+
+#### 2.12.3 零 choice 档落地：`lean/LehmanZero.lean`（27 条，choice 0）
+
+承接 §2.12.2 末尾"要降到零 choice 需把 $d,W$ 改成 floor/整数除口径并重写 ③④ 两环"这条待办，现已完成。**同一定理 2.12.1，换成整数口径重证，公理足迹从 `propext+choice+Quot`（4 条带 choice）压到 `propext/Quot`（choice 0）。**
+
+**规模**：6 个 `def` + 21 个 `theorem` = **27 条**，`namespace LaoChenLehmanZero`，独立成库、窄导入（`Data.Nat.Find` + `DiophantineApproximation.Basic`），单文件约 20 s 编译、零错误零警告零 `sorryAx`。业务定理 10 条（`candM_spec` `candM_min` `candM_le` `candW_spec` `pidgeon` `dirichlet_int` `candA_sq_diff` `candA_sq_ge` `window_core` `window_suff`），其余 11 条为整数侧算术辅助（`zc1` `zc4` `zc16` `zc1lt` `zxx` `zpos_mul` `zpos4` `lt_of_sq_lt_sq` `le_of_sq_le_sq` `sq_lt_sq` `zcancel`）。
+
+**三处口径替换（与 ℝ 档逐项对应）**
+
+| 环节 | ℝ 档（`Lehman.lean`） | 零 choice 档（`LehmanZero.lean`） |
+| --- | --- | --- |
+| $m$ | `Int.ceil (2 * Real.sqrt (k*N))` | `Nat.find (p := fun m => 4*k*N ≤ m*m)`（最小平方上界） |
+| $W$ | `Int.ceil (n/k)` | `(n + k - 1) / k`（整数除法，与 $\lceil n/k\rceil$ 同值） |
+| ① 鸽笼 | Mathlib `Real.exists_int_int_abs_mul_sub_le` | 自证 `pidgeon`（`induction C generalizing f`） |
+| ② 分母 | $\sqrt2$ 精化后 $d\le\rho^2/(2k_bp)$ | 整数等价式（不精化，$F\le2$） |
+| ③ $d\ge0$ | $a\ge2\sqrt{kN}$ + 取整负号 | `candM_le`：极小性 + $a^{2}\ge4kN$ |
+| ④ 对齐 $W$ | 逐次开方 + 常数 2 | `window_core` 整数常数链（见下） |
+
+**④ 的整数常数链（$d\le W$ 的四段，全部在 ℤ 上做）**
+
+1. $\rho^{2}<p^{2}$：由 $(\rho C)^{2}<p^{2}$ 与 $C\ge1$ 得 $\rho^{2}\le(\rho C)^{2}$（$C^{2}\ge1$）；
+2. $p^{3}k\le qn^{2}(C+1)^{4}$：$p^{3}k=p^{2}\cdot k_a\cdot(k_bp)$，其中 $k_bp\le(C+1)q$（由 $-\rho\le p$、$k_a\le C$）与 $p\le(C+1)n$；
+3. $(C+1)^{4}\le16C^{4}$（$C\ge1$）；
+4. $16pqn^{2}\le(2mW)^{2}k$：由 $m^{2}\ge4kN$ 与 $n\le Wk$。
+
+合并消去 $k$ 得 $\rho^{2}<2mW$；再由 $(a-m)(a+m)=a^{2}-m^{2}\le\rho^{2}$、$a\ge m$、$a+m\ge2m$，消去 $2m$ 得 $a-m<W$，即 $d\le W$。
+
+**常数账（与 §2.12.1 的差别，如实记，含"输在哪、补在哪"）**：自证鸽笼给的是 $C|\rho|<p$，比 Mathlib 的 $|\rho|\le p/(C+1)$ **松一档**（$p/C$ 对 $p/(C+1)$，同一见证下宽出 $(C+1)/C\le2$ 倍，$C\ge1$）。这一档不是白丢，亏与补各有明确位置：
+
+- **输在哪**：① 只保证 $|\rho|<p/C$，等价于把 Mathlib 的 $p/(C+1)$ 放大至多 2 倍（$C=1$ 时最坏）。
+- **补在哪**：④ 第 3 段 $(C+1)^{4}\le16C^{4}$ 就是把这一档吸收回来的地方——它容许 $p^{3}k$ 一路放大到 $16C^{4}$ 倍而非 $C^{4}$ 倍，恰好吃掉 ① 的 2 倍经四次幂传递出来的 $2^{4}=16$。**补回是账内的（同一常数链内吸收），不是加假设、也不是偷偷放 $W$。**
+- **净账**：结论 $d\le W$ 一字不变，$d$、$W$ 的定义与 ③④ 的判据全不变。故本段可写作"同结论、所用 $|\rho|$ 界更松、常数链重算后仍闭合"——**不是**"结论变弱"。
+- **反向的两条越线**：日后若把 ① 改回 Mathlib 版，④ 可退回 $(C+1)^{4}$ 的紧系数，那属收紧常数、不是补漏洞；反之若有人想省掉第 3 段，等于主张 $|\rho|$ 的松档可以免费用 $\sqrt2$ 那一档抵消，这是 §2.12.2 里 $F_2$ 错误的近亲，**不得复活**。
+
+**公理足迹（`#print axioms` 逐条打，`lean/auditLehmanZero_output.txt`）**
+
+| 档 | 条数 | 声明 |
+| --- | --- | --- |
+| 零公理 | 0 | — |
+| propext | 1 | `candM_spec` |
+| propext + Quot.sound | 9 | `candM_min` `candM_le` `candW_spec` `pidgeon` `dirichlet_int` `candA_sq_diff` `candA_sq_ge` `window_core` `window_suff` |
+| + choice | **0** | — |
+
+**choice 消掉的机制**：`Nat.find_spec` / `Nat.find_min` 是零公理，取代了 `Nat.sqrt` 与 `Real.sqrt`；整数除法取代 `Int.ceil`；`dirichlet_int` 改用自证 `pidgeon`，不再继承 Mathlib 逼近定理的 choice。**三处都不是"证明手段换血"，而是把三个非计算定义换成可计算定义。**
+
+**本轮抓到的两条工具事实（比定理本身更该记住）**
+
+1. **`norm_num` 本身带 `Classical.choice`。** 实测对照：`(by norm_num : (0:ℤ) ≤ 1)` 走 `Int.mul_self_le_mul_self` 后足迹 `propext+choice+Quot`；把同一前提换成 `Int.ofNat_le.mpr (Nat.zero_le 1)` 后足迹 `propext`。零 choice 档里**一个 `norm_num` 都不能留**——本库因此专设 `zc1` `zc4` `zc16` `zc1lt` 四条常量引理。
+2. **`by omega` 做 ℕ→ℤ 提升只带 `Quot.sound`，不带 choice；但 `Int.ofNat_le.mpr` / `Int.natCast_pos.mpr` 更干净（可到纯 `propext`）。** 故零 choice 档的入口提升统一走 `Int.ofNat_le.mpr`，不用 `omega` 做跨类型。
+
+**`defaultTargets` 同样刻意不含 `LehmanZero`**：理由与 §2.12.2 末条完全一致（形式化资产不该变成日常负担），**是决策记录，不是待办**。
+
+**纸面与 Lean 的口径分工（"真错才回写"判据）**
+
+本库与纸面对 $|\rho|$ 的表述**故意不一致**：纸面 §2.12.1 保留 $|\rho|$ 原式（$a-2\sqrt{kN}=\rho^{2}/(\sqrt{k_aq}+\sqrt{k_bp})^{2}$ 那条恒等式链），Lean 侧一律走平方口径（`dirichlet_int` 结论为 $((k_aq-k_bp)C)^{2}<p^{2}$，不用 `Int.natAbs`）。判据四条：
+
+1. **同值改写不回写。** 平方口径与 $|\rho|$ 原式等价（$|\rho|<p/C\iff\rho^{2}<p^{2}/C^{2}$，两边非负），只影响机器侧可计算性，不影响数学内容。
+2. **可计算化改造不回写。** `Int.ceil`→`Nat.find`、`Real.sqrt`→`Nat.find`、`natAbs`→平方，都是把非计算定义换成可计算定义，数学内容等价；纸面维持原式，便于读者对照经典分析学写法。
+3. **回写的唯一条件是形式化抓出真数学错误**，即纸面结论本身错了。$F_2$ 形状错误（$(k_bp)^{2}\le4k_a^{2}kN$ 使 ④ 在 $k_a>1$ 时闭合失败）即此类，已回写并留作反例（§2.12.2）。**这是回写的唯一入口。**
+4. **判据防两个方向的漂移**：既防"机器能跑就算纸面对"（把口径改写当证明），也防"纸面好看就不改"（把真错当风格差异）。本轮两项——常数账松一档、`dirichlet_int` 平方口径——按此判据**都不回写纸面**。
+
+**范围**：与 ℝ 档同——只到"候选枚举不漏见证点"，命中后抽因子仍走 Lehman 检验与 §2.7 A 侧，本库不认领。`Order` 层 18 条一字未动。
 
 ---
 
@@ -684,6 +746,7 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 | `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lean/Order.lean` / `lean/AuditO.lean` / `lean/auditO_output.txt` | 阶/周期导引层（18 条：2 定义 + 16 定理）：模 48 平方周期 24/12、步长 6 下 2/4 步复现、$48\mid k^{2}$ 必要条件、六个否证反例、$\pm$ 陪集；公理足迹 零 6 / propext 10 / +Quot 2 / **choice 0** |
 | `lean/Lehman.lean` / `lean/AuditLehman.lean` / `lean/auditLehman_output.txt` | **Lehman 乘子通道第一层（新库，11 条 = 6 theorem + 5 def，独立于 `Order` 层）**，`namespace LaoChenLehman`：定理 2.12.1 的 ①鸽笼（取 Mathlib `Real.exists_int_int_abs_mul_sub_le`）/ ②恒等式 $a^{2}-\rho^{2}=4kN$ / ③$a\ge2\sqrt{kN}$ 使 $d\ge0$ / ④对齐 $W$ 四步全进 Lean；公理足迹 零 3 / propext 1 / +Quot 3 / **+choice 4**（choice 来自 `Int.ceil` 与 `Real.sqrt` 的非计算定义，非证明手段）；窄导入，单文件约 2 min 全绿。**与上一行 `AuditL.lean`（`namespace LaoChenLock`）不同名不同库，勿混** |
+| `lean/LehmanZero.lean` / `lean/AuditLehmanZero.lean` / `lean/auditLehmanZero_output.txt` | **Lehman 乘子通道零 choice 档（新库，27 条 = 6 def + 21 theorem，`namespace LaoChenLehmanZero`，列在 lakefile 但不进 `defaultTargets`）**：`candM` 改 `Nat.find`（最小平方上界）、`candW` 改整数除法、①鸽笼自证 `pidgeon`、②走整数等价式、③由 `candM_le`（极小性）、④由 `window_core` 整数常数链。公理足迹 propext 1 / +Quot 9 / **choice 0**，无 `sorryAx`；实测 `norm_num` 带 choice、`by omega` 提升带 Quot，故入口提升统一走 `Int.ofNat_le.mpr`。见 §2.12.3。**与 `Lehman.lean`（`namespace LaoChenLehman`）不同库不同档，勿混** |
 | `verify_order.py` | 周期层数值门禁：2926 例上支级周期、复现步数、个别周期分布、根集大小与 $\pm$ 对称；出口码 0/1 |
 | `probe_orderstep.py` / `probe_orderstep_output.txt` | 周期层边界探针：$k$ 按 $a\bmod12$ 单值性、合法步长（6 的倍数）的支级取值、偶支合法 6 步计数、奇支 $N$ 侧预判的模数扫描（$m=8\sim576$ 恒失配） |
 | `order_guide_bench.py` / `order_guide_bench2.py` | 周期导引原始基准（用户侧脚本入库）：基线 vs 导引候选点、单例降幅分位、合法残差密度、同解判定；v2 用 $(mods,N\bmod P)$ 缓存合法表 |
@@ -769,9 +832,11 @@ lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 audit
 $env:LEAN_PATH = "D:\lean\lc_orbit\.lake\build\lib\lean;D:\lean\mathlib4\.lake\build\lib\lean;<8 个包的 .lake\build\lib\lean>"
 lean Lehman.lean             # 约 2 min，零警告零错误（11 条声明）
 lean AuditLehman.lean        # 约 2 min，11 条 #print axioms → auditLehman_output.txt
+lean LehmanZero.lean         # 约 20 s，零警告零错误（27 条声明，choice 0）
+lean AuditLehmanZero.lean    # 约 20 s，10 条 #print axioms → auditLehmanZero_output.txt
 ```
 
-审计文件按既有模式**重建**：读 `Lehman.lean` → 去掉末尾 `end LaoChenLehman` → 逐条 append `#print axioms LaoChenLehman.<name>` → 补 `end LaoChenLehman`；名字数须与源文件声明数一致（当前 11）。
+审计文件按既有模式**重建**：读 `Lehman.lean` → 去掉末尾 `end LaoChenLehman` → 逐条 append `#print axioms LaoChenLehman.<name>` → 补 `end LaoChenLehman`；名字数须与源文件声明数一致（当前 11）。`LehmanZero` 同法（`namespace LaoChenLehmanZero`，10 条业务定理的名，辅助算术引理不单列）。
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
 

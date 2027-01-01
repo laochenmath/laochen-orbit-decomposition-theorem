@@ -16,3 +16,6 @@ name = "Ledger"
 
 [[lean_lib]]
 name = "Lehman"
+
+[[lean_lib]]
+name = "LehmanZero"

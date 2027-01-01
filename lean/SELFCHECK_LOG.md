@@ -570,3 +570,33 @@ $$d\le\frac{c^{3}}{4m(c+1)^{2}}\ \le\ \frac{c^{2}}{m^{2}}=W\qquad(m=k_a\le c),$$
 | 137 | 编译路径 | `lake env lean` 在本机冷读 Mathlib 约 20 min 且曾整卡死（CPU 19 s / 墙钟 16 min，疑 lake 锁或 D 盘冷读）；改**窄导入**后单文件约 2 min、零警告零错误。`lake build` 未跑（同一 I/O 限制） |
 | 138 | 审计重建 | `AuditLehman.lean` 按既有模式重建（去末尾 `end` → append 11 条 `#print axioms` → 补 `end`），11 条与源文件声明数一致。**注意与既有 `AuditL.lean`（OrbitLock 审计，`namespace LaoChenLock`）不同名**，勿覆盖 |
 | 139 | 范围 | 只到"候选枚举不漏见证点"；"命中后抽因子"仍走 Lehman 检验 + §2.7 A 侧。属"还没做"，不是"不用做" |
+---
+
+## 增补之二十五：Lehman 零 choice 档落地（140–142）
+
+把定理 2.12.1 从 ℝ 取整口径（`Lehman.lean`，propext+choice+Quot）改成整数口径（`LehmanZero.lean`，`namespace LaoChenLehmanZero`），**choice 归零**。规模 27 条 = 6 def + 21 theorem（业务 10 + 整数算术辅助 11）。
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 140 | 零 choice 主库单文件编译（27 条） | lean LehmanZero.lean（窄导入 + 手工 LEAN_PATH，约 20 s） | **0 error、0 warning、0 sorryAx** |
+| 141 | 零 choice 公理足迹（10 条业务定理） | lean AuditLehmanZero.lean → auditLehmanZero_output.txt | 10 行：propext 1（`candM_spec`）/ propext+Quot 9 / **+choice 0** |
+| 142 | 回归：两项断言门禁 | python selfcheck_tables.py / python selfcheck_axioms.py | 14 项 + 11 项全 PASS（exit 0/0，T 链与 LehmanZero 无耦合） |
+
+**三处口径替换（逐项对应 ℝ 档）**
+
+1. `candM`：`Int.ceil (2*Real.sqrt (k*N))` → `Nat.find (p := fun m => 4*k*N ≤ m*m)`（最小平方上界）。`Nat.find_spec` / `Nat.find_min` 实测**零公理**（本地探针 ProbeZero2.lean，未入库），这是零 choice 的钥匙。
+2. `candW`：`Int.ceil (n/k)` → `(n + k - 1) / k`，与 ⌈n/k⌉ 同值，纯整数除法。
+3. ① 鸽笼：Mathlib `Real.exists_int_int_abs_mul_sub_le` → 自证 `pidgeon`（`induction C generalizing f`，**必须 generalizing f**，否则归纳假设不够）。
+4. ③：$a\ge2\sqrt{kN}$ 取整论证 → `candM_le`（极小性 + $4kN\le a^{2}$）；④：逐次开方 + 常数 2 → `window_core` 整数常数链。
+
+**三条工具事实（比定理更该记住）**
+
+1. **`norm_num` 本身带 `Classical.choice`。** 实测对照：`(by norm_num : (0:ℤ) ≤ 1)` 进 `Int.mul_self_le_mul_self` 后足迹 `propext+choice+Quot`；换成 `Int.ofNat_le.mpr (Nat.zero_le 1)` 后是 `propext`。零 choice 档里**一个 `norm_num` 都不能留**，本库因此专设 `zc1` `zc4` `zc16` `zc1lt`。定位方法：把每条 `have` 复制成独立小定理逐条 `#print axioms`，比在整段证明里猜快得多。
+2. **`by omega` 做 ℕ→ℤ 提升只带 `Quot.sound`、不带 choice；但 `Int.ofNat_le.mpr` / `Int.natCast_pos.mpr` 能到纯 `propext`。** 故入口提升统一走这两条，不用 `omega` 跨类型。
+3. **混合 ℕ/ℤ 原子是 `omega` 失败的主要来源，不是算错。** 同一结论写成纯 ℤ（`zxx` / `Int.mul_le_mul_of_nonneg_left` / `ring` 组合）后一次通过；`a^{2}` 一律写成 `a*a`，`↑(ka*kb)` 一律展开成 `↑ka*↑kb`，避免原子不同形。
+
+**常数账（如实记差别）**：自证鸽笼给 $C|\rho|<p$，比 Mathlib 的 $|\rho|\le p/(C+1)$ 松一档；故 ④ 不能照抄 ℝ 档常数，须用 $(C+1)^{4}\le16C^{4}$ 重算，结论 $d\le W$ 不变。这是"同结论、界更松、常数链重算后仍闭合"。**补回结构**：亏在 ① 放大至多 2 倍（$C=1$ 最坏），补在 ④ 第 3 段容许 $p^{3}k$ 放大 $16C^{4}$ 倍，恰吃掉 2 倍经四次幂传出的 $2^{4}=16$——账内吸收，不加假设、不动 $W$。
+
+**"真错才回写"判据（本轮与老陈拍定）**：纸面 §2.12.1 保留 $|\rho|$ 原式，Lean 侧走平方口径（不用 `Int.natAbs`）。同值改写（$|\rho|<p/C\iff\rho^{2}<p^{2}/C^{2}$）与可计算化改造（`Int.ceil`/`Real.sqrt`→`Nat.find`、`natAbs`→平方）**一律不回写**；**回写的唯一入口是形式化抓出真数学错误**（如 $F_2$ 形状）。用途：防"机器能跑就算纸面对"与"纸面好看就不改"两个方向的漂移。
+
+**边界（还没做，不是不用做）**：`lake build` 整体未跑通；`Order` 层 18 条一字未动；"命中后抽因子"不在本库范围（仍走 Lehman 检验 + §2.7 A 侧）；`LehmanZero` 列入 lakefile 但**不进 `defaultTargets`**（决策记录，不是待办）。
