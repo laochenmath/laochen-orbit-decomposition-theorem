@@ -13,7 +13,7 @@
     入口闸（A 组）：a ≡ 0 (mod 3) 的 a 只落在 a² ≡ 0 的通道，与 B 轨不相容
 
   ----------------------------------------------------------------------
-  本文件的五把锁（全部只依赖 a² = N + b² 与 N 的模）
+  本文件的七把锁（全部只依赖 a² = N + b² 与 N 的模）
 
     1 b6_imp_a3ne        N ≢ 0 (mod 3)、b ≡ 3 (mod 6)  ⟹  a ≢ 0 (mod 3)
     2 a3ne_even_imp_b6   N ≡ 1 (mod 3)、N 奇、a 偶、a ≢ 0 (mod 3)  ⟹  b ≡ 3 (mod 6)
@@ -22,6 +22,15 @@
     5 n_mod4_of_a_even    N 奇、a 偶 ⟹ N ≡ 3 (mod 4)；a 奇 ⟹ N ≡ 1 (mod 4)
     6 n_mod12_of_a_even   a 偶、a ≢ 0 (mod 3)、b ≡ 3 (mod 6)  ⟹  N ≡ 7 (mod 12)
       n_mod12_of_a_odd    a 奇、a ≢ 0 (mod 3)、b ≡ 0 (mod 6)  ⟹  N ≡ 1 (mod 12)
+    7 模 24 平方表与 N 的 24 档（八条）
+      sq_mod_24_of_mod_six_three  b ≡ 3 (mod 6) ⟹ b² ≡ 9 (mod 24)
+      sq_mod_24_of_odd_ne         a 奇、a ≢ 0 (mod 3) ⟹ a² ≡ 1 (mod 24)
+      sq_mod_24_of_four_ne        a ≡ 0 (mod 4)、a ≢ 0 (mod 3) ⟹ a² ≡ 16 (mod 24)
+      sq_mod_24_of_two_ne         a ≡ 2 (mod 4)、a ≢ 0 (mod 3) ⟹ a² ≡ 4 (mod 24)
+      n_mod24_of_a_even_four      偶支 a ≡ 0 (mod 4)、b ≡ 3 (mod 6) ⟹ N ≡ 7 (mod 24)
+      n_mod24_of_a_even_two       偶支 a ≡ 2 (mod 4)、b ≡ 3 (mod 6) ⟹ N ≡ 19 (mod 24)
+      n_mod24_of_a_odd_zero       奇支 a 奇、b ≡ 0 (mod 12) ⟹ N ≡ 1 (mod 24)
+      n_mod24_of_a_odd_six        奇支 a 奇、b ≡ 6 (mod 12) ⟹ N ≡ 13 (mod 24)
 
   ----------------------------------------------------------------------
   边界（写明，不粉饰）
@@ -34,6 +43,12 @@
   · 第 5、6 条讲的是 3 ∤ N 的两支（a 偶 ⟹ N ≡ 7，a 奇 ⟹ N ≡ 1）。
     3 ∣ N 的两支（实测 N ≡ 3 (12) 时 b 奇、b mod 6 ∈ {1,5}；N ≡ 9 (12) 时 b 偶、
     b mod 6 ∈ {0,2,4}）落在前提失效区，B 轨不在场，故不做成锁。
+
+  · 锁 7（模 24）的奇支必须用 b mod 12，不能用 b mod 6：
+    b ≡ 0 (mod 6) 在模 24 下裂成 b ≡ 0 (12) 与 b ≡ 6 (12) 两支，
+    对应 b² ≡ 0 与 b² ≡ 12，从而 N ≡ 1 与 N ≡ 13——b mod 6 一条信息不够。
+    偶支同理靠 a mod 4（0 / 2）分裂成 a² ≡ 16 / 4，对应 N ≡ 7 / 19。
+    这八条全部只用 omega 与 interval_cases，故落在 choice 档（与既有界线一致）。
 -/
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Ring
@@ -279,5 +294,174 @@ theorem n_mod12_of_a_odd {N a b : Nat} (h : a * a = N + b * b)
   rw [hsa, hsb] at hkey
   have hlt : N % 12 < 12 := Nat.mod_lt N (by norm_num)
   interval_cases N % 12 <;> simp_all
+
+
+/- ## 锁 7：模 24 层（平方表 + N 的 24 档） -/
+
+theorem two_dvd_mul_succ (q : Nat) : 2 ∣ q * (q + 1) := by
+  rcases Nat.even_or_odd q with ⟨t, ht⟩ | ⟨t, ht⟩
+  · exact ⟨t * (q + 1), by rw [ht]; ring⟩
+  · exact ⟨(2 * t + 1) * (t + 1), by rw [ht]; ring⟩
+
+/-- `b ≡ 3 (mod 6)` ⟹ `b² ≡ 9 (mod 24)`。 -/
+theorem sq_mod_24_of_mod_six_three {b : Nat} (hb : b % 6 = 3) : (b * b) % 24 = 9 := by
+  have hb' : b = 6 * (b / 6) + 3 := by
+    have h := Nat.div_add_mod b 6
+    rw [hb] at h
+    omega
+  obtain ⟨s, hs⟩ := two_dvd_mul_succ (b / 6)
+  have hsq : b * b = 9 + 24 * (3 * s) := by
+    rw [hb']
+    calc (6 * (b / 6) + 3) * (6 * (b / 6) + 3)
+        = 36 * ((b / 6) * (b / 6 + 1)) + 9 := by ring
+      _ = 36 * (2 * s) + 9 := by rw [hs]
+      _ = 9 + 24 * (3 * s) := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+/-- `a` 奇、`a ≢ 0 (mod 3)` ⟹ `a² ≡ 1 (mod 24)`。 -/
+theorem sq_mod_24_of_odd_ne {a : Nat} (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) :
+    (a * a) % 24 = 1 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 2 * k + 1 := by
+    refine ⟨a / 2, ?_⟩
+    have h := Nat.div_add_mod a 2
+    rw [ha2] at h
+    omega
+  have hsq3 : (2 * k + 1) * (2 * k + 1) = 4 * (k * (k + 1)) + 1 := by ring
+  have h3part : (4 * (k * (k + 1)) + 1) % 3 = 1 := by
+    have := sq_mod_three_of_ne ha3
+    simpa [hsq3] using this
+  have h3 : 3 ∣ k * (k + 1) := by
+    have h4 : 3 ∣ 4 * (k * (k + 1)) := by omega
+    exact Nat.Coprime.dvd_of_dvd_mul_left (by decide : Nat.Coprime 3 4) h4
+  have h2 : 2 ∣ k * (k + 1) := two_dvd_mul_succ k
+  have h6 : 6 ∣ k * (k + 1) :=
+    Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : Nat.Coprime 2 3) h2 h3
+  obtain ⟨u, hu⟩ := h6
+  have hsq : (2 * k + 1) * (2 * k + 1) = 1 + 24 * u := by
+    calc (2 * k + 1) * (2 * k + 1) = 4 * (k * (k + 1)) + 1 := hsq3
+      _ = 4 * (6 * u) + 1 := by rw [hu]
+      _ = 1 + 24 * u := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+/-- 偶支 `a ≡ 0 (mod 4)`、`a ≢ 0 (mod 3)` ⟹ `a² ≡ 16 (mod 24)`。 -/
+theorem sq_mod_24_of_four_ne {a : Nat} (ha4 : a % 4 = 0) (ha3 : a % 3 ≠ 0) :
+    (a * a) % 24 = 16 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 4 * k := by
+    refine ⟨a / 4, ?_⟩
+    have h := Nat.div_add_mod a 4
+    rw [ha4] at h
+    omega
+  have hk : k % 3 ≠ 0 := by
+    intro h
+    exact ha3 (by omega)
+  have hk3 : (k * k) % 3 = 1 := sq_mod_three_of_ne hk
+  obtain ⟨c, hc⟩ : ∃ c, k * k = 3 * c + 1 := by
+    refine ⟨k * k / 3, ?_⟩
+    have h := Nat.div_add_mod (k * k) 3
+    rw [hk3] at h
+    omega
+  have hsq : (4 * k) * (4 * k) = 16 + 24 * (2 * c) := by
+    calc (4 * k) * (4 * k) = 16 * (k * k) := by ring
+      _ = 16 * (3 * c + 1) := by rw [hc]
+      _ = 16 + 24 * (2 * c) := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+/-- 偶支 `a ≡ 2 (mod 4)`、`a ≢ 0 (mod 3)` ⟹ `a² ≡ 4 (mod 24)`。 -/
+theorem sq_mod_24_of_two_ne {a : Nat} (ha4 : a % 4 = 2) (ha3 : a % 3 ≠ 0) :
+    (a * a) % 24 = 4 := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = 4 * k + 2 := by
+    refine ⟨a / 4, ?_⟩
+    have h := Nat.div_add_mod a 4
+    rw [ha4] at h
+    omega
+  have hsq3 : (4 * k + 2) * (4 * k + 2) = 16 * (k * (k + 1)) + 4 := by ring
+  have h3part : (16 * (k * (k + 1))) % 3 = 0 := by
+    have h1 : (16 * (k * (k + 1)) + 4) % 3 = 1 := by
+      have := sq_mod_three_of_ne ha3
+      simpa [hsq3] using this
+    omega
+  have h3 : 3 ∣ k * (k + 1) := by
+    exact Nat.Coprime.dvd_of_dvd_mul_left (by decide : Nat.Coprime 3 16) (Nat.dvd_of_mod_eq_zero h3part)
+  have h2 : 2 ∣ k * (k + 1) := two_dvd_mul_succ k
+  have h6 : 6 ∣ k * (k + 1) :=
+    Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : Nat.Coprime 2 3) h2 h3
+  obtain ⟨u, hu⟩ := h6
+  have hsq : (4 * k + 2) * (4 * k + 2) = 4 + 24 * (4 * u) := by
+    calc (4 * k + 2) * (4 * k + 2) = 16 * (k * (k + 1)) + 4 := hsq3
+      _ = 16 * (6 * u) + 4 := by rw [hu]
+      _ = 4 + 24 * (4 * u) := by ring
+  rw [hsq, Nat.add_mul_mod_self_left]
+
+
+
+/- ## 锁 7：N 的 mod 24 档 -/
+
+theorem n_mod24_of_a_even_four {N a b : Nat} (h : a * a = N + b * b)
+    (ha4 : a % 4 = 0) (ha3 : a % 3 ≠ 0) (hb6 : b % 6 = 3) : N % 24 = 7 := by
+  have hsa := sq_mod_24_of_four_ne ha4 ha3
+  have hsb := sq_mod_24_of_mod_six_three hb6
+  have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
+    have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 24 <;> simp_all
+
+theorem n_mod24_of_a_even_two {N a b : Nat} (h : a * a = N + b * b)
+    (ha4 : a % 4 = 2) (ha3 : a % 3 ≠ 0) (hb6 : b % 6 = 3) : N % 24 = 19 := by
+  have hsa := sq_mod_24_of_two_ne ha4 ha3
+  have hsb := sq_mod_24_of_mod_six_three hb6
+  have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
+    have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 24 <;> simp_all
+
+theorem n_mod24_of_a_odd_zero {N a b : Nat} (h : a * a = N + b * b)
+    (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb12 : b % 12 = 0) : N % 24 = 1 := by
+  have hsa := sq_mod_24_of_odd_ne ha2 ha3
+  have hsb : (b * b) % 24 = 0 := by
+    obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k := by
+      refine ⟨b / 12, ?_⟩
+      have hd := Nat.div_add_mod b 12
+      rw [hb12] at hd
+      omega
+    have hsq : (12 * k) * (12 * k) = 6 * (k * k) * 24 := by ring
+    rw [hsq]
+    exact Nat.mod_eq_zero_of_dvd ⟨6 * (k * k), by ring⟩
+  have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
+    have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 24 <;> simp_all
+
+theorem n_mod24_of_a_odd_six {N a b : Nat} (h : a * a = N + b * b)
+    (ha2 : a % 2 = 1) (ha3 : a % 3 ≠ 0) (hb12 : b % 12 = 6) : N % 24 = 13 := by
+  have hsa := sq_mod_24_of_odd_ne ha2 ha3
+  have hsb : (b * b) % 24 = 12 := by
+    obtain ⟨k, rfl⟩ : ∃ k, b = 12 * k + 6 := by
+      refine ⟨b / 12, ?_⟩
+      have hd := Nat.div_add_mod b 12
+      rw [hb12] at hd
+      omega
+    obtain ⟨w, hw⟩ : ∃ w, (2 * k + 1) * (2 * k + 1) = 2 * w + 1 := by
+      refine ⟨2 * (k * (k + 1)), ?_⟩
+      ring
+    have hsq : (12 * k + 6) * (12 * k + 6) = 12 + 24 * (3 * w + 1) := by
+      calc (12 * k + 6) * (12 * k + 6)
+          = 36 * ((2 * k + 1) * (2 * k + 1)) := by ring
+        _ = 36 * (2 * w + 1) := by rw [hw]
+        _ = 12 + 24 * (3 * w + 1) := by ring
+    rw [hsq, Nat.add_mul_mod_self_left]
+  have hkey : (N % 24 + (b * b) % 24) % 24 = (a * a) % 24 := by
+    have hh : (N + b * b) % 24 = (a * a) % 24 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 24 < 24 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 24 <;> simp_all
+
+
 
 end LaoChenLock

@@ -517,11 +517,11 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 
 ---
 
-## 十六、指纹锁层：A 轨与 B 轨的互推（`OrbitLock.lean`，19 条）
+## 十六、指纹锁层：A 轨与 B 轨的互推（`OrbitLock.lean`，28 条）
 
-十五节记的是「区间怎么收缩」，本节记「两条轨道怎么对上」。**这里的"指纹"指单模剩余**（mod 3/4/6/12）构成的接口锁，与 §八 记的六模指纹（{6,8,12,24,36,48} 覆盖数）不是同一张表，不可混读。B 轨为 $b\equiv0\pmod 3$ 且 $b$ 奇（$b=6m+3=3(2k+1)$），A 轨为 $a\equiv\pm1\pmod3$（$a=3k+1$ 或 $3k+2$）；两者由 $a^{2}=N+b^{2}$ 连着，故互推不是两套独立判据，是一对应。落在 `lean/OrbitLock.lean`（namespace `LaoChenLock`）。
+十五节记的是「区间怎么收缩」，本节记「两条轨道怎么对上」。**这里的"指纹"指单模剩余**（mod 3/4/6/12/24）构成的接口锁，与 §八 记的六模指纹（{6,8,12,24,36,48} 覆盖数）不是同一张表，不可混读。B 轨为 $b\equiv0\pmod 3$ 且 $b$ 奇（$b=6m+3=3(2k+1)$），A 轨为 $a\equiv\pm1\pmod3$（$a=3k+1$ 或 $3k+2$）；两者由 $a^{2}=N+b^{2}$ 连着，故互推不是两套独立判据，是一对应。落在 `lean/OrbitLock.lean`（namespace `LaoChenLock`）。
 
-### 16.1 六把锁
+### 16.1 七把锁
 
 | # | Lean 名 | 陈述 | 定位 |
 |---|---|---|---|
@@ -531,14 +531,15 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 | 4 | `b6_iff_a_even` | $N$ 奇、$b\equiv0\ (3)$ ⟹ $(b\equiv3\ (6)\iff a$ 偶$)$ | 6k+3 与 6k 由奇偶分档 |
 | 5 | `n_mod4_of_a_even` / `n_mod4_of_a_odd` | $a$ 偶 ⟹ $N\equiv3\ (4)$；$a$ 奇 ⟹ $N\equiv1\ (4)$ | 费马必要条件内生版 |
 | 6 | `n_mod12_of_a_even` / `n_mod12_of_a_odd` | $a$ 偶、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv7\ (12)$；$a$ 奇、$a\not\equiv0\ (3)$、$b\equiv0\ (6)$ ⟹ $N\equiv1\ (12)$ | 模 12 平方表直算，不需 $N$ 奇 |
+| 7 | `sq_mod_24_of_*`（4 条）/ `n_mod24_of_a_*`（4 条） | 平方表 $b\equiv3\ (6)\Rightarrow b^{2}\equiv9$、$a$ 奇且 $3\nmid a\Rightarrow1$、$a\equiv0\ (4)\Rightarrow16$、$a\equiv2\ (4)\Rightarrow4$；$N$ 档 $7/19$（偶支）、$1/13$（奇支） | 模 24 层，见 16.6 |
 
-辅助 10 条（锁 6 的平方事实内联，不计入条数）：`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_ne`、`sq_mod_three_of_zero`、`sq_mod_two`、`sq_mod_four_of_even`、`sq_mod_four_of_odd`、`sq_mod_three_eq_of_dvd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`（其中 `parity_ne` 等构成奇偶分档的算术底座）。
+辅助 12 条（锁 6、锁 7 的平方事实内联部分，不计入锁的编号）：`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_ne`、`sq_mod_three_of_zero`、`sq_mod_two`、`sq_mod_four_of_even`、`sq_mod_four_of_odd`、`sq_mod_three_eq_of_dvd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`、`two_dvd_mul_succ`（其中 `parity_ne` 等构成奇偶分档的算术底座，`two_dvd_mul_succ` 是模 24 平方表要用的「相邻两数必有偶」）。
 
 ### 16.2 前提纠正：锁 1 必须带 $3\nmid N$
 
 用户原表述为无前提的「$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$」。这在 $3\mid N$ 时是**假**的：$b\equiv0\ (3)$ 只给出 $a^{2}\equiv0\ (3)$，此时 $a\equiv0\ (3)$ 合法。反例 $a=6,\ b=3,\ N=27$（$6^{2}-3^{2}=27$，$b\equiv3\ (6)$，$3\mid27$，$a\equiv0\ (3)$），由 `verify_orbitlock.py` 自动搜出。故锁 1 的前提是实前提，不是补丁；论文与 README 必须带。
 
-### 16.3 只锁到 mod 4，mod 12 属实测未形式化
+### 16.3 mod 12 四支：7 / 1 两支已成定理，3 / 9 两支是前提失效区
 
 实测（3003 例）按 $N\bmod12$ 分四支，违例 0：
 
@@ -551,26 +552,45 @@ python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 
 故 $N\bmod12$ 锁得住 $a$ 的奇偶分档，且在 $3\nmid N$ 的两支上顺带锁 $b$ 的 6 档；$N\equiv3,9$ 两支必然 $3\mid N$（实测 77 例全中），正是锁 1 的前提失效区，那里 B 轨根本不在场（$b$ 的 6 档连 3 都取不到）。仍**锁不住** $a$ 落在 $3k+1$ 还是 $3k+2$（那要 $a\bmod6$）。mod 4 那一档由锁 5 给，mod 12 的两支由锁 6 给（`n_mod12_of_a_even` / `n_mod12_of_a_odd`）：$a$ 偶且 $3\nmid a\Rightarrow a^{2}\equiv4$ 配 $b^{2}\equiv9$ 得 $N\equiv7$；$a$ 奇且 $3\nmid a\Rightarrow a^{2}\equiv1$ 配 $b^{2}\equiv0$ 得 $N\equiv1$，两条都不需要 $N$ 奇。$3\mid N$ 的两支（$N\equiv3,9$）落在前提失效区，B 轨不在场，不做成锁、只留实测。
 
-### 16.4 公理画像：19 条里 7 条纯 `propext`、12 条带 `choice`
+### 16.4 公理画像：28 条里 7 条纯 `propext`、21 条带 `choice`
 
 | 档 | 条数 | 说明 |
 |---|---|---|
 | 零公理 | 0 | — |
 | 纯 `propext` | 7 | `dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_zero`、`sq_mod_four_of_even`、`sq_mod_three_eq_of_dvd`、`b6_imp_a3ne`、`a3zero_imp_b3ne` |
-| `+Classical.choice` | 12 | 其余全部，来源是 `omega` / `interval_cases` / `simp_all` / `norm_num` 内部的决值见证（`b6_iff_a_even` 只用 `omega` 亦在此档，可作对照） |
+| `+Classical.choice` | 21 | 其余全部，来源是 `omega` / `interval_cases` / `simp_all` / `norm_num` 内部的决值见证（`b6_iff_a_even` 只用 `omega` 亦在此档，可作对照；锁 7 的八条同样在此档） |
 
-**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试一条下降路线（`sq_mod_four_of_odd` 改走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 未把 $a/2$ 与 $a$ 的关系纳入模型，反例报告只剩 $a/2$ 一个自由变量。故本层按 7/12 记（19 条中的 12 条），下降留作下一步。
+**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试一条下降路线（`sq_mod_four_of_odd` 改走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 未把 $a/2$ 与 $a$ 的关系纳入模型，反例报告只剩 $a/2$ 一个自由变量。故本层按 7/21 记（28 条中的 21 条），下降留作下一步。
 
 ### 16.5 数值门禁
 
-`verify_orbitlock.py 400`：$p\le q\le400$ 的全部奇素数对共 **3003 例**，先自证费马量（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$），再按前提成立逐条核对：锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例，**反常 0，全 PASS**，exit 0；另跑一块「锁 6：$N\bmod12$ 四支分档」断言（四支违例 0）。同一脚本给出锁 1 的最小反例 $(6,3,27)$。
+`verify_orbitlock.py 400`：$p\le q\le400$ 的全部奇素数对共 **3003 例**，先自证费马量（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$），再按前提成立逐条核对：锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例，**反常 0，全 PASS**，exit 0；另跑一块「锁 6：$N\bmod12$ 四支分档」断言（四支违例 0），以及「锁 7：模 24」八条断言（720 / 802 / 381 / 376 例与 359 / 361 / 408 / 355 例，违例 0）。同一脚本给出锁 1 的最小反例 $(6,3,27)$。
 
-### 16.6 复跑与入账
+### 16.6 模 24 层（锁 7，八条）
+
+模 12 只定奇偶，模 24 能定到具体剩余类。八条分两半：四条平方表、四条 $N$ 档。
+
+| 类 | Lean 名 | 陈述 |
+|---|---|---|
+| 平方 | `sq_mod_24_of_mod_six_three` | $b\equiv3\ (6)$ ⟹ $b^{2}\equiv9\ (24)$ |
+| 平方 | `sq_mod_24_of_odd_ne` | $a$ 奇、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv1\ (24)$ |
+| 平方 | `sq_mod_24_of_four_ne` | $a\equiv0\ (4)$、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv16\ (24)$ |
+| 平方 | `sq_mod_24_of_two_ne` | $a\equiv2\ (4)$、$a\not\equiv0\ (3)$ ⟹ $a^{2}\equiv4\ (24)$ |
+| $N$ 档 | `n_mod24_of_a_even_four` | $a$ 偶、$a\equiv0\ (4)$、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv7\ (24)$ |
+| $N$ 档 | `n_mod24_of_a_even_two` | $a$ 偶、$a\equiv2\ (4)$、$a\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $N\equiv19\ (24)$ |
+| $N$ 档 | `n_mod24_of_a_odd_zero` | $a$ 奇、$a\not\equiv0\ (3)$、$b\equiv0\ (12)$ ⟹ $N\equiv1\ (24)$ |
+| $N$ 档 | `n_mod24_of_a_odd_six` | $a$ 奇、$a\not\equiv0\ (3)$、$b\equiv6\ (12)$ ⟹ $N\equiv13\ (24)$ |
+
+**关键口径：$b\bmod6$ 在模 24 下不够用。** $b\equiv0\ (6)$ 一条信息在模 24 下裂成 $b\equiv0\ (12)\Rightarrow b^{2}\equiv0$ 与 $b\equiv6\ (12)\Rightarrow b^{2}\equiv12$ 两支，$N$ 分 $1$ 与 $13$；偶支的 $a$ 偶按 $a\bmod4$（$0/2$）裂成 $a^{2}\equiv16/4$，$N$ 分 $7/19$。故**奇支必须看 $b\bmod12$，偶支必须看 $a\bmod4$**——模 6 的奇偶档到此刚好用完，这不是换写法，是多一层信息。
+
+证明路线：四条平方表走代数（$b=6q+3\Rightarrow b^{2}=9+36q(q+1)$，$2\mid q(q+1)$ 故 $24\mid36q(q+1)$；$a=2k+1\Rightarrow a^{2}=1+4k(k+1)$，$3\mid k(k+1)$ 与 $2\mid k(k+1)$ 合成 $6\mid k(k+1)$），四条 $N$ 档沿用锁 6 的 `hkey` + `interval_cases N % 24`。静态收益：$N\bmod24$ 一步给定候选 $a$ 的剩余类，省掉"$N\bmod12$ + 奇偶"的两次判断——**常数层的省，量级层最坏 $\Theta(N)$ 不动**。
+
+### 16.7 复跑与入账
 
 ```bash
 cd /d D:\lean\lc_orbit
 lake env lean OrbitLock.lean    # 首次约 260 秒（含 Mathlib import），之后约 20 秒，0 error
-lake env lean AuditL.lean       # 约 18 秒，17 行 #print axioms 落 auditL_output.txt
+lake env lean AuditL.lean       # 约 18 秒，28 行 #print axioms 落 auditL_output.txt
 python verify_orbitlock.py 400  # 约 1 秒，3003 例门禁，exit 0
 ```
 

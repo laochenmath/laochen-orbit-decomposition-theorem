@@ -69,6 +69,21 @@ D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变—�
 两处必须写进口径的事实：
 
 1. **锁 1 的前提不可省。** 无前提版「$b\equiv3\ (6)\Rightarrow a\not\equiv0\ (3)$」在 $3\mid N$ 时为假，最小反例 $a=6,b=3,N=27$（$6^{2}-3^{2}=27$）。脚本自动搜出，已写进 `OrbitLock.lean` 文件头与 README §2.8。
-2. **锁层的 choice 是 tactic 代价。** 19 条中 12 条带 `Classical.choice`，全部出自 `omega` / `interval_cases` / `simp_all` / `norm_num`；只用 `rw` + 整除展开 + `ring` + `calc` 的 7 条停在纯 `propext`（界线是"碰不碰这几条 tactic"，`b6_iff_a_even` 只用 `omega` 也在 choice 档）。已试一处下降（`sq_mod_four_of_odd` 走 `Nat.div_add_mod` + `decide`）未通过，故按 10/17 记，不回退成"全构造"的说法。
+2. **锁层的 choice 是 tactic 代价。** 19 条中 12 条带 `Classical.choice`，全部出自 `omega` / `interval_cases` / `simp_all` / `norm_num`；只用 `rw` + 整除展开 + `ring` + `calc` 的 7 条停在纯 `propext`（界线是"碰不碰这几条 tactic"，`b6_iff_a_even` 只用 `omega` 也在 choice 档）。已试一处下降（`sq_mod_four_of_odd` 走 `Nat.div_add_mod` + `decide`）未通过，故按 7/12 记，不回退成"全构造"的说法。
 
 `OrbitLock.lean`、`AuditL.lean`、`auditL_output.txt`、`verify_orbitlock.py` 与 `verify_orbitlock_output.txt` 均须入库存档；两文件均**不入** `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 与三套条数口径不变。
+
+---
+
+## 2027-01-01 增补之三：模 24 层（19–21）
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 19 | 指纹层单文件编译（28 条） | `lake env lean OrbitLock.lean` | **0 error、0 warning、0 sorry**，约 20 s；锁 7 新增 8 条（`sq_mod_24_of_mod_six_three`、`sq_mod_24_of_odd_ne`、`sq_mod_24_of_four_ne`、`sq_mod_24_of_two_ne`、`n_mod24_of_a_even_four`、`n_mod24_of_a_even_two`、`n_mod24_of_a_odd_zero`、`n_mod24_of_a_odd_six`）+ 辅助 `two_dvd_mul_succ`；19 → 28 |
+| 20 | 指纹层 28 条公理足迹 | `lake env lean AuditL.lean` | 28 行，18 s：纯 `propext` **7** / `+choice` **21** / sorryAx 0（八条新定理全在 choice 档，来源是 `omega` 抽整除见证与 `interval_cases` 走 24 个剩余类） |
+| 21 | 指纹锁数值门禁（含模 24） | `python verify_orbitlock.py 400` | 3003 个半素数上七把锁全 PASS、**反常 0**，exit 0；锁 7 八条按前提命中逐条核对：720 / 802 / 381 / 376 例与 359 / 361 / 408 / 355 例，违例 0；另输出 $N\bmod24$ 与 $b\bmod12$ 分布 |
+
+两条必须写进口径的事实：
+
+1. **$b\bmod6$ 在模 24 下不够用。** $b\equiv0\ (6)$ 裂成 $b\equiv0\ (12)$（$b^{2}\equiv0$，$N\equiv1$）与 $b\equiv6\ (12)$（$b^{2}\equiv12$，$N\equiv13$）两支；偶支 $a$ 偶按 $a\bmod4$ 裂成 $a^{2}\equiv16/4$，$N\equiv7/19$。故奇支的前提必须写 $b\bmod12$，偶支必须写 $a\bmod4$——**这不是换写法，是多一层信息**。
+2. **纯 propext 仍是 7 条，模 24 一条也没降下来。** 四条平方表要 `omega` 从"$3\nmid a$"抽出 $3\mid k(k+1)$ 的见证，四条 $N$ 档要 `interval_cases` 走 24 个剩余类，全部落在 choice 档；条数增了 9，强度档没变，**不得把条数相加当强度提升**。

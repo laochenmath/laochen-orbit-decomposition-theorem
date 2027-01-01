@@ -2,16 +2,18 @@
 """
 verify_orbitlock.py — A/B 两条轨道互推锁的数值门禁
 
-对应 lean/OrbitLock.lean（namespace `LaoChenLock`）的 17 条声明。本脚本不证明它们
+对应 lean/OrbitLock.lean（namespace `LaoChenLock`）的 28 条声明。本脚本不证明它们
 （证明在 Lean 里），只在真实半素数上逐条核对结论，并给出"无前提版锁 1"的反例，
 说明那条 N ≢ 0 (mod 3) 的前提不是装饰。
 
-五把锁（脚本按同一编号核对）：
+七把锁（脚本按同一编号核对）：
   1  b%6=3、N%3≠0            ⟹ a%3≠0
   2  N%3=1、N 奇、a 偶、a%3≠0 ⟹ b%6=3
   3  N%3=2、a%3=0            ⟹ b%3≠0
   4  b%3=0（N 奇）           ⟹ (b%6=3 ⟺ a 偶)
   5  N 奇                    ⟹ (a 偶 ⟹ N%4=3) 且 (a 奇 ⟹ N%4=1)
+  6  a 偶、a%3≠0、b%6=3      ⟹ N%12=7；a 奇、a%3≠0、b%6=0 ⟹ N%12=1
+  7  模 24 平方表（4 条）+ N 的 24 档（4 条）
 
 跑法： D:\\Py\\python.exe verify_orbitlock.py [素数上界]
 出口： 全过 exit 0；任一不符 exit 1
@@ -127,6 +129,70 @@ def main():
                          % (r, d["n"], sorted(d["a2"]), sorted(d["b6"])))
     lines.append("  四支违例：%d 个" % len(bad12))
 
+    # 锁 7：模 24（四条平方表 + 四条 N 档），逐条按前提命中计数
+    bad24 = []
+    c24 = {"sq_b": 0, "sq_odd": 0, "sq_four": 0, "sq_two": 0,
+           "n7": 0, "n19": 0, "n1": 0, "n13": 0}
+    d24 = {}
+    b12 = {}
+    for N, p, q, a, b in cases:
+        d24[N % 24] = d24.get(N % 24, 0) + 1
+        b12[b % 12] = b12.get(b % 12, 0) + 1
+        # 平方表
+        if b % 6 == 3:
+            c24["sq_b"] += 1
+            if b * b % 24 != 9:
+                bad24.append(("sq_b=3", N, a, b))
+        if a % 2 == 1 and a % 3 != 0:
+            c24["sq_odd"] += 1
+            if a * a % 24 != 1:
+                bad24.append(("sq_odd", N, a, b))
+        if a % 2 == 0 and a % 4 == 0 and a % 3 != 0:
+            c24["sq_four"] += 1
+            if a * a % 24 != 16:
+                bad24.append(("sq_four", N, a, b))
+        if a % 2 == 0 and a % 4 == 2 and a % 3 != 0:
+            c24["sq_two"] += 1
+            if a * a % 24 != 4:
+                bad24.append(("sq_two", N, a, b))
+        # N 的 24 档
+        if a % 2 == 0 and a % 3 != 0 and b % 6 == 3:
+            if a % 4 == 0:
+                c24["n7"] += 1
+                if N % 24 != 7:
+                    bad24.append(("N=7", N, a, b))
+            elif a % 4 == 2:
+                c24["n19"] += 1
+                if N % 24 != 19:
+                    bad24.append(("N=19", N, a, b))
+        if a % 2 == 1 and a % 3 != 0:
+            if b % 12 == 0:
+                c24["n1"] += 1
+                if N % 24 != 1:
+                    bad24.append(("N=1", N, a, b))
+            elif b % 12 == 6:
+                c24["n13"] += 1
+                if N % 24 != 13:
+                    bad24.append(("N=13", N, a, b))
+
+    lines.append("")
+    lines.append("锁 7：模 24（平方表 4 条 + N 的 24 档 4 条）")
+    lines.append("  b%%6=3⟹b²%%24=9 命中 %d ；a 奇且 3∤a⟹a²%%24=1 命中 %d"
+                 % (c24["sq_b"], c24["sq_odd"]))
+    lines.append("  a%%4=0⟹a²%%24=16 命中 %d ；a%%4=2⟹a²%%24=4 命中 %d"
+                 % (c24["sq_four"], c24["sq_two"]))
+    lines.append("  偶支 N%%24=7 命中 %d、N%%24=19 命中 %d"
+                 % (c24["n7"], c24["n19"]))
+    lines.append("  奇支 N%%24=1 命中 %d、N%%24=13 命中 %d"
+                 % (c24["n1"], c24["n13"]))
+    lines.append("  违例：%d 个" % len(bad24))
+    for f in bad24[:10]:
+        lines.append(f"  {f}")
+    lines.append("  N mod 24 分布：%s" % dict(sorted(d24.items())))
+    lines.append("  b mod 12 分布：%s" % dict(sorted(b12.items())))
+    lines.append("  说明：奇支两条必须看 b mod 12（b%6=0 在模 24 下裂成 0 / 6 两支），"
+                 "这正是 b%6 不够的信息量。")
+
     # 无前提版锁 1 的反例（N ≢ 0 (mod 3) 不可省）
     lines.append("")
     lines.append("无前提版锁 1 的最小反例搜索（a² = N + b²、b ≡ 3 (mod 6)、3 ∣ N、a ≡ 0 (mod 3)）：")
@@ -150,15 +216,15 @@ def main():
         lines.append("  未找到——需扩大搜索范围（本脚本不主张不存在）。")
 
     lines.append("")
-    if fail:
+    if fail or bad12 or bad24:
         lines.append("结论：FAIL")
     else:
-        lines.append("结论：六把锁（含锁 6 两条定理）在全部取样实例上 PASS")
+        lines.append("结论：七把锁（锁 6 两条 + 锁 7 八条定理）在全部取样实例上 PASS")
 
     txt = "\n".join(lines)
     OUT.write_text(txt + "\n", encoding="utf-8")
     print(txt)
-    return 0 if (not fail and not bad12) else 1
+    return 0 if (not fail and not bad12 and not bad24) else 1
 
 
 if __name__ == "__main__":
