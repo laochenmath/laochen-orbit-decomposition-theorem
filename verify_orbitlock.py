@@ -97,14 +97,37 @@ def main():
     lines.append("")
     lines.append(f"N mod 6 分布：{dict(sorted(dist.items()))}")
 
-    # 无前提版锁 1 的反例（N ≢ 0 (mod 3) 不可省）
+    # 锁 6（口径表，不进 Lean）：N mod 12 的四支分档
+    bad12 = []
+    m12 = {}
+    for N, p, q, a, b in cases:
+        r = N % 12
+        m12.setdefault(r, {"n": 0, "a2": set(), "b6": set()})
+        m12[r]["n"] += 1
+        m12[r]["a2"].add(a % 2)
+        m12[r]["b6"].add(b % 6)
+        if r == 7:
+            ok = (a % 2 == 0 and b % 6 == 3)
+        elif r == 1:
+            ok = (a % 2 == 1 and b % 6 == 0)
+        elif r == 3:
+            ok = (a % 2 == 0 and N % 3 == 0 and b % 6 in (1, 5))
+        elif r == 9:
+            ok = (a % 2 == 1 and N % 3 == 0 and b % 6 in (0, 2, 4))
+        else:
+            ok = True
+        if not ok:
+            bad12.append((N, p, q, a, b))
     lines.append("")
-    # mod 12 的细分（Lean 未形式化，此处只作实测，不作结论）
-    d12e = {N % 12 for N, p, q, a, b in cases if a % 2 == 0 and a % 3 != 0}
-    d12o = {N % 12 for N, p, q, a, b in cases if a % 2 == 1 and a % 3 != 0}
-    lines.append("mod 12 细分（Lean 只证到 mod 4，此处为实测，未进定理）：")
-    lines.append(f"  a 偶且 a%3≠0 的实例里 N mod 12 取值集合 = {sorted(d12e)}")
-    lines.append(f"  a 奇且 a%3≠0 的实例里 N mod 12 取值集合 = {sorted(d12o)}")
+    lines.append("锁 6（口径表，Lean 未形式化）：N mod 12 四支分档")
+    for r in (1, 3, 7, 9):
+        if r in m12:
+            d = m12[r]
+            lines.append("  N%%12=%-2d n=%-4d a%%2=%s b%%6=%s"
+                         % (r, d["n"], sorted(d["a2"]), sorted(d["b6"])))
+    lines.append("  四支违例：%d 个" % len(bad12))
+
+    # 无前提版锁 1 的反例（N ≢ 0 (mod 3) 不可省）
     lines.append("")
     lines.append("无前提版锁 1 的最小反例搜索（a² = N + b²、b ≡ 3 (mod 6)、3 ∣ N、a ≡ 0 (mod 3)）：")
     found = None
@@ -130,12 +153,12 @@ def main():
     if fail:
         lines.append("结论：FAIL")
     else:
-        lines.append("结论：五把锁在全部取样实例上 PASS")
+        lines.append("结论：五把锁 + 锁 6 分档表在全部取样实例上 PASS")
 
     txt = "\n".join(lines)
     OUT.write_text(txt + "\n", encoding="utf-8")
     print(txt)
-    return 0 if not fail else 1
+    return 0 if (not fail and not bad12) else 1
 
 
 if __name__ == "__main__":

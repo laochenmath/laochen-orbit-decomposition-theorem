@@ -63,7 +63,7 @@ D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变—�
 | 14 | 过程层 17 条公理足迹 | `lake env lean AuditD.lean` | 17 行，6 s：零公理 **3** / `propext` 2 / `+Quot.sound` 12 / **`+choice` 0** |
 | 15 | 指纹层单文件编译 | `lake env lean OrbitLock.lean` | **0 error、0 warning、0 sorry**，首次 260 s（含 Mathlib import）、其后约 20 s |
 | 16 | 指纹层 17 条公理足迹 | `lake env lean AuditL.lean` | 17 行，18 s：纯 `propext` **7** / `+choice` **10** / sorryAx 0 |
-| 17 | 指纹锁数值门禁 | `python verify_orbitlock.py 400` | 3003 个半素数上五把锁全 PASS、**反常 0**，1 s，exit 0；输出落 `verify_orbitlock_output.txt` |
+| 17 | 指纹锁数值门禁 | `python verify_orbitlock.py 400` | 3003 个半素数上五把锁全 PASS、**反常 0**，1 s，exit 0；另断言 mod 12 四支分档（763/37/720/40 例，违例 0，非定理）；输出落 `verify_orbitlock_output.txt` |
 | 18 | 回归：两项断言门禁 | `python selfcheck_axioms.py` / `python selfcheck_tables.py` | 11 项 + 14 项全 PASS（A 侧与锁层不进 T 链，如预期无漂移） |
 
 两处必须写进口径的事实：
