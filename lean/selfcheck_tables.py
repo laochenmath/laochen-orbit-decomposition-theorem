@@ -14,9 +14,11 @@
   全部通过 exit 0；任何一条不符 exit 1 并打印差异。
 """
 
+import array
+import math
 import sys
 from itertools import combinations
-from math import gcd
+from math import gcd, isqrt
 
 MODS = [6, 8, 12, 24, 36, 48]
 
@@ -60,9 +62,71 @@ def two_layer_lower_bound():
     return len(size1), size2, m_full, tight
 
 
+def _pi_prefix(n_max):
+    """返回 pi 前缀计数（array('i')，pre[i] = pi(i)）。"""
+    sieve = bytearray([1]) * (n_max + 1)
+    sieve[0:2] = b"\x00\x00"
+    i = 2
+    while i * i <= n_max:
+        if sieve[i]:
+            lst = (n_max - i * i) // i + 1
+            sieve[i * i::i] = bytearray(lst)
+        i += 1
+    pre = array.array("i", bytes(4 * (n_max + 1)))
+    cnt = 0
+    for j in range(n_max + 1):
+        if sieve[j]:
+            cnt += 1
+        pre[j] = cnt
+    return pre
+
+
+def _depth_argmin(N, c_gate):
+    """T(P) = pi(P) + c*N/(6P) 在 [2, 4*sqrt N + 10] 上的 argmin（1% 倍增网格，首段逐点）。"""
+    r = isqrt(N)
+    pre = _pi_prefix(4 * r + 10)
+    hi = 4 * r + 10
+    bestP, bestT, P = 0, None, 2
+    while True:
+        T = pre[P] + c_gate * N / (6.0 * P)
+        if bestT is None or T < bestT:
+            bestP, bestT = P, T
+        if P >= hi:
+            break
+        P = P + 1 if P < 10 else min(int(P * 1.01) + 1, hi)
+    return bestP
+
+
+def threshold_ratio(N, c_gate):
+    """ratio = P_int/sqrt N = sqrt(c*lnN/6)；ratio>1 连续解在边界外。"""
+    return math.sqrt(c_gate * math.log(N) / 6.0)
+
+
+def depth_checks():
+    """试除深度门禁：一条断言干两件事。
+
+    (ii) 阈值公式自洽：ratio(N*) = 1 当且仅当 N* = exp(6/c)；
+    (i)  越界方向与 ratio 一致：ratio >= 1.5 必越界，ratio <= 1 必不越界；
+         1 < ratio < 1.5 为连续近似失效的模糊带（pi 是阶梯函数），本门禁不取样。
+    """
+    out = []
+    for c in (1.0, 0.111, 0.5):
+        nstar = math.exp(6.0 / c)
+        out.append((f"阈值自洽 ratio(N*)=1 (c={c})", round(threshold_ratio(nstar, c), 12), 1.0))
+    for N in (10 ** 6, 10 ** 9):
+        Po = _depth_argmin(N, 1.0)
+        out.append((f"最坏档 c=1, N=1e{len(str(N)) - 1}: P*>sqrt N", Po > isqrt(N), True))
+    for N in (10 ** 6, 10 ** 9, 10 ** 12):
+        Po = _depth_argmin(N, 0.111)
+        out.append((f"典型档 c=0.111, N=1e{len(str(N)) - 1}: P*<=sqrt N", Po <= isqrt(N), True))
+    return out
+
+
 def main():
     checks = []
 
+    # 7) 试除深度：可行域 P<=sqrt N 与阈值公式 N*=exp(6/c)
+    checks.extend(depth_checks())
     # 1) 联合状态数 = lcm，不是乘积
     checks.append(("(mod36,mod48) 在 0..143 上互异", joint_size([36, 48], 144), EXPECT_JOINT_36_48))
     checks.append(("(mod24,mod36,mod48) 在 0..143 上互异", joint_size([24, 36, 48], 144), EXPECT_JOINT_24_36_48))
