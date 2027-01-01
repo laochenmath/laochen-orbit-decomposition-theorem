@@ -269,4 +269,40 @@ theorem b_anti {u₁ v₁ u₂ v₂ b₁ b₂ : Nat}
       omega
   omega
 
+/-! ## 两通道可任意交错：fwd 与 rev 交换
+
+  A 通道（平方差自 √N 上扫）剥下端、B 通道（反向试除）剥上端。
+  两条通道在实现里谁先跑、跑几步、怎么交错，都不影响账本——因为
+  两个动作各只写一个坐标。这条是"并行推进也可以"的形式依据。 -/
+
+theorem apply_fwd_rev_comm (d e : Nat) (l : Live) :
+    apply (.fwd d) (apply (.rev e) l) = apply (.rev e) (apply (.fwd d) l) := rfl
+
+/-! ## A 域：同一套 D 引理在 a 一侧的实例化
+
+  上一节的 Live 是抽象区间；A 通道的活区间就是 a 域上的闭区间。
+  这里把三条主引理按 a 域重新命名落一次，避免下游再手写一遍前提。 -/
+
+/-- A 侧活区间（a 域闭区间 $[lo, hi]$）。 -/
+def aLive (lo hi : Nat) : Live := ⟨lo, hi⟩
+
+/-- A 侧：单方向上升扫描，失败只剥下端，故 $a^{*}$ 不会掉出区间（D2 的 A 版）。 -/
+theorem a_scan_star_stays (steps : List Step) (lo hi B : Nat)
+    (hF : lo + fwdSum steps ≤ B) (hR : B + revSum steps ≤ hi) :
+    (run steps (aLive lo hi)).lo ≤ B ∧ B ≤ (run steps (aLive lo hi)).hi :=
+  run_mem steps (aLive lo hi) B (by simpa [aLive] using hF) (by simpa [aLive] using hR)
+
+/-- A 侧：区间只朝内收（D1 的 A 版）。 -/
+theorem a_scan_lo_mono (steps : List Step) (lo hi : Nat) :
+    lo ≤ (run steps (aLive lo hi)).lo := by
+  have h := lo_mono steps (aLive lo hi)
+  simpa [aLive] using h
+
+/-- A 侧：等步长 $s$ 下 $n\cdot s+1\le W_0$（D3 的 A 版）。 -/
+theorem a_scan_steps_bound (steps : List Step) (lo hi B s : Nat)
+    (hs : UniStride s steps) (hF : lo + fwdSum steps ≤ B) (hR : B + revSum steps ≤ hi) :
+    steps.length * s + 1 ≤ size (aLive lo hi) :=
+  failures_bound steps (aLive lo hi) B s hs
+    (by simpa [aLive] using hF) (by simpa [aLive] using hR)
+
 end LaoChenDyn

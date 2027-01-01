@@ -52,3 +52,23 @@
 D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变——这是与 `Framework40.lean` 一致的既有处置法。
 
 `verify_dynamicb.py` 顺手给出一个必须写进口径的实测事实：**总剥离量 / 初始宽度 = 99.05%…99.9996%**。真解在区间内部，除它以外的每一格终究都要排除，故双端夹击省下的不是「要排除的格点数」，而是「每排除一格花一次试除」——每步走 $6p$ 格，试除次数除以 $6p$。常数层收益，量级层不动。
+
+---
+
+## 2027-01-01 增补之二：A 侧动态 + 指纹锁（13–16）
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 13 | 过程层重编译（17 条） | `lake env lean DynamicB.lean` | **0 error、0 warning、0 sorry**，6 s；17 theorem + 9 def（A 段新增 `aLive`、`a_scan_star_stays`、`a_scan_lo_mono`、`a_scan_steps_bound`、`apply_fwd_rev_comm`） |
+| 14 | 过程层 17 条公理足迹 | `lake env lean AuditD.lean` | 17 行，6 s：零公理 **3** / `propext` 2 / `+Quot.sound` 12 / **`+choice` 0** |
+| 15 | 指纹层单文件编译 | `lake env lean OrbitLock.lean` | **0 error、0 warning、0 sorry**，首次 260 s（含 Mathlib import）、其后约 20 s |
+| 16 | 指纹层 17 条公理足迹 | `lake env lean AuditL.lean` | 17 行，18 s：纯 `propext` **7** / `+choice` **10** / sorryAx 0 |
+| 17 | 指纹锁数值门禁 | `python verify_orbitlock.py 400` | 3003 个半素数上五把锁全 PASS、**反常 0**，1 s，exit 0；输出落 `verify_orbitlock_output.txt` |
+| 18 | 回归：两项断言门禁 | `python selfcheck_axioms.py` / `python selfcheck_tables.py` | 11 项 + 14 项全 PASS（A 侧与锁层不进 T 链，如预期无漂移） |
+
+两处必须写进口径的事实：
+
+1. **锁 1 的前提不可省。** 无前提版「$b\equiv3\ (6)\Rightarrow a\not\equiv0\ (3)$」在 $3\mid N$ 时为假，最小反例 $a=6,b=3,N=27$（$6^{2}-3^{2}=27$）。脚本自动搜出，已写进 `OrbitLock.lean` 文件头与 README §2.8。
+2. **锁层的 choice 是 tactic 代价。** 10/17 带 `Classical.choice`，全部出自 `norm_num` / `interval_cases` / `simp_all`；只用 `rw` + 整除展开的 7 条停在纯 `propext`。已试一处下降（`sq_mod_four_of_odd` 走 `Nat.div_add_mod` + `decide`）未通过，故按 10/17 记，不回退成"全构造"的说法。
+
+`OrbitLock.lean`、`AuditL.lean`、`auditL_output.txt`、`verify_orbitlock.py` 与 `verify_orbitlock_output.txt` 均须入库存档；两文件均**不入** `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 与三套条数口径不变。

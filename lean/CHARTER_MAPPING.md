@@ -487,13 +487,13 @@ T47c、T48、T49 三条其实是一条三级台阶：
 2. **`b_anti` 必须带 $u\le v$。** 若无序，`Nat` 减法把 $v-u$ 截断成 0，$b$ 退化为 0，反序即假：反例 $3\cdot2=6\cdot1$，两 $b$ 均为 0，是 $b_2=b_1$。算法里因子对恒有序，故假设是实的。
 3. **模型 ≠ C 控制流。** 本层证的是「区间账本」，不形式化 `lc_factor.c` 的循环与模闸；「每次失败恰好剥一整段步长」是跳步纪律的建模前提。
 
-### 15.4 公理画像：13 条零 `choice`
+### 15.4 公理画像：17 条零 `choice`
 
 | 档 | 条数 | 名单 |
 |---|---|---|
-| 零公理 | 2 | `lo_mono_step`、`hi_mono_step` |
+| 零公理 | 3 | `lo_mono_step`、`hi_mono_step`、`apply_fwd_rev_comm` |
 | `propext` | 2 | `run_hi`、`hi_mono` |
-| `+Quot.sound` | 9 | `run_lo`、`lo_mono`、`mem_step`、`run_mem`、`not_empty_of_mem`、`sum_eq`、`size_run`、`failures_bound`、`b_anti` |
+| `+Quot.sound` | 12 | `run_lo`、`lo_mono`、`mem_step`、`run_mem`、`not_empty_of_mem`、`sum_eq`、`size_run`、`failures_bound`、`b_anti`、`a_scan_star_stays`、`a_scan_lo_mono`、`a_scan_steps_bound` |
 | `+Classical.choice` | **0** | — |
 
 这一层不产出见证，故干净是结构性的。**不可与 72 条（67 条 choice）、50 条（6 条 choice）合并计数**——三套仍是三套，D 层是第四套独立编号。
@@ -509,8 +509,59 @@ T47c、T48、T49 三条其实是一条三级台阶：
 ```bash
 cd /d D:\lean\lc_orbit
 lake env lean DynamicB.lean     # 约 6 秒，0 error 0 warning
-lake env lean AuditD.lean       # 约 6 秒，13 行 #print axioms 落 auditD_output.txt
+lake env lean AuditD.lean       # 约 6 秒，17 行 #print axioms 落 auditD_output.txt
 python verify_dynamicb.py 300   # 约 4 秒，实例门禁，出口码 0
 ```
 
 `DynamicB.lean` 与 `Framework40.lean` 同一处置：**不入 `lake` 的三个 `lean_lib`**，由 `lake env lean` 单文件门禁 + `AuditD.lean` 全文拼接复核。这样 `lake build` 的 4160 jobs 与三套条数口径都不动。
+
+---
+
+## 十六、指纹层：A 轨与 B 轨的互推锁（`OrbitLock.lean`，17 条）
+
+十五节记的是「区间怎么收缩」，本节记「两条轨道怎么对上」。B 轨为 $b\equiv0\pmod 3$ 且 $b$ 奇（$b=6m+3=3(2k+1)$），A 轨为 $a\equiv\pm1\pmod3$（$a=3k+1$ 或 $3k+2$）；两者由 $a^{2}=N+b^{2}$ 连着，故互推不是两套独立判据，是一对应。落在 `lean/OrbitLock.lean`（namespace `LaoChenLock`）。
+
+### 16.1 五把锁
+
+| # | Lean 名 | 陈述 | 定位 |
+|---|---|---|---|
+| 1 | `b6_imp_a3ne` | $N\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$ | B 锁 A |
+| 2 | `a3ne_even_imp_b6` | $N\equiv1\ (3)$、$N$ 奇、$a$ 偶、$a\not\equiv0\ (3)$ ⟹ $b\equiv3\ (6)$ | A 反锁 B |
+| 3 | `a3zero_imp_b3ne` | $N\equiv2\ (3)$、$a\equiv0\ (3)$ ⟹ $b\not\equiv0\ (3)$ | 该支 B 轨报废 |
+| 4 | `b6_iff_a_even` | $N$ 奇、$b\equiv0\ (3)$ ⟹ $(b\equiv3\ (6)\iff a$ 偶$)$ | 6k+3 与 6k 由奇偶分档 |
+| 5 | `n_mod4_of_a_even` / `n_mod4_of_a_odd` | $a$ 偶 ⟹ $N\equiv3\ (4)$；$a$ 奇 ⟹ $N\equiv1\ (4)$ | 费马必要条件内生版 |
+
+辅助 10 条：`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_ne`、`sq_mod_three_of_zero`、`sq_mod_two`、`sq_mod_four_of_even`、`sq_mod_four_of_odd`、`sq_mod_three_eq_of_dvd`、`mod_six_zero_or_three`、`mod_six_three_iff_odd`、`parity_ne`（其中 `parity_ne` 等构成奇偶分档的算术底座）。
+
+### 16.2 前提纠正：锁 1 必须带 $3\nmid N$
+
+用户原表述为无前提的「$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$」。这在 $3\mid N$ 时是**假**的：$b\equiv0\ (3)$ 只给出 $a^{2}\equiv0\ (3)$，此时 $a\equiv0\ (3)$ 合法。反例 $a=6,\ b=3,\ N=27$（$6^{2}-3^{2}=27$，$b\equiv3\ (6)$，$3\mid27$，$a\equiv0\ (3)$），由 `verify_orbitlock.py` 自动搜出。故锁 1 的前提是实前提，不是补丁；论文与 README 必须带。
+
+### 16.3 只锁到 mod 4，mod 12 属实测未形式化
+
+实测（3003 例）：$a$ 偶且 $a\not\equiv0\ (3)$ 时 $N\bmod12\in\{3,7\}$；$a$ 奇且 $a\not\equiv0\ (3)$ 时 $N\bmod12\in\{1,9\}$。两集不相交，故 $N\bmod12$ 锁得住奇偶分档，**锁不住** $a$ 落在 $3k+1$ 还是 $3k+2$（那要 $a\bmod6$）。Lean 只形式化 mod 4 那一档，mod 12 那一步（$a$ 偶且 $3\nmid a\Rightarrow a^{2}\equiv4$，$b\equiv3\ (6)\Rightarrow b^{2}\equiv9$）未做，不在结论里冒充。
+
+### 16.4 公理画像：17 条里 7 条纯 `propext`、10 条带 `choice`
+
+| 档 | 条数 | 说明 |
+|---|---|---|
+| 零公理 | 0 | — |
+| 纯 `propext` | 7 | `dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_zero`、`sq_mod_four_of_even`、`sq_mod_three_eq_of_dvd`、`b6_imp_a3ne`、`a3zero_imp_b3ne` |
+| `+Classical.choice` | 10 | 其余全部，来源是 `norm_num` / `interval_cases` / `simp_all` 内部的决值见证 |
+
+**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试一条下降路线（`sq_mod_four_of_odd` 改走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 未把 $a/2$ 与 $a$ 的关系纳入模型，反例报告只剩 $a/2$ 一个自由变量。故本层按 10/17 记，下降留作下一步。
+
+### 16.5 数值门禁
+
+`verify_orbitlock.py 400`：$p\le q\le400$ 的全部奇素数对共 **3003 例**，先自证费马量（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$），再按前提成立逐条核对：锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例，**反常 0，全 PASS**，exit 0。同一脚本给出锁 1 的最小反例 $(6,3,27)$。
+
+### 16.6 复跑与入账
+
+```bash
+cd /d D:\lean\lc_orbit
+lake env lean OrbitLock.lean    # 首次约 260 秒（含 Mathlib import），之后约 20 秒，0 error
+lake env lean AuditL.lean       # 约 18 秒，17 行 #print axioms 落 auditL_output.txt
+python verify_orbitlock.py 400  # 约 1 秒，3003 例门禁，exit 0
+```
+
+`OrbitLock.lean` 与 `DynamicB.lean` 同一处置：**不入 `lake` 的三个 `lean_lib`**，由 `lake env lean` 单文件门禁 + `AuditL.lean` 全文拼接复核，`lake build` 的 4160 jobs 与三套条数口径不动。两文件互不 import（`lake env lean` 不产出 olean），故 A 侧的动态性质写在 `DynamicB.lean` 内（`aLive` + 三条 `a_scan_*` + `apply_fwd_rev_comm`），指纹锁独立成 `OrbitLock.lean`，各自审计。

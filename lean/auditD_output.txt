@@ -11,3 +11,7 @@
 'LaoChenDyn.size_run' depends on axioms: [propext, Quot.sound]
 'LaoChenDyn.failures_bound' depends on axioms: [propext, Quot.sound]
 'LaoChenDyn.b_anti' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.apply_fwd_rev_comm' does not depend on any axioms
+'LaoChenDyn.a_scan_star_stays' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.a_scan_lo_mono' depends on axioms: [propext, Quot.sound]
+'LaoChenDyn.a_scan_steps_bound' depends on axioms: [propext, Quot.sound]

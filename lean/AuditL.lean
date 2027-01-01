@@ -1,0 +1,242 @@
+/-
+  OrbitLock.lean
+  老陈模幂轨道分解 · A/B 两条轨道的互推锁（指纹层，2027-01-01）
+
+  ----------------------------------------------------------------------
+  记号
+
+    N 奇合数，N = p·q（p,q 奇），标准费马量
+        a = (q+p)/2,  b = (q−p)/2,  a² − b² = N
+
+    B 轨：b ≡ 0 (mod 3) 且 b 奇  ⟺  b ≡ 3 (mod 6)，即 b = 6m+3 = 3(2k+1)
+    A 轨：a ≡ ±1 (mod 3)，即 a = 3k+1 或 3k+2
+    入口闸（A 组）：a ≡ 0 (mod 3) 的 a 只落在 a² ≡ 0 的通道，与 B 轨不相容
+
+  ----------------------------------------------------------------------
+  本文件的五把锁（全部只依赖 a² = N + b² 与 N 的模）
+
+    1 b6_imp_a3ne        N ≢ 0 (mod 3)、b ≡ 3 (mod 6)  ⟹  a ≢ 0 (mod 3)
+    2 a3ne_even_imp_b6   N ≡ 1 (mod 3)、N 奇、a 偶、a ≢ 0 (mod 3)  ⟹  b ≡ 3 (mod 6)
+    3 a3zero_imp_b3ne    N ≡ 2 (mod 3)、a ≡ 0 (mod 3)  ⟹  b ≢ 0 (mod 3)（B 轨报废）
+    4 b6_iff_a_even      N 奇、b ≡ 0 (mod 3)  ⟹  (b ≡ 3 (mod 6) ⟺ a 偶)
+    5 n_mod4_of_a_even    N 奇、a 偶 ⟹ N ≡ 3 (mod 4)；a 奇 ⟹ N ≡ 1 (mod 4)
+
+  ----------------------------------------------------------------------
+  边界（写明，不粉饰）
+
+  · 第 1 条必须带 N ≢ 0 (mod 3)。若 3 ∣ N，b ≡ 0 (mod 3) 只给 a² ≡ 0 (mod 3)，
+    此时 a ≡ 0 (mod 3) 完全合法，锁就断了（N = 3·7 = 21：a = 5, b = 2 只是
+    b ≢ 0 (mod 3) 的那一支；取 N = 3·9 一类即可见 3 ∣ N 时两轨不再互推）。
+    用户原表述未写这条前提，此处补齐：**3 ∣ N 时 B 轨不锁 A 轨**。
+
+  · 第 5 条只给 mod 4，不是 mod 12。a 偶 ⟹ N ≡ 3 (mod 4)，a 奇 ⟹ N ≡ 1 (mod 4)；
+    再细分到 mod 12 需要模 12 的平方表，本文件未做（留作下一步，不在结论里冒充）。
+-/
+import Mathlib.Data.Nat.ModEq
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
+import Init.Omega
+
+namespace LaoChenLock
+
+/-! ## 基础工具：平方的模 -/
+
+/-- `b ≡ 0 (mod 3)` 时 `3 ∣ b`。 -/
+theorem dvd_three_of_mod_three_zero {b : Nat} (hb : b % 3 = 0) : 3 ∣ b :=
+  Nat.dvd_of_mod_eq_zero hb
+
+/-- `b ≡ 3 (mod 6)` ⟹ `b ≡ 0 (mod 3)`。 -/
+theorem mod_three_zero_of_mod_six_three {b : Nat} (hb : b % 6 = 3) : b % 3 = 0 := by
+  have h := Nat.mod_mod_of_dvd b (show (3 : Nat) ∣ 6 by norm_num)
+  rw [hb] at h
+  simpa using h.symm
+
+/-- `a ≢ 0 (mod 3)` 时 `a² ≡ 1 (mod 3)`（平方模 3 只有 0 和 1）。 -/
+theorem sq_mod_three_of_ne {a : Nat} (ha : a % 3 ≠ 0) : (a * a) % 3 = 1 := by
+  have hlt : a % 3 < 3 := Nat.mod_lt a (by norm_num)
+  have hcases : a % 3 = 1 ∨ a % 3 = 2 := by omega
+  rw [Nat.mul_mod]
+  rcases hcases with h1 | h2
+  · norm_num [h1]
+  · norm_num [h2]
+
+/-- `a ≡ 0 (mod 3)` 时 `a² ≡ 0 (mod 3)`。 -/
+theorem sq_mod_three_of_zero {a : Nat} (ha : a % 3 = 0) : (a * a) % 3 = 0 := by
+  rw [Nat.mul_mod, ha]
+
+/-- 平方模 2 就是底数模 2。 -/
+theorem sq_mod_two (b : Nat) : (b * b) % 2 = b % 2 := by
+  have hcases : b % 2 = 0 ∨ b % 2 = 1 := by
+    have := Nat.mod_lt b (by norm_num : 0 < 2); omega
+  rw [Nat.mul_mod]
+  rcases hcases with h0 | h1
+  · norm_num [h0]
+  · norm_num [h1]
+
+/-- `a` 偶 ⟹ `a² ≡ 0 (mod 4)`。 -/
+theorem sq_mod_four_of_even {a : Nat} (ha : a % 2 = 0) : (a * a) % 4 = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.dvd_of_mod_eq_zero ha
+  have h : (2 * k) * (2 * k) = 4 * (k * k) := by ring
+  rw [h, Nat.mul_mod_right]
+
+/-- `a` 奇 ⟹ `a² ≡ 1 (mod 4)`。 -/
+theorem sq_mod_four_of_odd {a : Nat} (ha : a % 2 = 1) : (a * a) % 4 = 1 := by
+  have hlt : a % 4 < 4 := Nat.mod_lt a (by norm_num)
+  have hpar : (a % 4) % 2 = a % 2 :=
+    Nat.mod_mod_of_dvd a (show (2 : Nat) ∣ 4 by norm_num)
+  rw [ha] at hpar
+  rw [Nat.mul_mod]
+  interval_cases a % 4 <;> simp_all
+
+/-- 若 `3 ∣ b`，则 `a² = N + b²` 的两边模 3 只剩 `N`。 -/
+theorem sq_mod_three_eq_of_dvd {N a b : Nat} (h : a * a = N + b * b) (hb : 3 ∣ b) :
+    (a * a) % 3 = N % 3 := by
+  have hbb : (b * b) % 3 = 0 := Nat.mod_eq_zero_of_dvd (hb.mul_right b)
+  calc (a * a) % 3 = (N + b * b) % 3 := by rw [h]
+    _ = (N % 3 + (b * b) % 3) % 3 := by rw [Nat.add_mod]
+    _ = (N % 3 + 0) % 3 := by rw [hbb]
+    _ = N % 3 := by simp
+
+/-- `b ≡ 0 (mod 3)` 把 `b mod 6` 压到 `{0, 3}`。 -/
+theorem mod_six_zero_or_three {b : Nat} (hb : b % 3 = 0) : b % 6 = 0 ∨ b % 6 = 3 := by
+  have hlt : b % 6 < 6 := Nat.mod_lt b (by norm_num)
+  have h1 : (b % 6) % 3 = 0 := by
+    have h := Nat.mod_mod_of_dvd b (show (3 : Nat) ∣ 6 by norm_num)
+    rw [h, hb]
+  interval_cases b % 6 <;> simp_all
+
+/-- 在 `b ≡ 0 (mod 3)` 前提下，`b ≡ 3 (mod 6) ⟺ b 奇`。 -/
+theorem mod_six_three_iff_odd {b : Nat} (hb : b % 3 = 0) : b % 6 = 3 ↔ b % 2 = 1 := by
+  have hpar : (b % 6) % 2 = b % 2 :=
+    Nat.mod_mod_of_dvd b (show (2 : Nat) ∣ 6 by norm_num)
+  have hlt : b % 2 < 2 := Nat.mod_lt b (by norm_num)
+  rcases mod_six_zero_or_three hb with h0 | h3
+  · constructor
+    · intro h; rw [h0] at h; exact absurd h (by norm_num)
+    · intro h; rw [h0] at hpar; simp at hpar; omega
+  · constructor
+    · intro _; rw [h3] at hpar; simpa using hpar.symm
+    · intro _; exact h3
+
+/-! ## 奇偶：a、b 一奇一偶 -/
+
+theorem parity_ne {N a b : Nat} (h : a * a = N + b * b) (hN : N % 2 = 1) :
+    a % 2 ≠ b % 2 := by
+  intro heq
+  have h2 : (N + b * b) % 2 = (a * a) % 2 := by rw [← h]
+  rw [Nat.add_mod, hN, sq_mod_two, sq_mod_two, heq] at h2
+  have hlt : b % 2 < 2 := Nat.mod_lt b (by norm_num)
+  have hcases : b % 2 = 0 ∨ b % 2 = 1 := by omega
+  rcases hcases with h0 | h1
+  · rw [h0] at h2; simp at h2
+  · rw [h1] at h2; simp at h2
+
+/-! ## 锁 1：B 轨锁 A 轨（需 N ≢ 0 (mod 3)） -/
+
+theorem b6_imp_a3ne {N a b : Nat}
+    (hN : N % 3 ≠ 0) (h : a * a = N + b * b) (hb : b % 6 = 3) :
+    a % 3 ≠ 0 := by
+  intro ha
+  have hb3 : b % 3 = 0 := mod_three_zero_of_mod_six_three hb
+  have hsq := sq_mod_three_eq_of_dvd h (dvd_three_of_mod_three_zero hb3)
+  rw [sq_mod_three_of_zero ha] at hsq
+  exact hN hsq.symm
+
+/-! ## 锁 3：A 走 3k ⟹ B 不走 3k（N ≡ 2 (mod 3) 时 B 轨报废） -/
+
+theorem a3zero_imp_b3ne {N a b : Nat}
+    (hN : N % 3 = 2) (h : a * a = N + b * b) (ha : a % 3 = 0) :
+    b % 3 ≠ 0 := by
+  intro hb
+  have hsq := sq_mod_three_eq_of_dvd h (dvd_three_of_mod_three_zero hb)
+  rw [sq_mod_three_of_zero ha, hN] at hsq
+  exact absurd hsq (by norm_num)
+
+/-! ## 锁 4：6k+3 由奇偶锁定（b ≡ 0 (mod 3) 前提下） -/
+
+theorem b6_iff_a_even {N a b : Nat}
+    (h : a * a = N + b * b) (hNodd : N % 2 = 1) (hb3 : b % 3 = 0) :
+    b % 6 = 3 ↔ a % 2 = 0 := by
+  rw [mod_six_three_iff_odd hb3]
+  have hpar := parity_ne h hNodd
+  have ha := Nat.mod_lt a (by norm_num : 0 < 2)
+  have hb := Nat.mod_lt b (by norm_num : 0 < 2)
+  constructor
+  · intro hb2; omega
+  · intro ha2; omega
+
+/-! ## 锁 5：N 的 mod 4 档被 a 的奇偶钉死 -/
+
+theorem n_mod4_of_a_even {N a b : Nat}
+    (h : a * a = N + b * b) (ha : a % 2 = 0) (hNodd : N % 2 = 1) :
+    N % 4 = 3 := by
+  have hb : b % 2 = 1 := by
+    have hpar := parity_ne h hNodd
+    have ha2 := Nat.mod_lt a (by norm_num : 0 < 2)
+    have hb2 := Nat.mod_lt b (by norm_num : 0 < 2)
+    omega
+  have hsa := sq_mod_four_of_even ha
+  have hsb := sq_mod_four_of_odd hb
+  have hkey : (N % 4 + (b * b) % 4) % 4 = (a * a) % 4 := by
+    have hh : (N + b * b) % 4 = (a * a) % 4 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 4 < 4 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 4 <;> simp_all
+
+theorem n_mod4_of_a_odd {N a b : Nat}
+    (h : a * a = N + b * b) (ha : a % 2 = 1) (hNodd : N % 2 = 1) :
+    N % 4 = 1 := by
+  have hb : b % 2 = 0 := by
+    have hpar := parity_ne h hNodd
+    have ha2 := Nat.mod_lt a (by norm_num : 0 < 2)
+    have hb2 := Nat.mod_lt b (by norm_num : 0 < 2)
+    omega
+  have hsa := sq_mod_four_of_odd ha
+  have hsb := sq_mod_four_of_even hb
+  have hkey : (N % 4 + (b * b) % 4) % 4 = (a * a) % 4 := by
+    have hh : (N + b * b) % 4 = (a * a) % 4 := by rw [← h]
+    rwa [Nat.add_mod] at hh
+  rw [hsa, hsb] at hkey
+  have hlt : N % 4 < 4 := Nat.mod_lt N (by norm_num)
+  interval_cases N % 4 <;> simp_all
+
+/-! ## 锁 2：A 轨（偶、≢0 (mod 3)）⟹ B 轨（6k+3） -/
+
+theorem a3ne_even_imp_b6 {N a b : Nat}
+    (hN : N % 3 = 1) (hNodd : N % 2 = 1) (h : a * a = N + b * b)
+    (ha3 : a % 3 ≠ 0) (ha2 : a % 2 = 0) :
+    b % 6 = 3 := by
+  have hsq := sq_mod_three_of_ne ha3
+  have hb : b % 3 = 0 := by
+    have hkey : (1 + (b * b) % 3) % 3 = 1 := by
+      have hh : (N + b * b) % 3 = (a * a) % 3 := by rw [← h]
+      rw [Nat.add_mod, hsq, hN] at hh
+      exact hh
+    rw [Nat.mul_mod] at hkey
+    have hlt : b % 3 < 3 := Nat.mod_lt b (by norm_num)
+    interval_cases b % 3 <;> simp_all
+  exact (b6_iff_a_even h hNodd hb).mpr ha2
+
+/-! ## 公理足迹：17 条逐条打印 -/
+
+#print axioms LaoChenLock.dvd_three_of_mod_three_zero
+#print axioms LaoChenLock.mod_three_zero_of_mod_six_three
+#print axioms LaoChenLock.sq_mod_three_of_ne
+#print axioms LaoChenLock.sq_mod_three_of_zero
+#print axioms LaoChenLock.sq_mod_two
+#print axioms LaoChenLock.sq_mod_four_of_even
+#print axioms LaoChenLock.sq_mod_four_of_odd
+#print axioms LaoChenLock.sq_mod_three_eq_of_dvd
+#print axioms LaoChenLock.mod_six_zero_or_three
+#print axioms LaoChenLock.mod_six_three_iff_odd
+#print axioms LaoChenLock.parity_ne
+#print axioms LaoChenLock.b6_imp_a3ne
+#print axioms LaoChenLock.a3zero_imp_b3ne
+#print axioms LaoChenLock.b6_iff_a_even
+#print axioms LaoChenLock.n_mod4_of_a_even
+#print axioms LaoChenLock.n_mod4_of_a_odd
+#print axioms LaoChenLock.a3ne_even_imp_b6
+
+end LaoChenLock

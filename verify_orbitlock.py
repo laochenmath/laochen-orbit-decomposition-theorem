@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+"""
+verify_orbitlock.py — A/B 两条轨道互推锁的数值门禁
+
+对应 lean/OrbitLock.lean（namespace `LaoChenLock`）的 17 条声明。本脚本不证明它们
+（证明在 Lean 里），只在真实半素数上逐条核对结论，并给出"无前提版锁 1"的反例，
+说明那条 N ≢ 0 (mod 3) 的前提不是装饰。
+
+五把锁（脚本按同一编号核对）：
+  1  b%6=3、N%3≠0            ⟹ a%3≠0
+  2  N%3=1、N 奇、a 偶、a%3≠0 ⟹ b%6=3
+  3  N%3=2、a%3=0            ⟹ b%3≠0
+  4  b%3=0（N 奇）           ⟹ (b%6=3 ⟺ a 偶)
+  5  N 奇                    ⟹ (a 偶 ⟹ N%4=3) 且 (a 奇 ⟹ N%4=1)
+
+跑法： D:\\Py\\python.exe verify_orbitlock.py [素数上界]
+出口： 全过 exit 0；任一不符 exit 1
+"""
+
+import sys
+from pathlib import Path
+
+from sympy import primerange
+
+OUT = Path(__file__).with_name("verify_orbitlock_output.txt")
+
+
+def semiprimes(bound):
+    """p ≤ q ≤ bound 的奇素数对，返回 (N, p, q, a, b)；a,b 为费马量。"""
+    ps = [p for p in primerange(3, bound) if p % 2 == 1]
+    out = []
+    for i, p in enumerate(ps):
+        for q in ps[i:]:
+            N = p * q
+            if N % 2 == 0:
+                continue
+            out.append((N, p, q, (p + q) // 2, (q - p) // 2))
+    return out
+
+
+def main():
+    bound = int(sys.argv[1]) if len(sys.argv) > 1 else 400
+    cases = semiprimes(bound)
+    lines = []
+    lines.append("verify_orbitlock.py — A/B 轨道互推锁数值门禁")
+    lines.append(f"半素数取样：p ≤ q ≤ {bound} 的奇素数对，共 {len(cases)} 例")
+    lines.append("")
+
+    fail = []
+    cnt = {"1": 0, "2": 0, "3": 0, "4": 0, "5e": 0, "5o": 0}
+    for N, p, q, a, b in cases:
+        # 先把费马量自证一遍
+        assert a * a - b * b == N, ("费马量还原失败", N, p, q)
+        assert a - b == p and a + b == q
+        # 锁 1
+        if b % 6 == 3 and N % 3 != 0:
+            cnt["1"] += 1
+            if a % 3 == 0:
+                fail.append(("锁1", N, p, q, a, b))
+        # 锁 2
+        if N % 3 == 1 and N % 2 == 1 and a % 2 == 0 and a % 3 != 0:
+            cnt["2"] += 1
+            if b % 6 != 3:
+                fail.append(("锁2", N, p, q, a, b))
+        # 锁 3
+        if N % 3 == 2 and a % 3 == 0:
+            cnt["3"] += 1
+            if b % 3 == 0:
+                fail.append(("锁3", N, p, q, a, b))
+        # 锁 4
+        if b % 3 == 0 and N % 2 == 1:
+            cnt["4"] += 1
+            if (b % 6 == 3) != (a % 2 == 0):
+                fail.append(("锁4", N, p, q, a, b))
+        # 锁 5
+        if N % 2 == 1:
+            if a % 2 == 0:
+                cnt["5e"] += 1
+                if N % 4 != 3:
+                    fail.append(("锁5-偶", N, p, q, a, b))
+            else:
+                cnt["5o"] += 1
+                if N % 4 != 1:
+                    fail.append(("锁5-奇", N, p, q, a, b))
+
+    lines.append("命中计数（前提成立的实例数）：")
+    lines.append("  锁1 %d   锁2 %d   锁3 %d   锁4 %d   锁5-偶 %d   锁5-奇 %d"
+                 % (cnt['1'], cnt['2'], cnt['3'], cnt['4'], cnt['5e'], cnt['5o']))
+    lines.append(f"  反常实例：{len(fail)} 个")
+    for f in fail[:20]:
+        lines.append(f"  {f}")
+
+    # N mod 6 分布，用来确认锁 3 不是空转
+    dist = {}
+    for N, p, q, a, b in cases:
+        dist[N % 6] = dist.get(N % 6, 0) + 1
+    lines.append("")
+    lines.append(f"N mod 6 分布：{dict(sorted(dist.items()))}")
+
+    # 无前提版锁 1 的反例（N ≢ 0 (mod 3) 不可省）
+    lines.append("")
+    # mod 12 的细分（Lean 未形式化，此处只作实测，不作结论）
+    d12e = {N % 12 for N, p, q, a, b in cases if a % 2 == 0 and a % 3 != 0}
+    d12o = {N % 12 for N, p, q, a, b in cases if a % 2 == 1 and a % 3 != 0}
+    lines.append("mod 12 细分（Lean 只证到 mod 4，此处为实测，未进定理）：")
+    lines.append(f"  a 偶且 a%3≠0 的实例里 N mod 12 取值集合 = {sorted(d12e)}")
+    lines.append(f"  a 奇且 a%3≠0 的实例里 N mod 12 取值集合 = {sorted(d12o)}")
+    lines.append("")
+    lines.append("无前提版锁 1 的最小反例搜索（a² = N + b²、b ≡ 3 (mod 6)、3 ∣ N、a ≡ 0 (mod 3)）：")
+    found = None
+    for a in range(3, 400):
+        if a % 3 != 0:
+            continue
+        for b in range(3, a, 6):
+            N = a * a - b * b
+            if N > 0 and b % 6 == 3 and N % 3 == 0:
+                found = (N, a, b)
+                break
+        if found:
+            break
+    if found:
+        N, a, b = found
+        lines.append(f"  最小反例：N = {N}, a = {a}, b = {b}"
+                     f"（{a}² − {b}² = {a*a - b*b}，b%6={b % 6}，3∣N，a%3={a % 3}）")
+        lines.append("  故锁 1 的 N ≢ 0 (mod 3) 是实前提，不是补丁。")
+    else:
+        lines.append("  未找到——需扩大搜索范围（本脚本不主张不存在）。")
+
+    lines.append("")
+    if fail:
+        lines.append("结论：FAIL")
+    else:
+        lines.append("结论：五把锁在全部取样实例上 PASS")
+
+    txt = "\n".join(lines)
+    OUT.write_text(txt + "\n", encoding="utf-8")
+    print(txt)
+    return 0 if not fail else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

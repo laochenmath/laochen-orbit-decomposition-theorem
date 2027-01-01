@@ -73,8 +73,11 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/axiom_tiers.py` | 读 `audit40_output.txt`，按公理档分组打印名单（§2.6 的取数脚本） | 4 档 / 64 名 |
 | `lean/selfcheck_tables.py` | 覆盖类与两层下界的独立复算门禁，14 项 assert、带退出码 | 14 项 |
 | `lean/selfcheck_axioms.py` | 公理梯度门禁：断言四档规模 3/27/28/6、choice 档等于六条白名单、降级四条不得回退 | 11 项 |
-| `lean/DynamicB.lean` | **过程层**：活区间单调收缩 / 不漏解 / 终止计数，namespace `LaoChenDyn`，不入 `lake` 库，单文件门禁 | 13 条 theorem + 8 def |
-| `lean/AuditD.lean` | D 层 13 条逐条 `#print axioms`（全文拼接式核验，可独立 `lake env lean`） | 13 行，零 choice |
+| `lean/DynamicB.lean` | **过程层**：活区间单调收缩 / 不漏解 / 终止计数 + A 域实例化，namespace `LaoChenDyn`，不入 `lake` 库，单文件门禁 | 17 条 theorem + 9 def |
+| `lean/AuditD.lean` | D 层 17 条逐条 `#print axioms`（全文拼接式核验，可独立 `lake env lean`） | 17 行，零 choice |
+| `lean/OrbitLock.lean` | **指纹层**：A 轨与 B 轨互推的五把锁，namespace `LaoChenLock`，不入 `lake` 库，单文件门禁 | 17 条 theorem |
+| `lean/AuditL.lean` | 锁层 17 条逐条 `#print axioms` | 17 行：propext 7 / +choice 10 |
+| `verify_orbitlock.py` | 3003 例半素数上核五把锁，并给出无前提版锁 1 的最小反例 | 全 PASS / 反常 0 |
 
 **分层不是排版，是类型强制。** 硬定理层用 `theorem`（必须真证）；数据定义层是 `Fingerprint` / `Row` 这类可计算定义；经验层是 `EmpiricalCell`，只带 `proved / measured / conjectured` 标签，**永不出现在定理位置**。经验值想升格为定理，编译期就过不去，不靠自觉。
 
@@ -154,9 +157,9 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 > 本节的取数脚本：`lean/axiom_tiers.py` 按档分组打印 64 个定理名；`lean/selfcheck_axioms.py` 是带 assert 与退出码的**门禁**，断言四档规模精确为 3 / 27 / 28 / 6、choice 档精确等于六条白名单、`t23`/`t25`/`t26`/`t35` 不得回退到 choice 档。改任何一条定理都要跑它——公理档漂移时 Lean 不会报错，定理照样成立，只有读表才发现。
 
-## 2.7 过程层：动态 B 搜索区间（D1–D3）
+## 2.7 过程层：动态 B 搜索区间（D1–D3）与 A 侧实例化
 
-2.5 分的是「数字归哪层」，2.6 分的是「证明多硬」，这一节补第三件事：**算法过程本身**。前两节钉住的全是静态判据与代价闭式——轨道存在性、$\sigma$ 闭式、复杂度夹定；「双向夹击 + 逐步收缩」是过程的属性，静态判据里没有它的位置，所以在三库之外单开一层 `lean/DynamicB.lean`（namespace `LaoChenDyn`，**13 条 `theorem` + 8 个 `def`、0 `sorry`、0 自定义公理**）。
+2.5 分的是「数字归哪层」，2.6 分的是「证明多硬」，这一节补第三件事：**算法过程本身**。前两节钉住的全是静态判据与代价闭式——轨道存在性、$\sigma$ 闭式、复杂度夹定；「双向夹击 + 逐步收缩」是过程的属性，静态判据里没有它的位置，所以在三库之外单开一层 `lean/DynamicB.lean`（namespace `LaoChenDyn`，**17 条 `theorem` + 9 个 `def`、0 `sorry`、0 自定义公理**）。
 
 模型只有两个动作。活区间 `Live = [lo, hi]`（`lo > hi` 即空）；反向试除失败一步剥上端（`hi := hi − d`），正向平方差失败一步剥下端（`lo := lo + d`）。整个形式化的支点是一句话：**fwd 只动 `lo`、rev 只动 `hi`，两者互不干扰**——于是任意交错次序的整段运行只取决于两方向的步长总和（`run_lo`、`run_hi` 两条），"逐步传递测试点仍在区间内"这类依赖型递归被整体消掉，剩下的是两次算术。
 
@@ -176,13 +179,48 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 2. **`b_anti` 必须带 $u\le v$。** 若允许 $u>v$，`Nat` 减法把 $v-u$ 截断成 $0$，$b$ 退化为 $0$，反序就成了假命题——反例 $3\cdot 2=6\cdot 1$，两个 $b$ 都被截断为 $0$，是 $b_2=b_1$ 而非 $b_2<b_1$。算法里因子对恒有序（$p<\sqrt N<q$），故这条假设是实的，不是补丁。
 3. **模型不等于 C 控制流。** 本文件的定理说的是"区间账本"：区间怎么收缩、真解为什么不掉出去。它不形式化 `lc_factor.c` 的循环与模闸，也不断言"每次失败恰好剥掉一整段步长"是自然律——那是格点跳步纪律的建模前提。
 
-**公理画像：13 条零 `Classical.choice`。** 2 条零公理（`lo_mono_step`、`hi_mono_step`）、2 条纯 `propext`（`run_hi`、`hi_mono`）、9 条 `propext + Quot.sound`。这一层不产出任何见证，故"干净"是结构性的，不是运气好；这也是它该与 72 条（67 条吃 choice）分开记账、不能混成一个总数的又一理由。
+**公理画像：17 条零 `Classical.choice`。** 3 条零公理（`lo_mono_step`、`hi_mono_step`、`apply_fwd_rev_comm`）、2 条纯 `propext`（`run_hi`、`hi_mono`）、12 条 `propext + Quot.sound`。这一层不产出任何见证，故"干净"是结构性的，不是运气好；这也是它该与 72 条（67 条吃 choice）分开记账、不能混成一个总数的又一理由。
+
+**A 侧不是另写一套，是同一套引理的实例化。** `aLive lo hi` 就是 `a` 域上的闭区间；`a_scan_star_stays` / `a_scan_lo_mono` / `a_scan_steps_bound` 分别是 `run_mem` / `lo_mono` / `failures_bound` 在 `aLive` 上的落地，前提一模一样（`lo+F ≤ a*`、`a*+R ≤ hi`）。另加一条 `apply_fwd_rev_comm`（`fwd` 与 `rev` 交换，**零公理**，`rfl` 即证）：A 通道剥下端、B 通道剥上端，谁先跑、跑几步、怎么交错，账本都一样——这是"两条通道可以并行推进"的形式依据。
 
 **量级层一寸未动，这条必须与 2.5 的三条禁令合读。** `size_run` + `failures_bound` 只给常数层：步数 $=W_0/(6p)$，而 $W_0\approx(N-25)/10$，故步数 $\approx (N-25)/(60p)$——量级仍是 $\Theta(N/p)\subset$ 最坏的 $\Theta(N)$；$\sigma(N)=(N/u^{*}-u^{*})/2$ 一字未改。**双端夹击减少的不是"要排除的格点总数"**：真解在区间内部，除它以外的每一格终究都要被排除，实测总剥离量 / 初始宽度落在 $99.05\%\sim99.9996\%$（`verify_dynamicb.py`，300 例）。它减少的是"每排除一格要花一次试除"——每步走 $6p$ 格，试除次数因而除以 $6p$。这是常数层收益，说成"量级追上了"就是禁令 2 的重犯。
 
 **可证的那部分，恰好是"收缩"和"不漏解"这两条。** D1 无条件成立（不需要"该侧无因子"这类语义前提）；D2 把"真解始终不掉出区间"从经验变成命题。所以"动态 B 搜索"的地位不是"一个更快的启发式"，而是**一类可证的算法性质**：快慢的部分（常数 $6p$）是账算出来的，不错的部（单调 + 完备）是证出来的。
 
-这份文件**不入 `lake` 库**，与 `Framework40.lean` 同一处置法：由 `lake env lean DynamicB.lean` 单独门禁 + `AuditD.lean`（全文拼接 + 13 条 `#print axioms`）复核。理由与 2.5 的"三套分记"直接相关——进了库，`lake build` 的 4160 jobs 会变，README 里所有构建数字与条数口径都要跟着改，而这一层的价值不靠"进库"体现。
+这份文件**不入 `lake` 库**，与 `Framework40.lean` 同一处置法：由 `lake env lean DynamicB.lean` 单独门禁 + `AuditD.lean`（全文拼接 + 17 条 `#print axioms`）复核。理由与 2.5 的"三套分记"直接相关——进了库，`lake build` 的 4160 jobs 会变，README 里所有构建数字与条数口径都要跟着改，而这一层的价值不靠"进库"体现。
+
+## 2.8 指纹层：A 轨与 B 轨的互推锁（`OrbitLock.lean`）
+
+2.7 管「区间怎么收缩」，这一节管「两条轨道怎么对上」。**B 轨**是 $b\equiv0\pmod3$ 且 $b$ 奇，即 $b=6m+3=3(2k+1)$；**A 轨**是 $a\equiv\pm1\pmod3$，即 $a=3k+1$ 或 $3k+2$。两条轨道由同一条恒等式 $a^{2}=N+b^{2}$ 连着，所以它们不是两套独立判据，是**一对应**。这层落成 `lean/OrbitLock.lean`（namespace `LaoChenLock`，**17 条 `theorem`、0 `sorry`、0 自定义公理**）。
+
+五把锁：
+
+| # | Lean 名 | 陈述 | 备注 |
+| --- | --- | --- | --- |
+| 1 | `b6_imp_a3ne` | $N\not\equiv0\ (3)$、$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$ | 前提**不可省**，见下 |
+| 2 | `a3ne_even_imp_b6` | $N\equiv1\ (3)$、$N$ 奇、$a$ 偶、$a\not\equiv0\ (3)$ ⟹ $b\equiv3\ (6)$ | A 轨反过来锁 B 轨 |
+| 3 | `a3zero_imp_b3ne` | $N\equiv2\ (3)$、$a\equiv0\ (3)$ ⟹ $b\not\equiv0\ (3)$ | 这一支 B 轨**报废** |
+| 4 | `b6_iff_a_even` | $N$ 奇、$b\equiv0\ (3)$ ⟹ $(b\equiv3\ (6)\iff a$ 偶$)$ | 6k+3 与 6k 由奇偶分档 |
+| 5 | `n_mod4_of_a_even` / `n_mod4_of_a_odd` | $a$ 偶 ⟹ $N\equiv3\ (4)$；$a$ 奇 ⟹ $N\equiv1\ (4)$ | 费马必要条件的内生版 |
+
+**一处必须纠的前提（用户原表述没写）。** 锁 1 不能只说「$b\equiv3\ (6)$ ⟹ $a\not\equiv0\ (3)$」，必须带 $3\nmid N$：若 $3\mid N$，$b\equiv0\ (3)$ 只给出 $a^{2}\equiv0\ (3)$，此时 $a\equiv0\ (3)$ 完全合法。反例不是构造出来的怪例，是内核能直接验的一条：$a=6,\ b=3,\ N=27$，$6^{2}-3^{2}=27$，$b\equiv3\ (6)$、$3\mid27$、$a\equiv0\ (3)$。所以**「$3\mid N$ 时 B 轨不锁 A 轨」**，这是锁的边界，不是笔误。
+
+**锁到 mod 4，没锁到 mod 12。** 实测（`verify_orbitlock.py`，3003 例）给了一张更细的表，但 Lean 里只形式化了 mod 4 那一档：
+
+| $a$ 的档 | $N\bmod12$ 的实测取值集 |
+| --- | --- |
+| $a$ 偶且 $a\not\equiv0\ (3)$ | $\{3,7\}$ |
+| $a$ 奇且 $a\not\equiv0\ (3)$ | $\{1,9\}$ |
+
+两集**不相交**，故 $N\bmod12$ 确实锁得住奇偶档（$N\equiv3,7\Rightarrow a$ 偶、$b\equiv3\ (6)$；$N\equiv1,9\Rightarrow a$ 奇、$b\equiv0\ (6)$）——但锁不住 $a$ 落在 $3k+1$ 还是 $3k+2$，那要 $a\bmod6$，$N$ 的模给不了。所以口径是：**$N\bmod12$ 锁奇偶分档，不锁 A 轨的两条子通道**。mod 12 的那一步（用模 12 平方表：$a$ 偶且 $3\nmid a\Rightarrow a^{2}\equiv4$，$b\equiv3\ (6)\Rightarrow b^{2}\equiv9$）**未形式化**，写在这里是实测，不是定理。
+
+**公理画像：17 条里 10 条带 `Classical.choice`，但这一档的来源与 §2.6 不同。** 带 choice 的全是用了 `interval_cases` / `simp_all` / `norm_num` 的那几条；只做 `rw` 与 `divisibility` 的 7 条（`dvd_three_of_mod_three_zero`、`mod_three_zero_of_mod_six_three`、`sq_mod_three_of_zero`、`sq_mod_four_of_even`、`sq_mod_three_eq_of_dvd`、`b6_imp_a3ne`、`a3zero_imp_b3ne`）停在纯 `propext`。也就是说：**这里的 choice 是 tactic 的代价，不是命题要在 $\exists$ 里取见证的代价**——与 §2.6 记的 `Int.emod_lt_of_pos` 那条教训同源。已试过一条下降路线（`sq_mod_four_of_odd` 走 `Nat.div_add_mod` + `decide`，绕开 `interval_cases`）**未通过**：`omega` 没把 $a/2$ 与 $a$ 的关系纳入，反例报告里只剩 $a/2$ 一个自由变量。所以本层暂按 10/17 记，下降留作下一步，不在结论里冒充"全构造"。
+
+**数值门禁：3003 例，五把锁全 PASS、反常 0。** `verify_orbitlock.py 400` 在 $p\le q\le 400$ 的全部奇素数对上跑：费马量自证（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$）→ 各锁按前提成立的实例逐条核对（锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例）。同一脚本还顺手给出无前提版锁 1 的最小反例 $(6,3,27)$，与上面的边界声明互为印证。
+
+
+
+---
 
 ## 3. 边界自陈（本文先写，不等别人来写）
 
@@ -208,7 +246,9 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/Check.lean` | 公理核验脚本：38 条 `#print axioms` + 15 条 `#eval`（通道判别、指纹模 144、三通道序列、区间计数、指纹分层 24/48/144） |
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条记录 + 四个源文件 SHA-256 + 复跑命令 |
 | `lean/CHARTER_MAPPING.md` | 框架九节每条陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订与命名决策 |
-| `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3（13 条）及其实测公理足迹；**零 choice** |
+| `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3 + A 域 4 条（17 条）及其实测公理足迹；**零 choice** |
+| `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推五把锁（17 条）及其实测公理足迹；propext 7 / +choice 10 |
+| `verify_orbitlock.py` | A/B 五把锁的数值实例门禁：3003 个半素数逐条核对 + 无前提版锁 1 的最小反例；出口码 0/1 |
 | `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lc_orbit_verify.py` | T1–T10：轨道判据、计数闭式、伪代码误判复现 |
 | `lc_scan_bound.py` | T11–T19：扫描区间上界、开方计价、首中步数精确式 |
@@ -244,6 +284,7 @@ python lc_t33_cube_identity.py # 秒级，T33
 python lc_joint_curve.py      # 约 8 秒，出图 8.1
 python stat_lean.py           # 秒级，72 条分类
 python verify_dynamicb.py 300 # 约 4 秒，D1–D3 在 300 个半素数上的实例门禁（自带输出文件）
+python verify_orbitlock.py 400 # 约 1 秒，A/B 五把锁在 3003 个半素数上的门禁 + 锁 1 反例
 ```
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
@@ -252,7 +293,9 @@ Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0
 cd /d D:\lean\lc_orbit
 lake build                        # 2088 jobs，约 20 秒
 lake env lean LaoChenOrbit.lean   # 单文件复核，约 30 秒
-lake env lean DynamicB.lean       # 过程层 D1–D3 单文件门禁，约 6 秒，0 error 0 warning
+lake env lean DynamicB.lean       # 过程层 17 条单文件门禁，约 6 秒，0 error 0 warning
+lake env lean OrbitLock.lean      # 指纹层 17 条单文件门禁，首次约 260 秒（含 Mathlib import），之后约 20 秒
+lake env lean AuditL.lean         # 锁层 17 条 #print axioms，约 18 秒，输出落 auditL_output.txt
 lake env lean AuditD.lean         # D 层 13 条 #print axioms，约 6 秒，输出落 auditD_output.txt
 ```
 
