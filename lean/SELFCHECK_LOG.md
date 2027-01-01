@@ -158,3 +158,18 @@ _mod48_of_a_* 才算该支做完；实测 720 例分布 178/185/181/176，越界
 
 另记：本条同时修正了两处实现踩坑——Nat.add_mul_mod_self_left 要求「模数等于右乘数」，故 (k + k*3) % 3 必须先 Nat.add_mul_mod_self_left k k 3 单独取出，不能在 Nat.add_mod 之后再用；以及 w 把目标改到 fl 后仍写 
 orm_num 会报 No goals to be solved（本次五处，逐一删掉）。
+
+
+## 增补之七：阶/周期导引层（Order.lean，18 条）
+
+| # | 项 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 36 | Order 层单文件编译（18 条 = 2 定义 + 16 定理） | lake env lean Order.lean | **0 error、0 warning**，约 45 s（首次，含 Mathlib import） |
+| 37 | Order 层公理足迹 | lake env lean AuditO.lean | 18 行：**零公理 6**（六条否证）/ propext 10 / propext+Quot.sound 2（陪集）/ **+choice 0** |
+| 38 | 周期数值门禁 | python verify_order.py 400 | 2926 例：偶支周期 12、奇支周期 24、步数 2/4、根集 4/8、± 对称破例 0、越界 0，总判定 PASS、exit 0 |
+| 39 | 回归：两项断言门禁 | python selfcheck_axioms.py / python selfcheck_tables.py | 11 项 + 14 项全 PASS（Order 层不进 T 链，无漂移） |
+
+两条口径：
+
+1. **乘法阶 ord 在本项目主支上不存在，故改用平方周期。** 偶支 a 偶 ⟹ gcd(a,48)≠1 ⟹ a 非 ZMod 48 的单位 ⟹ orderOf 无从定义；而偶支恰是 B 轨主支（b 奇、b≡3 (6)）。平方周期 k>0 ∧ ∀a, (a+k)²≡a² 对所有 a 有定义，是 ord 的可退化版本：a 可逆时二者相容，a 不可逆时只剩它。这条不是"换个名字"，是"量必须先存在"。
+2. **最小性只证一半，且写进文档。** dvd_sq_of_period 只给必要条件 48∣k²；"k<12 全不行"由六个具体反例（a=2 三条、a=7 三条）用 decide 否掉；一般最小性定理未做，不补 sorry、不假称已证。判别量不对称（偶支 a%4、奇支 a%8）本轮得到新解释：根集大小 4 vs 8。

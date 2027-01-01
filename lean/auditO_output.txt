@@ -1,0 +1,18 @@
+'LaoChenOrder.sq_add_self' depends on axioms: [propext]
+'LaoChenOrder.self_is_period' depends on axioms: [propext]
+'LaoChenOrder.sq_add_24' depends on axioms: [propext]
+'LaoChenOrder.period_48' depends on axioms: [propext]
+'LaoChenOrder.sq_add_12_even' depends on axioms: [propext]
+'LaoChenOrder.period_48_even' depends on axioms: [propext]
+'LaoChenOrder.period_48_odd' depends on axioms: [propext]
+'LaoChenOrder.two_steps_even' depends on axioms: [propext]
+'LaoChenOrder.four_steps_all' depends on axioms: [propext]
+'LaoChenOrder.dvd_sq_of_period' depends on axioms: [propext]
+'LaoChenOrder.not_period_48_6_even' does not depend on any axioms
+'LaoChenOrder.not_period_48_4_even' does not depend on any axioms
+'LaoChenOrder.not_period_48_2_even' does not depend on any axioms
+'LaoChenOrder.not_period_48_12_odd' does not depend on any axioms
+'LaoChenOrder.not_period_48_8_odd' does not depend on any axioms
+'LaoChenOrder.not_period_48_6_odd' does not depend on any axioms
+'LaoChenOrder.sq_neg' depends on axioms: [propext, Quot.sound]
+'LaoChenOrder.sq_neg_int' depends on axioms: [propext, Quot.sound]

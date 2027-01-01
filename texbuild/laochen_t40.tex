@@ -18,7 +18,7 @@
 \newcommand{\T}[1]{\needspace{5\baselineskip}\par\medskip\noindent\textbf{定理 #1}\quad}
 \newcommand{\Z}{\mathbb{Z}}
 
-\title{\textbf{老陈模幂轨道定理}\\[4pt]\large 形式化证明：50 条定理链 T1--T50\\[2pt]\normalsize 附过程层、指纹锁层、条数口径三篇附录}
+\title{\textbf{老陈模幂轨道定理}\\[4pt]\large 形式化证明：50 条定理链 T1--T50\\[2pt]\normalsize 附过程层、指纹锁层、阶周期导引、条数口径四篇附录}
 \author{}
 \date{2027 年 1 月 1 日}
 
@@ -30,8 +30,8 @@
 \small
 \textbf{口径.} 本文的对象是大于 $3$ 的奇整数 $N$，且 $3\nmid N$，即 $N\equiv\pm1\pmod 6$。
 全部定理只使用初等整数算术，无解析工具、无概率假设。第 8 节给出 50 条的逐条机器核验：
-样本量、判定与复跑命令，全部 50 条为 PASS。附录 A--C 另收过程层（动态 B 区间，17 条）、
-指纹锁层（锁 1--8，66 条）与条数口径的六套分区；三层各自独立审计，不与 T1--T50 相加。
+样本量、判定与复跑命令，全部 50 条为 PASS。附录 A--D 另收过程层（动态 B 区间，17 条）、
+指纹锁层（锁 1--8，66 条）、阶周期导引（18 条）与条数口径的六套分区；四层各自独立审计，不与 T1--T50 相加。
 \end{minipage}
 \end{center}
 
@@ -748,9 +748,64 @@ $a\bmod4$ & $b\bmod24$ & $N\bmod48$ & $a\bmod8$ & $b\bmod12$ & $N\bmod48$\\
 
 \texttt{verify\_orbitlock.py 400}：3003 例上七把锁逐条核对，锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例，反常 0。\texttt{verify\_mod48.py 400}：even 支 720 例 $+$ odd 支 763 例，平方表与八格失败 0、两支完备性越界 0，\mbox{PASS}、退出码 0。
 
-\section{附录 C：条数口径（六套分区，不得相加）}
+\section{附录 C：阶周期的导引——模 48 的平方周期（18 条）}
 
-本文及仓库里并存六套条数，各有各的对象，\textbf{不得相加当强度分}：
+附录 B 给的是静态八格（哪一格配哪个 $N\bmod48$）；本附录给这些格\textbf{怎么循环}，并把「步长」从拍定的常数换成算出来的量。
+
+\textbf{为什么不用乘法阶。} B 轨 $b$ 奇、$b\equiv3\ (6)$，由 $a^{2}=N+b^{2}$ 得 $a$ 偶；$a$ 偶则 $\gcd(a,48)\ne1$，$a$ 不是 $\Z/48\Z$ 的单位，$\mathrm{ord}$ 无从定义。故本层改用\textbf{平方周期}——对所有 $a$ 都有定义，$a$ 可逆时与 $\mathrm{ord}$ 相容：
+\[
+k\ \text{是模}\ m\ \text{的平方周期}\iff 0<k\ \wedge\ \forall a,\ (a+k)^{2}\equiv a^{2}\ (\mathrm{mod}\ m).
+\]
+两个定义：\texttt{IsSqPeriod}（全支）、\texttt{IsSqPeriodOn}（分档，带谓词 $P$）。
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}m{1.8cm}m{4.6cm}m{5.4cm}m{1.7cm}@{}}
+\toprule
+组 & \mbox{Lean} 名 & 陈述 & 档\\
+\midrule
+退路 & \texttt{sq\_add\_self}\newline\texttt{self\_is\_period} & $(a+m)^{2}=a^{2}+m(2a+m)$，故 $m$ 本身是周期 & \mbox{propext}\\
+全支 & \texttt{sq\_add\_24}\newline\texttt{period\_48} & $(a+24)^{2}=a^{2}+48(a+12)$，故 24 是模 48 的周期 & \mbox{propext}\\
+偶支 & \texttt{sq\_add\_12\_even}\newline\texttt{period\_48\_even} & $a=2c$ 时 $(2c+12)^{2}=(2c)^{2}+48(c+3)$，故 \textbf{12} 是偶支周期 & \mbox{propext}\\
+奇支 & \texttt{period\_48\_odd} & 24 在奇支同样成立 & \mbox{propext}\\
+步数 & \texttt{two\_steps\_even}\newline\texttt{four\_steps\_all} & $6\times2=12$、$6\times4=24$：把周期翻成步数 & \mbox{propext}\\
+必要 & \texttt{dvd\_sq\_of\_period} & 周期 $\Rightarrow 48\mid k^{2}$（取 $a=0$），故 $k$ 有下界 & \mbox{propext}\\
+否证 & \texttt{not\_period\_48\_6/4/2\_even} & 反例 $a=2$：$k=6,4,2$ 全戳穿 & 零公理\\
+否证 & \texttt{not\_period\_48\_12/8/6\_odd} & 反例 $a=7$：偶支的 12 搬到奇支立刻失效 & 零公理\\
+陪集 & \texttt{sq\_neg}\newline\texttt{sq\_neg\_int} & $(-x)^{2}=x^{2}$：根集以 $\pm a$ 成对 & \mbox{+Quot}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{最小性只证一半。} $48\mid k^{2}$ 给必要条件，$k<12$ 全不行由六个具体反例否掉（\texttt{decide} 收尾、零公理）；一般最小性定理（$\min\{k:\text{周期}\}$）未做，不补 \texttt{sorry}、不假称已证。
+
+\textbf{数值读数}（\texttt{verify\_order.py 400}，2926 例、$3\nmid N$、费马量先自证，总判定 \mbox{PASS}）：
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}p{5.2cm}p{3.6cm}p{3.6cm}@{}}
+\toprule
+量 & 偶支（1443 例） & 奇支（1483 例）\\
+\midrule
+支级周期（对该类所有 $a$ 成立的最小 $k$） & 12 & 24\\
+步长 6 的复现步数 $L=k/\gcd(k,6)$ & 2 步 & 4 步\\
+折叠比（走满一圈 $48/6=8$ 步 $\div L$） & 4.0 & 2.0\\
+个别周期分布 & $k{=}4$:23.6\%、$8$:26.3\%、$12$:50.1\% & $k{=}2$:13.4\%、$6$:50.8\%、$10$:11.9\%、$18$:23.9\%\\
+根集 $\{r:r^{2}\equiv a^{2}\}$ 的大小 & 4 & 8\\
+越界（个别周期 $>$ 支级周期） & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+三条要记下来。一是\textbf{步长是算出来的}：步长 6 与周期 12/24 的最小公倍给出 $L=2$／$4$，这是「周期整除轨道长」的落地形式，也是步长选择第一次有闭式依据。二是\textbf{个别周期普遍更小}（偶支 76\% 的例 $k\le8$；奇支 50.8\% 的例 $k=6$），说明分档还能往下切——这是「递归升模边际递减」的天然入口。三是\textbf{根集 4／8 与附录 B 的判别量不对称对上了}：偶支看 $a\bmod4$、奇支看 $a\bmod8$，判别量之所以不对称，根子在根集大小不对称——这是本轮新得的解释，此前只是描述。
+
+\textbf{公理足迹}：18 条 $=$ 零公理 6 / 仅 \texttt{propext} 10 / \texttt{propext}+\texttt{Quot.sound} 2 / \texttt{choice} 0。全层走「\texttt{ring} 展开成 $a^{2}+48\cdot(\cdot)$ + \texttt{Nat.add\_mul\_mod\_self\_left} 收尾」，与附录 B 的零 \texttt{choice} 技巧同一条路，故无 \texttt{nlinarith}、无 \texttt{interval\_cases}。
+
+\textbf{口径}：周期给的是\textbf{循环}，不是\textbf{缩小}——它不减少候选总数，只把「逐格走」换成「每 $L$ 步一验」，收益仍在常数层；量级层 $\Theta(N)$ 不动。
+
+\section{附录 D：条数口径（七套分区，不得相加）}
+
+本文及仓库里并存七套条数，各有各的对象，\textbf{不得相加当强度分}：
 
 \begin{center}
 \scriptsize
@@ -764,12 +819,13 @@ $a\bmod4$ & $b\bmod24$ & $N\bmod48$ & $a\bmod8$ & $b\bmod12$ & $N\bmod48$\\
 \texttt{DynamicB} & 17 定理 $+$ 9 定义 & 附录 A 的过程层\\
 \texttt{OrbitLock} & 33 & 附录 B 的锁 1--8（模 6/12/24）\\
 \texttt{Orbit48} & 33 & 附录 B 的锁 8（模 48，两支皆闭）\\
+\texttt{Order} & 18（16 定理 $+$ 2 定义） & 附录 C 的阶周期导引（模 48 平方周期）\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-三条读法禁令，与正文第 9 节一致：一是\textbf{条数不等于强度}（同一个命题拆成两条不算加强）；二是\textbf{常数层不等于量级层}（锁层与过程层只压缩常数，最坏仍 $\Theta(N)$）；三是\textbf{不与被证命题之外的量混算}（锁层不进 T 链，故 \texttt{lake build} 的作业数与三套正式口径都不因附录变动）。
+三条读法禁令，与正文第 9 节一致：一是\textbf{条数不等于强度}（同一个命题拆成两条不算加强）；二是\textbf{常数层不等于量级层}（锁层、过程层与周期层只压缩常数，最坏仍 $\Theta(N)$）；三是\textbf{不与被证命题之外的量混算}（锁层、周期层不进 T 链，故 \texttt{lake build} 的作业数与三套正式口径都不因附录变动）。
 
-以上三层（附录 A--C）全部本地编译通过、\texttt{\#print axioms} 逐条落盘、数值脚本可复跑；论文正文的 50 条口径未因此改动。
+以上四层（附录 A--D）全部本地编译通过、\texttt{\#print axioms} 逐条落盘、数值脚本可复跑；论文正文的 50 条口径未因此改动。
 
 \end{document}

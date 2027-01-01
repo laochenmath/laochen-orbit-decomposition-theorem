@@ -701,3 +701,67 @@ python verify_mod48.py 400   # 锁 8 实例门禁，exit 0
 ```
 
 
+
+---
+
+## 十八、阶/周期导引（`Order.lean`，18 条，零 `choice`）
+
+### 18.1 为什么换掉乘法阶 `ord`
+
+用户提法是「阶/周期导引」：模 $m$ 下 $a^{2}\equiv N$ 的解有周期/陪集结构，阶整除轨道长。落到 Lean 里必须先解决一件事：**`ord` 在本项目的主支上不存在**。$B$ 轨是 $b$ 奇、$b\equiv3\ (6)$，于是 $a^{2}=N+b^{2}$ 给 $a$ 偶（$N$ 奇、$a,b$ 一奇一偶），$a$ 偶则 $\gcd(a,48)\ne1$，$a$ 不是 $\ZMod{48}$ 的单位，`orderOf` 无从定义。
+
+所以本层用的量是**平方周期**：对所有 $a$ 都有定义，且在 $a$ 可逆时与 `ord` 相容。
+
+$$k\ \text{是模}\ m\ \text{的平方周期}\iff 0<k\ \wedge\ \forall a,\ (a+k)^{2}\equiv a^{2}\ (\mathrm{mod}\ m)$$
+
+两个定义：`IsSqPeriod m k`（全支）、`IsSqPeriodOn m k P`（分档，带谓词 $P$）。后者是为偶/奇两支准备的——不能用同一个 $k$ 卡两支（见 18.4）。
+
+### 18.2 十八条构成
+
+| 组 | Lean 名 | 陈述 | 档 |
+|---|---|---|---|
+| 定义 | `IsSqPeriod` / `IsSqPeriodOn` | 见 18.1 | def |
+| 退路 | `sq_add_self` / `self_is_period` | $(a+m)^{2}=a^{2}+m(2a+m)$，故 $m$ 本身是周期 | propext |
+| 全支 | `sq_add_24` / `period_48` | $(a+24)^{2}=a^{2}+48(a+12)$ | propext |
+| 偶支 | `sq_add_12_even` / `period_48_even` | $a=2c$ 时 $(2c+12)^{2}=(2c)^{2}+48(c+3)$ | propext |
+| 奇支 | `period_48_odd` | 24 在奇支同样成立 | propext |
+| 步数 | `two_steps_even` / `four_steps_all` | $6\times2=12$、$6\times4=24$，把周期翻成步数 | propext |
+| 必要 | `dvd_sq_of_period` | 周期 $\Rightarrow 48\mid k^{2}$（取 $a=0$） | propext |
+| 否证 | `not_period_48_6_even` / `not_period_48_4_even` / `not_period_48_2_even` | 反例 $a=2$ | 零公理 |
+| 否证 | `not_period_48_12_odd` / `not_period_48_8_odd` / `not_period_48_6_odd` | 反例 $a=7$ | 零公理 |
+| 陪集 | `sq_neg` / `sq_neg_int` | $(-x)^{2}=x^{2}$ | +Quot |
+
+实现上全部走 `ring` 展开成「$a^{2}+48\cdot(\cdot)$」再 `Nat.add_mul_mod_self_left` 收尾——与 `Orbit48.lean` 的 `ring` 两步同一条路，因此**全层零 `nlinarith`、零 `choice`**。否证一律写成「具体反例 + `decide`」，不带 `interval_cases`。
+
+### 18.3 数据（`verify_order.py 400`，2926 例）
+
+| 量 | 偶支 1443 例 | 奇支 1483 例 |
+|---|---|---|
+| 支级周期 | 12 | 24 |
+| 步长 6 复现步数 $L=k/\gcd(k,6)$ | 2 | 4 |
+| 折叠比 $8/L$ | 4.0 | 2.0 |
+| 个别周期分布 | $k{=}4$ 23.6%、$8$ 26.3%、$12$ 50.1% | $k{=}2$ 13.4%、$6$ 50.8%、$10$ 11.9%、$18$ 23.9% |
+| 根集 $\{r:r^{2}\equiv a^{2}\}$ | 4 | 8 |
+
+总判定 PASS、exit 0。样本口径与锁层一致：$p\le q\le400$ 的奇素数对、$3\nmid N$、费马量先自证，共 2926 例（全素数对 3003 减去 $3\mid N$ 那批）。
+
+### 18.4 最小性只证一半，写明
+
+`dvd_sq_of_period` 给的是必要条件（$48\mid k^{2}$，故 $k\ge12$ 档才有戏），"$k<12$ 全不行"由六个反例否掉（`decide` 收尾）。**一般最小性定理（$\min\{k:\text{周期}\}$ 的存在与取值）没有做**——那需要把「最小」写成 `Nat.find` 并证整除链，收益不抵成本。这一条按 §九 的分级口径处理：能证的证（周期成立、步数换算、必要条件、否证），不能证的标为未做，不补 `sorry`。
+
+### 18.5 公理足迹
+
+零公理 6（六条否证）、仅 `propext` 10、`propext+Quot.sound` 2（两条陪集）、**`choice` 0**。第六条 choice 来源没有出现：本层没有一条用 `nlinarith`，也没有一条需要 `Nat.mod_lt` 或 `Nat.even_or_odd`。
+
+### 18.6 与锁 8 的接口
+
+锁 8 是静态八格（哪格配哪个 $N\bmod48$），本层是那些格的**循环**（隔几步回同格）。两者互不 import，但读数对得上：根集大小偶支 4、奇支 8，正对应锁 8 的判别量 $a\bmod4$ 与 $a\bmod8$。也就是说——**判别量之所以不对称，根子在根集大小不对称**，这是本轮新得的解释，此前只是描述。
+
+### 18.7 复跑
+
+```bash
+cd /d D:\lean\lc_orbit
+lake env lean Order.lean     # 首次约 45 秒（含 Mathlib import），0 error 0 warning
+lake env lean AuditO.lean    # 18 行 #print axioms 落 auditO_output.txt
+python verify_order.py 400   # 周期层数值门禁（自带输出文件），exit 0
+```
