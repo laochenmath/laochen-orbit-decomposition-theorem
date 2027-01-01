@@ -255,7 +255,7 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 
 **四支是闭的，不是"枚举到此为止"。** `n_mod24_cases` 证明：只要 $3\nmid a$、$3\mid b$、$N$ 奇，$N\bmod24$ 只能落在 $\{1,7,13,19\}$；而四条 `n_mod24_of_a_*` 把这四值逐一定档。两半合起来才叫"模 24 层做完了"——**枚举已闭 + 每支已定**。实测 1483 例全部落在这四值内，越界 0。
 
-**下一层（模 48）的摸底已做，规律是"谁不够用"逐层换对象。** 数值上：$a^{2}\bmod48$ 由 $a\bmod24$ **单值**决定（取值 $\{1,4,16,25\}$）；$b^{2}\bmod48$ **不由** $b\bmod12$ 单值决定（有 2 个多值档，须升到 $b\bmod24$）；奇支 $N\bmod48$ 取到 $\{1,7,13,19,25,31,37,43\}$ 八值（即 $N\equiv1\ (6)$ 在模 48 的八档）。所以下一层的方向是**把 $b$ 的模升到 24、$a$ 的模只需 24**——模 6→12→24 之间不是简单翻倍，被替换的永远是被判对象的模，不是模数本身。本轮只把这组数字记进脚本输出，不进 Lean。
+**下一层（模 48）的摸底已做，规律是"谁不够用"逐层换对象。** 数值上：$a^{2}\bmod48$ 由 $a\bmod24$ **单值**决定（取值 $\{1,4,16,25\}$）；$b^{2}\bmod48$ **不由** $b\bmod12$ 单值决定（有 2 个多值档，须升到 $b\bmod24$）；奇支 $N\bmod48$ 取到 $\{1,7,13,19,25,31,37,43\}$ 八值（即 $N\equiv1\ (6)$ 在模 48 的八档）。所以下一层的方向是**把 $b$ 的模升到 24、$a$ 的模只需 24**——模 6→12→24 之间不是简单翻倍，被替换的永远是被判对象的模，不是模数本身。本轮只把这组数字记进脚本输出，不进 Lean。（2027-01-01 更新：该层已开工并落库 18 条，见下 §2.8.2；上面这段摸底原文保留不改。）
 
 **一个静态收益：$N\bmod24$ 直接给出候选 $a$ 的剩余类，不必再走 $a\bmod6$ 的两次判断。** $N\equiv7\ (24)\Rightarrow a\equiv0\ (4)$ 且 $b\equiv3\ (6)$；$N\equiv19\ (24)\Rightarrow a\equiv2\ (4)$；$N\equiv1,13\ (24)\Rightarrow a$ 奇，且 $b\bmod12$ 定 $N$ 是哪一支。这相当于把入口闸从"$N\bmod12$ + $a$ 奇偶"细化到"$N\bmod24$ 一步定档"，扫描时可少一次奇偶分支——**但这是常数层的省，量级层（最坏 $\Theta(N)$）不动**，与 §3 的口径一致。
 
@@ -278,6 +278,49 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 **数值门禁：3003 例，七把锁全 PASS、反常 0。** `verify_orbitlock.py 400` 在 $p\le q\le 400$ 的全部奇素数对上跑：费马量自证（$a^{2}-b^{2}=N$、$a-b=p$、$a+b=q$）→ 各锁按前提成立的实例逐条核对（锁 1 720 例、锁 2 720 例、锁 3 1443 例、锁 4 1484 例、锁 5-偶 1480 例、锁 5-奇 1523 例），再跑锁 6 的 mod 12 四支（763 / 37 / 720 / 40 例，违例 0）——其中 7 与 1 两支现在核对的是定理的实例，3 与 9 两支仍只是边界实测。锁 7 的八条另按前提命中逐条核对（720 / 802 / 381 / 376 例与 359 / 361 / 408 / 355 例，违例 0），收口两块同批跑：反例对 $(145,17,12)/(85,11,6)$ 成立、$b\bmod6=0$ 且 $N\equiv1\ (12)$ 的实例 $N\bmod24$ 确实取到 $\{1,13\}$、完备性 1483 例全部落在 $\{1,7,13,19\}$。同一脚本还顺手给出无前提版锁 1 的最小反例 $(6,3,27)$，与上面的边界声明互为印证。
 
 口径上分清楚：**七把锁全部是 Lean 定理（33 条，含 1 条整除辅助 `two_dvd_mul_succ`），脚本里的"锁 6 / 锁 7 / 收口"块核的全是定理实例**；只有 mod 12 的 3 / 9 两支按实测记，不冒充定理。
+
+### 2.8.2 锁 8：模 48 层第一片（even 支，18 条，零 choice）
+
+模 48 层的结构在数值上先被钉死（`probe_mod48.py`，3003 例、违例 0），再照此写进 Lean，文件 `lean/Orbit48.lean`（namespace `LaoChen48`，**18 条**）与审计 `lean/Audit48.lean`（18 行，`lean/audit48_output.txt`）。
+
+**平方表两条 + 四条**：$a\bmod4=0$ 且 $3\nmid a\Rightarrow a^{2}\equiv16\ (48)$；$a\bmod4=2$ 且 $3\nmid a\Rightarrow a^{2}\equiv4\ (48)$。$b$ 侧必须升到 $b\bmod24$：$3\to9$、$9\to33$、$15\to33$、$21\to9$（四条）。$a$ 侧在 even 支只要 $a\bmod4$——**比模 24 层不变**；被抬模的是 $b$。
+
+**$N$ 档八格（八条，全实现、无空格）**：`n_mod48_of_a_even_{four,two}_{three,nine,fifteen,twentyone}`。
+
+| $a\bmod4$ | $b\bmod24$ | $N\bmod48$ | 实例数 |
+| --- | --- | --- | --- |
+| 0 | 3 | 7 | 90 |
+| 0 | 9 | 31 | 94 |
+| 0 | 15 | 31 | 87 |
+| 0 | 21 | 7 | 88 |
+| 2 | 3 | 43 | 99 |
+| 2 | 9 | 19 | 87 |
+| 2 | 15 | 19 | 98 |
+| 2 | 21 | 43 | 77 |
+
+**层间不足换对象：这一层不够用的是 $b\bmod12$。** 上一层（模 24）证的是「$b\bmod6$ 定不了 $N\bmod24$」，这一层同构地证「$b\bmod12$ 定不了 $N\bmod48$」——`n_mod48_not_determined_by_b12` 用反例对 $7=4^{2}-3^{2}$（$b\bmod12=3$，$b\bmod24=3$，$N\bmod48=7$）与 $175=20^{2}-15^{2}$（$b\bmod12=3$，$b\bmod24=15$，$N\bmod48=31$），$a\bmod4$ 同为 0。这条**零公理**（全靠闭合数值 `decide`），也是全层唯一一条不带任何公理依赖的。实测把 720 例按 $(a\bmod4,b\bmod12)$ 分组，四个组全部一分为二（$\{7,31\}$ 与 $\{19,43\}$ 各两处）——$b\bmod12$ 一条信息永远只给 2 元素候选集。**所以每往上一层，被判对象的模就抬一档：模 6 → 12 → 24；模数本身不负责这件事。**
+
+**闭支：even 支 $N\bmod48$ 只取 $\{7,19,31,43\}$**（`n_mod48_cases_even`，前提 $a$ 偶、$3\nmid a$、$b\bmod6=3$）。实测 720 例全落在这四值内，越界 0；分布 178 / 185 / 181 / 176，近乎四分。
+
+**公理画像：18 条 = 零公理 1 / 仅 `propext` 1 / `propext + Quot.sound` 16 / `+Classical.choice` 0。** 全层零 choice，比锁 7（13 条脱离、11 条仍带）更干净。归因不是猜的：新开 `lean/Probe48.lean`、`lean/Probe48b.lean` 两组共九条最小探针（`lean/probe48_output.txt`、`lean/probe48b_output.txt`），实测——
+
+| 探针 | 手段 | 实测公理档 |
+| --- | --- | --- |
+| `dvd_only` | `Nat.dvd_of_mod_eq_zero` | `[propext]` |
+| `divaddmod_only` | `Nat.div_add_mod` | `[propext]` |
+| `obtain_dvd` | 用上式造 $4\mid a$ 见证 | `[propext]` |
+| `mulmod_only` | `Nat.mul_mod` | `[propext]` |
+| `omega_shift` / `obtain_two` | `omega` 处理 $(a-2)\bmod4=0$ | `[propext, Quot.sound]` |
+| `divmod_exist` | `div_add_mod` + `omega` 抽 $3c+1$ | `[propext, Quot.sound]` |
+| **`nlinarith_only` / `nlinarith_two`** | **`nlinarith`** | **`+Classical.choice`** |
+
+第一版这两条 $a$ 平方定理原本用 `nlinarith` 收尾，18 条里 11 条带 choice；换成纯 `ring`（`16*(k*k) = 16+48*c` 两步 + `Nat.add_mul_mod_self_left`）后，choice 在全层消失。**这修正了 §2.8 那条归因的边界：choice 的来源名单除 `Nat.mod_lt`、`interval_cases`、`Nat.even_or_odd` 之外，还要加 `nlinarith`；而 `Nat.mul_mod`、`Nat.div_add_mod`、`Nat.dvd_of_mod_eq_zero`、`omega` 都不带。** 这条要写进 CHARTER 的档位表，不能只写在 README。
+
+**边界（先写在这里）**：odd 支（$a$ 奇、$b$ 偶、$b\bmod12\in\{0,6\}$）的数值结构已定——$a\bmod8\to a^{2}\bmod48$ 取 $1\to1$、$3\to25$、$5\to25$、$7\to1$，$b\bmod12\to b^{2}\bmod48$ 取 $0\to0$、$6\to36$，$(a\bmod8,b\bmod12)$ 八格定出 $N\bmod48\in\{1,13,25,37\}$——**但本轮未写进 Lean**，下一轮补。模 48 层因此是"even 支已闭、odd 支只到数值"的半层，不能对外说成整层已完。
+
+**数值门禁**：`verify_mod48.py 400`（输出 `verify_mod48_output.txt`）——720 例 even 支，平方表与八格失败 0、完备性越界 0、$b\bmod12$ 多值档 4 个、反例对内核复核成立，总判定 PASS。同批附 `probe_mod48.py`（模 48 结构摸底，3003 例）。
+
+**口径**：模 48 层给的是**常数层**收益——$N\bmod48$ 一步把候选 $a$ 收窄到八分之一档，扫描时省的是判定次数与试除步数；**量级层（最坏 $\Theta(N)$）一点不动**，与 §3 一致。
 
 
 
@@ -310,6 +353,10 @@ v1.0.3 起 `lean/` 不再只有主定理库，而是三个模块加两份核验�
 | `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3 + A 域 4 条（17 条）及其实测公理足迹；**零 choice** |
 | `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推七把锁（33 条）及其实测公理足迹；零公理 1 / propext 7 / +Quot 14 / +choice 11 |
 | `lean/TierProbe.lean` / `lean/tier_probe_output.txt` | 公理档归因探针（7 条）：测出 choice 来自 `Nat.mod_lt` / `interval_cases` / `Nat.even_or_odd`，不来自 `omega` / `norm_num` |
+| `lean/Orbit48.lean` / `lean/Audit48.lean` / `lean/audit48_output.txt` | 锁 8 模 48 层第一片（even 支，18 条）及其实测公理足迹；零公理 1 / propext 1 / +Quot 16 / **+choice 0** |
+| `lean/Probe48.lean` / `lean/Probe48b.lean` / `lean/probe48_output.txt` / `lean/probe48b_output.txt` | 锁 8 归因探针（两组共 9 条）：测出 choice 来自 **`nlinarith`**；`Nat.mul_mod` / `Nat.div_add_mod` / `Nat.dvd_of_mod_eq_zero` / `omega` 都不带 |
+| `probe_mod48.py` | 模 48 结构摸底（3003 例）：$a^{2}/b^{2}/N$ 各档单值性、多值档计数 |
+| `verify_mod48.py` | 锁 8 数值门禁：720 例 even 支上平方表、$N$ 档八格、完备性、$b\bmod12$ 不够用的反例对；出口码 0/1 |
 | `verify_orbitlock.py` | A/B 七把锁的数值实例门禁：3003 个半素数逐条核对 + 无前提版锁 1 的最小反例；出口码 0/1 |
 | `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lc_orbit_verify.py` | T1–T10：轨道判据、计数闭式、伪代码误判复现 |
@@ -347,6 +394,8 @@ python lc_joint_curve.py      # 约 8 秒，出图 8.1
 python stat_lean.py           # 秒级，72 条分类
 python verify_dynamicb.py 300 # 约 4 秒，D1–D3 在 300 个半素数上的实例门禁（自带输出文件）
 python verify_orbitlock.py 400 # 约 1 秒，A/B 七把锁在 3003 个半素数上的门禁 + 锁 1 反例
+python probe_mod48.py 400    # 约 1 秒，模 48 结构摸底
+python verify_mod48.py 400   # 约 1 秒，锁 8 在 720 例 even 支上的门禁（自带输出文件）
 ```
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
@@ -360,6 +409,10 @@ lake env lean OrbitLock.lean      # 指纹层 33 条单文件门禁，首次约 
 lake env lean AuditL.lean         # 锁层 33 条 #print axioms，约 18 秒，输出落 auditL_output.txt
 lake env lean TierProbe.lean      # 公理档归因探针 7 条，约 12 秒，输出落 tier_probe_output.txt
 lake env lean AuditD.lean         # D 层 13 条 #print axioms，约 6 秒，输出落 auditD_output.txt
+lake env lean Orbit48.lean        # 锁 8 模 48 第一片 18 条单文件门禁，首次约 3–4 分钟（含 Mathlib import）
+lake env lean Audit48.lean        # 锁 8 的 18 条 #print axioms，输出落 audit48_output.txt
+lake env lean Probe48.lean        # 归因探针第一组 5 条，输出落 probe48_output.txt
+lake env lean Probe48b.lean       # 归因探针第二组 4 条（含 nlinarith），输出落 probe48b_output.txt
 ```
 
 `DynamicB.lean` 与 `Framework40.lean` 一样**不在 `lake` 的三个 `lean_lib` 内**，故 `lake build` 的 4160 jobs 与三套条数口径都不因新增这一层而变动——这是刻意为之，不是漏配。

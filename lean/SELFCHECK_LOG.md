@@ -109,3 +109,32 @@ D 层不进 `lake` 的三个 `lean_lib`，`lake build` 的 4160 jobs 不变—�
 3. **四支是闭的。** `n_mod24_cases` 证明 $3\nmid a$、$3\mid b$、$N$ 奇时 $N\bmod24\in\{1,7,13,19\}$（仅此四值），配四条 `n_mod24_of_a_*` 才叫该层做完；实测 1483 例越界 0。
 
 模 48 摸底（只数值、不进 Lean）：$a^{2}\bmod48$ 由 $a\bmod24$ 单值决定，$b^{2}\bmod48$ **不由** $b\bmod12$ 决定（须 $b\bmod24$），奇支 $N\bmod48$ 取 8 值 $\{1,7,13,19,25,31,37,43\}$。下一层换的是被判对象的模，不是模数本身。
+
+---
+
+## 2027-01-01 增补之五：模 48 层开工（锁 8 第一片，27–31）
+
+| # | 门禁 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| 27 | 模 48 结构摸底 | python probe_mod48.py 400 | 3003 例、轨道实例 1483（even 720 / odd 763）：even 支 %4 -> a^2%48 单值（0→16, 2→4）、%24 -> b^2%48 单值（3→9, 9→33, 15→33, 21→9）、(a%4,b%24) -> N%48 多值档 **0 个**、八格全实现；odd 支 (a%8,b%12) 多值档 0 个 |
+| 28 | 锁 8 单文件编译（18 条） | lake env lean Orbit48.lean | **0 error、0 warning**，首约 3–4 分钟（含 Mathlib import）；中途修 4 处：w 已闭合却仍写 
+orm_num（No goals）、w [hc] 在 (4*k)*(4*k) 里找不到 k*k（改 ring 两步） |
+| 29 | 锁 8 公理足迹 | lake env lean Audit48.lean | 18 行：**零公理 1** / propext 1 / propext+Quot.sound 16 / **+choice 0**（全层零 choice） |
+| 30 | 归因探针两组（9 条） | lake env lean Probe48.lean / Probe48b.lean | Nat.dvd_of_mod_eq_zero、Nat.div_add_mod、Nat.mul_mod = [propext]；omega 做 (a-2)%4=0 = [propext, Quot.sound]；**
+linarith = +Classical.choice** |
+| 31 | 锁 8 数值门禁 | python verify_mod48.py 400 | 720 例 even 支：平方表与八格失败 **0**、完备性越界 **0**、%12 多值档 4 个、反例对成立，总判定 PASS、exit 0 |
+
+四条口径，全部有实测支撑：
+
+1. **这一层不够用的是 %12，不是 %6。** 
+_mod48_not_determined_by_b12 用 7=4²-3²（%12=3, %24=3, N%48=7）与 175=20²-15²（%12=3, %24=15, N%48=31），%4 同为 0；实测 720 例按 (a%4,b%12) 分组四组**全部一分为二**。**每上一层，被判对象的模抬一档（6→12→24），模数本身不负责这件事。**
+2. **choice 还有第五个来源：
+linarith。** 首版两条 a 平方定理用 
+linarith 收尾，18 条里 11 条带 choice；换纯 ing 两步后**全层 choice 归零**。此条并进 §16.4 档位表（Nat.mod_lt / interval_cases / Nat.even_or_odd / 
+linarith 四类来源）。
+3. **even 支是闭的，不是枚举到此为止。** 
+_mod48_cases_even 证明  偶、3∤a、%6=3 时 N%48 ∈ {7,19,31,43}（仅此四值），配八格 
+_mod48_of_a_* 才算该支做完；实测 720 例分布 178/185/181/176，越界 0。
+4. **odd 支只到数值，不进 Lean 就不算定理。** odd 支 %8 -> a²%48（1→1, 3→25, 5→25, 7→1）、%12 -> b²%48（0→0, 6→36）、(a%8,b%12) 八格定 N%48 ∈ {1,13,25,37} 只是脚本输出，本轮零条定理。对外只能说「even 支已闭、odd 支仅数值」。
+
+另记：Orbit48.lean 与 OrbitLock.lean 互不 import，小工具 sq_mod_three_of_ne、key_diff_mod48 就地复刻并注明来源；该文件同样**不入 lake 的三个 lean_lib**，故 lake build 的 4160 jobs 与三套条数口径不动。

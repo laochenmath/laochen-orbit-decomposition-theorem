@@ -1,0 +1,5 @@
+'Probe48.dvd_only' depends on axioms: [propext]
+'Probe48.divaddmod_only' depends on axioms: [propext]
+'Probe48.obtain_dvd' depends on axioms: [propext]
+'Probe48.omega_shift' depends on axioms: [propext, Quot.sound]
+'Probe48.obtain_two' depends on axioms: [propext, Quot.sound]

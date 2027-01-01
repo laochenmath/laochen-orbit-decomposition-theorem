@@ -1,0 +1,4 @@
+'Probe48b.mulmod_only' depends on axioms: [propext]
+'Probe48b.nlinarith_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Probe48b.nlinarith_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Probe48b.divmod_exist' depends on axioms: [propext, Quot.sound]
