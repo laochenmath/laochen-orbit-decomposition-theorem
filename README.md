@@ -510,6 +510,60 @@ $$P^{*}\sim N^{0.52},\qquad T^{*}\sim N^{0.48}\ \Longrightarrow\ T^{*}=\Theta(\s
 
 复跑：`python probe_depth.py`（输出 `probe_depth_output.txt`，约 20 秒，含 2×10⁷ 素数表构建）。
 
+### 2.12 Lehman 乘子通道：常数 1 窗的候选数、间隔长度与例外集（经验层，未升定理）
+
+本节只记读数与形态，**不改 §2.11 的任何数字，也不改 §3 的 $\Theta$ 标注**。
+
+**对象。** 内窗取 $W(k)=\lceil N^{1/3}/k\rceil$（常数 1）。任何拆分 $k=k_ak_b$ 给出
+
+$$a=k_aq+k_bp,\qquad b=|k_aq-k_bp|,\qquad a^{2}-b^{2}=4k_a k_b pq=4kN,$$
+
+命中的靶式偏移 $d=a-\lceil 2\sqrt{kN}\rceil$，可用候选条件为 $0\le d\le W(k)$。
+
+**舍入方向（单向有利）。** 设 $\theta=\lceil2\sqrt{kN}\rceil-2\sqrt{kN}\in[0,1)$，则
+
+$$d=(\sqrt{k_aq}-\sqrt{k_bp})^{2}-\theta\ \le\ (\sqrt{k_aq}-\sqrt{k_bp})^{2}.$$
+
+舍入项带负号，只会把 $d$ 压小，故引理只需证实数不等式，整数化不需要额外证明。
+
+**单族密度与 $c\le16$ 的无条件段。** 令 $c=p/N^{1/3}$，$n=N^{1/3}$。固定 $k_a$ 时 $\rho=k_aq-k_bp$ 是公差 $p$ 的等差数列，窗条件 $|\rho|\le2\sqrt{qn/k_b}$ 等价于在 $k_b$ 轴上的一段区间，长度
+
+$$L(k_a)=\frac{4\sqrt{qn/k_b}}{p}\Big|_{k_b=k_aq/p}=\frac{4}{\sqrt{k_ac}}.$$
+
+$k_a{=}1$（A 族）给 $L=4/\sqrt c$，**穿 1 于 $c=16$**。任意长度 $\ge1$ 的区间必含整数，故
+
+$$p\in\big(N^{1/3},\,16N^{1/3}\big]\ \Longrightarrow\ \text{A 族无条件命中}.$$
+
+**并集：候选总数 $\approx8$，与 $c$ 无关。** $k_a\le c$ 全部可用（$k_a^2q/p\le n\iff k_a\le c$），故
+
+$$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$$
+
+实测（每档至多 500 例，判据全用精确整数式）：均值 7.0–8.8，**最小值 3**（$N{=}10^{11}$、$c{=}24$ 档；其余档最小 4–6）。故各档的分段接力问题不存在——$c$ 只决定用哪个 $k_a$，不决定有没有。
+
+**例外集测度（实测，非定理）。** $E_c=\{p:\ \text{全部 } k_a\le c \text{ 段皆空}\}$：
+
+| 范围 | 例数 | 零例外 | $\mu(E_c)$ 上界（Jeffreys） |
+| --- | --- | --- | --- |
+| $N{=}10^{9},10^{11}$，$c{=}16,24,32,48,64$ | 2,666 | 全部 0 | $\le0.0020$（500 例档）／$\le0.0182$（$c{=}64$ 仅 53 例） |
+| $N{=}10^{13}$，$c{=}80,120$ | 164 | 全部 0 | $\le0.022$ |
+| $N{=}10^{15}$，$c{=}200,280$ | 141 | 全部 0 | $\le0.037$ |
+
+上界随 $c$ 从 16 推到 280 **未见上升**，故写法取"常数 $\le2\%$、与 $c$ 无关系"的形态，不取 $C/\sqrt c$（数据不支持随 $c$ 衰减）。$c$ 的合法上限是 $N^{1/6}$（$p\le\sqrt N$ 要求），高端实测已到 $c{=}280$。
+
+**模型精确性。** 18 组（$c{=}2\ldots64$）里，实测首个命中 $k_{\rm hit}$ 与"按 $d(k)$ 全函数算出的首个可用 $(k,k_a)$"**逐例相同**；$c{=}32$ 的接位者是 $k{=}18=2\times9$，即 $k_a{=}2$、$k_b{=}9$。故零漏是结构性的，不是抽样运气。$c{=}32$ 恰为 $q/p\approx4.5$（半整数最坏）那一族。
+
+**两条被数据否掉的猜测（留痕）**
+
+1. "命中就在 $k=\mathrm{round}(q/p)$"——**否**。$k_{\rm hit}$ 系统性地落在 $k_{\rm bal}-1$（$c\le5$ 多为如此）。
+2. "例外集集中在 $q/p$ 贴半整数"——**否**。$(\text{候选数},\ |\mathrm{frac}(q/p)-0.5|)$ 的相关系数在七档里为 $-0.305,+0.142,+0.075,+0.239,+0.147,+0.242,+0.364$，符号混杂、量级弱。
+
+**能写到什么程度（口径）。**
+
+- $\Theta(N^{1/3}\log N)$ 标"**除测度 $\le2\%$ 的例外之外成立**"；全称版本需证并集各段在 $k$ 轴上的独立性/等分布，**未做**。
+- 密度和 $=8$ 是候选数期望，**不是"必有命中"**；只有 $L\ge1$（即 $c\le16$）是无条件段。
+
+复跑：`python probe_lehman_total.py`（候选总数）、`python probe_lehman_except2.py`（例外集扩样与高端，含快速枚举对蛮力的 8 例自检）、`python probe_lehman_count.py`（单族计数与首个 $k$ 对照）。
+
 ---
 
 ## 3. 边界自陈（本文先写，不等别人来写）
@@ -553,7 +607,13 @@ $$P^{*}\sim N^{0.52},\qquad T^{*}\sim N^{0.48}\ \Longrightarrow\ T^{*}=\Theta(\s
 | `probe_lehman_stress.py` / `probe_lehman_stress_output.txt` | 乘子通道压力测试（`lin`/`sqrt` 两窗各 160 例零漏解）+ oracle 最坏所需步数 + 与混合类交叉表 |
 | `probe_lehman_margin.py` / `probe_lehman_margin_output.txt` | 最坏档 $p\approx N^{1/3}$ 的 $k$ 窗余量（450 例零漏，命中均在 $d=0$） |
 | `probe_lehman_one.py` / `probe_lehman_one_output.txt` | $W=0$ 捷径证伪：每 $k$ 只试 $a_0$ 时中档漏解 1–7/60，窗口为必需项 |
-| `probe_lehman_ratio.py` / `probe_lehman_ratio_output.txt` | 临界区 $p\in[3,20]\cdot N^{1/3}$ 加密扫描（576 例零漏，实测 margin 最小 = 0；解析 $W/d$ 最低点 $c\approx8.5$；命中 $k$ 的冗余路径） |
+| `probe_lehman_ratio.py` / `probe_lehman_ratio_output.txt` | 临界区 $p\in[3,20]\cdot N^{1/3}$ 加密扫描（576 例零漏，实测 margin 最小 = 0；解析 $W/d$ 最低点 $c\approx8.5$——**该值已被 §2.12 更正为 $c=16$**；命中 $k$ 的冗余路径） |
+| `probe_lehman_paths.py` / `probe_lehman_bigwin.py` / `probe_lehman_gap.py` / `probe_lehman_split.py` / `probe_lehman_cfamily.py`（各带 `_output.txt`） | 路径代数定位：跳离点分配 $uv=(4q)(kp)$、取用版窗 $W=\lceil N^{1/3}/k\rceil$ 的 11 档余量、$N{=}10^{13}$ 六档零漏、$k{=}172$ 拆分靶式、覆盖 oracle 与 C 族最佳 margin |
+| `probe_lehman_smallk.py` / `probe_lehman_smallk_output.txt` | 判定"小 $k$ 大窗"假设：$k_{\rm hit}/k_{\rm bal}$ 在 42 例中 40 例 = 1.00；精确 $W/d$ 逐档最小 1.00–2.55（$c{=}2\ldots20$） |
+| `probe_lehman_exact.py` / `probe_lehman_exact_output.txt` | 舍入误差记账与靶式命中身份判定：$d=\lfloor(\sqrt{k_aq}-\sqrt{k_bp})^{2}\rfloor$；实测 $k_{\rm hit}\ne k_{\rm bal}$ 普遍（$c{=}20\to46$、$c{=}32\to18$） |
+| `probe_lehman_count.py` / `probe_lehman_count_output.txt` | $d(k)$ 全函数：可用 $k$ 计数 vs 区间长度 $4/\sqrt c$（$c{=}16$ 处 1.00 取等；$c{=}32$ 真空档 0.20，B 族 $k{=}18$ 接位） |
+| `probe_lehman_total.py` / `probe_lehman_total_output.txt` | 全拆分并集候选总数：均值 7.08–14.67、最小 5，与 $c$ 无关（理论 $\sum4/\sqrt{k_ac}\approx8$）；首命中与模型首候选逐例一致 |
+| `probe_lehman_except.py` / `probe_lehman_except2.py`（各带 `_output.txt`） | 例外集 $E_c$ 测度：500 例零例外（$\mu\le0.018$）；扩样 2,666 例（$\mu\le0.0020$）与高端 $c{=}80..280$ 共 305 例零例外；含"快速枚举 vs 蛮力"8 例自检 |
 | `probe_depth.py` / `probe_depth_output.txt` | 试除深度平衡点：$D(P)=\pi(P)$、$W(P)=N/(6P)$、$T(P)=D+c\,W$；四档 $N$ 的 $P^{*}$／$T^{*}$、$\log$–$\log$ 拟合指数、钉 $P=N^{1/3}$ 的 $N^{1/6}$ 差、$t_{\rm hit}$ 点检 |
 | `probe_ecm.py` / `probe_ecm_output.txt` | ECM 阶段一（Montgomery + Suyama，每素数幂一次 $\gcd$）选型摸底：$B_1\times$曲线数$\times$因子位数三档；含自然批负结论与 4/5/6 位因子控制批 |
 | `verify_periodguide.py` / `verify_periodguide_output.txt`（400 例）/ `verify_periodguide_output_n800.txt`（800 例，分层与稳健性用） | 同批复算（CRT 构建合法集，替代 $[0,P)$ 蛮扫）：六模 $P=1{,}616{,}615$ 也可算；自带“CRT 合法集 ≡ 暴力合法集”与“四模／五模两行逐位复现”两项自检 |
@@ -605,6 +665,9 @@ python probe_lehman_stress.py   # 压力测试 + 与混合类交叉表（约 1 �
 python probe_lehman_margin.py   # 最坏档 k 窗余量（约 2 分钟）
 python probe_lehman_one.py      # W=0 捷径证伪（约 2 分钟）
 python probe_lehman_ratio.py    # 临界区 p∈[3,20]·N^(1/3) 加密扫描：实测 margin 与解析 W/d（约 1 分钟）
+python probe_lehman_count.py    # d(k) 全函数：可用 k 计数 vs 4/sqrt(c)（约 30 秒）
+python probe_lehman_total.py    # 全拆分并集候选总数（约 1 分钟）
+python probe_lehman_except2.py  # 例外集扩样 2,666 例 + 高端 c 到 280（含快速/蛮力自检，约 3 分钟）
 lake env lean Order.lean     # 约 45 秒（首次含 Mathlib import），周期层内核编译
 lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 auditO_output.txt
 ```
