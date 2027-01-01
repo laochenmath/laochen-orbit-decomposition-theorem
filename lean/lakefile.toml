@@ -14,3 +14,5 @@ name = "Framework"
 [[lean_lib]]
 name = "Ledger"
 
+[[lean_lib]]
+name = "Lehman"

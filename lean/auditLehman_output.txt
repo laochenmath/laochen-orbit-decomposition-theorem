@@ -1,0 +1,11 @@
+'LaoChenLehman.candK' does not depend on any axioms
+'LaoChenLehman.candA' does not depend on any axioms
+'LaoChenLehman.candRho' does not depend on any axioms
+'LaoChenLehman.candD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChenLehman.candW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChenLehman.dirichlet_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LaoChenLehman.cand_sq_diff' depends on axioms: [propext, Quot.sound]
+'LaoChenLehman.cand_abs_sq' depends on axioms: [propext]
+'LaoChenLehman.le_div_succ_mul' depends on axioms: [propext, Quot.sound]
+'LaoChenLehman.pk_lt' depends on axioms: [propext, Quot.sound]
+'LaoChenLehman.window_sufficiency' depends on axioms: [propext, Classical.choice, Quot.sound]

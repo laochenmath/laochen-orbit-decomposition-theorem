@@ -525,3 +525,48 @@ $$d\le\frac{c^{3}}{4m(c+1)^{2}}\ \le\ \frac{c^{2}}{m^{2}}=W\qquad(m=k_a\le c),$$
 | 122 | §2.12 标题与口径 | 由"经验层，未升定理"改为"定理 2.12.1 + 读数（经验层）"；$\Theta(N^{1/3}\log N)$ 由"除测度 $\le2\%$ 例外"升为**全称** |
 | 123 | §3 | "需 Lehman 乘子另算账，不在本模型内"**作废**，加【升级，2027-01-01】：钉 $P=N^{1/3}$ + 乘子窗 $\Theta(N^{1/3}\log N)$ 全称成立，不依赖等分布 |
 | 124 | 被否猜测 | 增第 3 条："需等分布才能升全称"**否**——$\Delta^2(k_aq/p)=0$，且鸽笼已无条件；三条均标"不许复活" |
+---
+
+## 增补之二十四：Lehman 库进 Lean（2027-01-01 夜，11 条）
+
+**一、库的边界与规模**
+
+| # | 项 | 内容 |
+| --- | --- | --- |
+| 125 | 新库独立 | `namespace LaoChenLehman`，**不 import** `Order` 层（18 条一字未动）；6 `theorem` + 5 `def` = **11 条**，独立计，禁与七套分区相加 |
+
+**二、四步的 Lean 落点**
+
+| # | 步 | 内容 |
+| --- | --- | --- |
+| 126 | ① 鸽笼 | 直接取 Mathlib `Real.exists_int_int_abs_mul_sub_le`（文件 `Mathlib/NumberTheory/DiophantineApproximation/Basic.lean` 第 97 行），未自证"$C+1$ 点必有一段 $\le1/(C+1)$" |
+| 127 | ② 恒等式 | `cand_sq_diff`：$a^{2}-\rho^{2}=4kN$，只需 $N=pq$，不需要 $p$ 素；`cand_abs_sq`：$\rho^{2}=(|\rho|)^{2}$ 供符号无关之用 |
+| 128 | ③ 取整白给 | $a^{2}=b^{2}+4kN\ge4kN\Rightarrow2\sqrt{kN}\le a$（`sq_le_sq` + `abs_of_nonneg`）；再由 `Int.ceil_le` 得 $d=a-\lceil2\sqrt{kN}\rceil\ge0$ |
+| 129 | ④ 对齐 $W$ | `pk_lt`：$p\le(C+1)n$、$k_a\le C\Rightarrow pk_a<n(C+1)^{2}$；$F_2$：$k_bp\le4k_aq\Rightarrow k_bp\le2\sqrt{kN}$；故 $np/k_a\le2(n/k)\sqrt{kN}\le2(W+1)\sqrt{kN}$，得 $\rho^{2}/(2\sqrt{kN})<W+1$，收口 $d\le W$ |
+
+**三、口径与偏差（记账）**
+
+| # | 项 | 内容 |
+| --- | --- | --- |
+| 130 | 假设更弱 | Lean 命题无素性、无 $p\le\sqrt N$，只留 $0<p\le q$、$n\le p$、$n>0$；$p\le q$ 顶替"$p$ 是较小因子"。纯算术命题，写作不必带素因子身份 |
+| 131 | 偏差 1：分母不精化 | 纸面 ② 的 $\sqrt2$ 环（换"分母与 $\rho$ 符号无关"）在 Lean 里整条不要：改走整数等价式 $d\le W\iff a-(W+1)<2\sqrt{kN}$，只用 $a+2s\ge2s$。代价是 ④ 必须自扛 $\rho$ 的界 |
+| 132 | 偏差 2：$F_2$ 首版写错 | 首版把 $4k_a^{2}$ 留在右边（$(k_bp)^{2}\le4k_a^{2}kN$），链只能推 $s\ge k_bp/(2k_a)$，$k_a>1$ 时闭合失败；改为 $(k_bp)^{2}\le4kN$ 后一步到位。**留痕理由：$k_a$ 不进 $\sqrt{kN}$** |
+
+**四、公理足迹（11 条全打，`auditLehman_output.txt`，770 字节）**
+
+| # | 档 | 条数 | 声明 |
+| --- | --- | --- | --- |
+| 133 | 零公理 | 3 | `candK` `candA` `candRho` |
+| 134 | propext | 1 | `cand_abs_sq` |
+| 135 | propext + Quot.sound | 3 | `cand_sq_diff` `le_div_succ_mul` `pk_lt` |
+| 136 | propext + Quot.sound + choice | 4 | `candD` `candW` `dirichlet_witness` `window_sufficiency` |
+
+**choice 归因（与锁 8 的归因纪律同）**：来自 `Int.ceil`（非计算，走 Classical）与 `Real.sqrt`（非计算），以及 Mathlib 鸽笼定理自身；**不来自 `omega`/`linarith`/`nlinarith` 等证明手段**。故本库是 propext+choice 档，与 `Order`/`Orbit48` 的零 choice 是两档，**不得混算**。全库无 `sorryAx`。
+
+**五、工程口径**
+
+| # | 项 | 内容 |
+| --- | --- | --- |
+| 137 | 编译路径 | `lake env lean` 在本机冷读 Mathlib 约 20 min 且曾整卡死（CPU 19 s / 墙钟 16 min，疑 lake 锁或 D 盘冷读）；改**窄导入**后单文件约 2 min、零警告零错误。`lake build` 未跑（同一 I/O 限制） |
+| 138 | 审计重建 | `AuditLehman.lean` 按既有模式重建（去末尾 `end` → append 11 条 `#print axioms` → 补 `end`），11 条与源文件声明数一致。**注意与既有 `AuditL.lean`（OrbitLock 审计，`namespace LaoChenLock`）不同名**，勿覆盖 |
+| 139 | 范围 | 只到"候选枚举不漏见证点"；"命中后抽因子"仍走 Lehman 检验 + §2.7 A 侧。属"还没做"，不是"不用做" |

@@ -611,6 +611,42 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 
 复跑：`python probe_lehman_total.py`（候选总数）、`python probe_lehman_except2.py`（例外集扩样与高端，含快速枚举对蛮力的 8 例自检）、`python probe_lehman_count.py`（单族计数与首个 $k$ 对照）、`python probe_dirichlet.py`（鸽笼见证点 168 例 + 半整数对抗批）、`python probe_dirichlet_max.py`（极值构造 79 例：黄金邻域 / 精确 Fibonacci / $\mathrm{frac}(q/p)\approx1/(C+1)$）、`python probe_equidist.py`（判向三表，表 C 已作废）。
 
+#### 2.12.2 Lean 落地：`lean/Lehman.lean`（新库，6 定理 + 5 定义，propext + choice 档）
+
+定理 2.12.1 已进 Lean，独立成库（`namespace LaoChenLehman`），**不 import 阶导引层**（`Order` 层 18 条一字未动），新库与既有七套分区并列，条数独立计、禁相加。规模：6 个 `theorem` + 5 个 `def` = **11 条**。
+
+| Lean 声明 | 内容 | 对应纸面步骤 |
+| --- | --- | --- |
+| `dirichlet_witness` | $\exists j,k:\ (1\le k\le C)\wedge\|k\alpha-j\|\le1/(C+1)$ | ①（直接取 Mathlib `Real.exists_int_int_abs_mul_sub_le`，未自证鸽笼） |
+| `cand_sq_diff` | $a^{2}-\rho^{2}=4kN$（只需 $N=pq$） | ② |
+| `cand_abs_sq` | $\rho^{2}=(|\rho|)^{2}$，分母与符号无关的形式化底座 | ② |
+| `le_div_succ_mul` / `pk_lt` | $p\le(C+1)n$；$pk_a<n(C+1)^{2}$ | ④ 对齐 |
+| `window_sufficiency` | $\exists k_a\le\lfloor p/n\rfloor,\ k_b>0:\ 0\le d\le W(k_ak_b)$ | ①–④ 合 |
+
+**Lean 版假设比纸面更弱**：命题里没有素性、也没有 $p\le\sqrt N$，只留 $0<p\le q$、$n\le p$、$n>0$（$p\le q$ 顶替"$p$ 是较小因子"）。这是纯算术命题，写作时不必带素因子身份。
+
+**两处与纸面的偏差（记账，不是等价改写）**
+
+1. **分母不精化。** 纸面 ② 花 $\sqrt2$ 换"分母与 $\rho$ 符号无关"；Lean 里改走整数等价式 $d\le W\iff a-(W+1)<2s$（$s=\sqrt{kN}$），只用 $a+2s\ge2s$，$\sqrt2$ 这环整体不需要。省掉的是一个引理，代价是 ④ 必须自己扛住 $\rho$ 的界（不能借分母的 $\sqrt{k_bp}$）。
+2. **$F_2$ 的正确形状是 $k_bp\le2s$，不是 $k_bp\le2k_as$。** 首版代码把 $4k_a^{2}$ 留在右边，链只能推出 $s\ge k_bp/(2k_a)$，闭合失败（$k_a>1$ 时差 $k_a$ 倍）。改正为 $(k_bp)^{2}\le4kN$ 后一步到位。留痕原因：$k_a$ 不进 $\sqrt{kN}$，写成 $4k_a^{2}$ 是"把所有常数都推进去"的惯性错误。
+
+**公理足迹（`#print axioms` 逐条打，`lean/auditLehman_output.txt`）**
+
+| 档 | 条数 | 声明 |
+| --- | --- | --- |
+| 零公理 | 3 | `candK` `candA` `candRho` |
+| propext | 1 | `cand_abs_sq` |
+| propext + Quot.sound | 3 | `cand_sq_diff` `le_div_succ_mul` `pk_lt` |
+| propext + Quot.sound + choice | 4 | `candD` `candW` `dirichlet_witness` `window_sufficiency` |
+
+**choice 来自取整与开方，不来自证明手段**：`candD`/`candW` 用 `Int.ceil`（非计算定义，走 Classical）与 `Real.sqrt`；`dirichlet_witness` 继承 Mathlib 逼近定理的 choice。故本库口径是 **propext + choice + Quot.sound，且无 `sorryAx`**，与阶导引层（`Order`）、锁 8（`Orbit48`）的"零 choice"是**两档，不得混算**（见 §2.6 公理梯度）。要降到零 choice 需把 $d,W$ 改成 floor/整数除口径并重写 ③④ 两环——属"还没做"，不是"不用做"。
+
+**范围**：本库只到"候选枚举不漏见证点"。穿透到"命中后抽出因子"仍走 Lehman 检验 + §2.7 A 侧实例化，本库不认领。
+
+**编译口径（是本机 I/O，不是库的问题）**：`lake env lean` 在本机一次 `import Mathlib` 冷读约 20 min 且曾整卡死；本库改**窄导入**（只引 `NumberTheory.DiophantineApproximation.Basic` + `Analysis.SpecialFunctions.Pow.Real`），单文件约 2 min 全绿、零警告。`lake build` 未跑（同一 I/O 限制），验证走 `lean` + 手工 `LEAN_PATH`，命令见 §5。
+
+**`defaultTargets` 刻意不含 `Lehman`**（仍为 `LaoChenOrbit` / `Framework` / `Ledger`）：加进去等于每次 `lake build` 都驮上本库 2 min 与冷读风险，收益只是"顺手编一下"；本库独立成库、窄导入，用 `lean Lehman.lean` 单文件跑更稳。待 `lake build` 整体能跑通再议——**形式化资产不该变成日常负担**。这条是决策记录，不是待办。
+
 ---
 
 ## 3. 边界自陈（本文先写，不等别人来写）
@@ -638,7 +674,7 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 | `lean/axiom_audit.txt` | 38 条公理依赖逐条记录 + 四个源文件 SHA-256 + 复跑命令 |
 | `lean/CHARTER_MAPPING.md` | 框架九节每条陈述 ↔ 每条 Lean 声明的逐条对照，含历次修订与命名决策 |
 | `lean/DynamicB.lean` / `lean/AuditD.lean` / `lean/auditD_output.txt` | 过程层 D1–D3 + A 域 4 条（17 条）及其实测公理足迹；**零 choice** |
-| `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推七把锁（33 条）及其实测公理足迹；零公理 1 / propext 7 / +Quot 14 / +choice 11 |
+| `lean/OrbitLock.lean` / `lean/AuditL.lean` / `lean/auditL_output.txt` | 指纹层 A/B 互推七把锁（33 条）及其实测公理足迹；零公理 1 / propext 7 / +Quot 14 / +choice 11。**`AuditL.lean` 与被审源文件均用 `namespace LaoChenLock`（"L" = Lock）**，与下一条的 `Lehman` 只差三个字母，取用时务必看 namespace 而非文件名 |
 | `lean/TierProbe.lean` / `lean/tier_probe_output.txt` | 公理档归因探针（7 条）：测出 choice 来自 `Nat.mod_lt` / `interval_cases` / `Nat.even_or_odd`，不来自 `omega` / `norm_num` |
 | `lean/Orbit48.lean` / `lean/Audit48.lean` / `lean/audit48_output.txt` | 锁 8 模 48 层（33 条 = even 支 18 + odd 支 15）及其实测公理足迹；零公理 1 / propext 1 / +Quot 31 / **+choice 0** |
 | `lean/Probe48.lean` / `lean/Probe48b.lean` / `lean/probe48_output.txt` / `lean/probe48b_output.txt` | 锁 8 归因探针（两组共 9 条）：测出 choice 来自 **`nlinarith`**；`Nat.mul_mod` / `Nat.div_add_mod` / `Nat.dvd_of_mod_eq_zero` / `omega` 都不带 |
@@ -647,6 +683,7 @@ $$\sum_{k_a=1}^{c}\frac{4}{\sqrt{k_ac}}\approx\frac{4}{\sqrt c}\cdot2\sqrt c=8.$
 | `verify_orbitlock.py` | A/B 七把锁的数值实例门禁：3003 个半素数逐条核对 + 无前提版锁 1 的最小反例；出口码 0/1 |
 | `verify_dynamicb.py` | D1–D3 的数值实例门禁：300 个半素数上逐步断言单调、不漏解、计数界、总剥离账；出口码 0/1 |
 | `lean/Order.lean` / `lean/AuditO.lean` / `lean/auditO_output.txt` | 阶/周期导引层（18 条：2 定义 + 16 定理）：模 48 平方周期 24/12、步长 6 下 2/4 步复现、$48\mid k^{2}$ 必要条件、六个否证反例、$\pm$ 陪集；公理足迹 零 6 / propext 10 / +Quot 2 / **choice 0** |
+| `lean/Lehman.lean` / `lean/AuditLehman.lean` / `lean/auditLehman_output.txt` | **Lehman 乘子通道第一层（新库，11 条 = 6 theorem + 5 def，独立于 `Order` 层）**，`namespace LaoChenLehman`：定理 2.12.1 的 ①鸽笼（取 Mathlib `Real.exists_int_int_abs_mul_sub_le`）/ ②恒等式 $a^{2}-\rho^{2}=4kN$ / ③$a\ge2\sqrt{kN}$ 使 $d\ge0$ / ④对齐 $W$ 四步全进 Lean；公理足迹 零 3 / propext 1 / +Quot 3 / **+choice 4**（choice 来自 `Int.ceil` 与 `Real.sqrt` 的非计算定义，非证明手段）；窄导入，单文件约 2 min 全绿。**与上一行 `AuditL.lean`（`namespace LaoChenLock`）不同名不同库，勿混** |
 | `verify_order.py` | 周期层数值门禁：2926 例上支级周期、复现步数、个别周期分布、根集大小与 $\pm$ 对称；出口码 0/1 |
 | `probe_orderstep.py` / `probe_orderstep_output.txt` | 周期层边界探针：$k$ 按 $a\bmod12$ 单值性、合法步长（6 的倍数）的支级取值、偶支合法 6 步计数、奇支 $N$ 侧预判的模数扫描（$m=8\sim576$ 恒失配） |
 | `order_guide_bench.py` / `order_guide_bench2.py` | 周期导引原始基准（用户侧脚本入库）：基线 vs 导引候选点、单例降幅分位、合法残差密度、同解判定；v2 用 $(mods,N\bmod P)$ 缓存合法表 |
@@ -724,6 +761,17 @@ python probe_dirichlet_max.py   # 极值构造 79 例（黄金 / Fibonacci / 1/(
 lake env lean Order.lean     # 约 45 秒（首次含 Mathlib import），周期层内核编译
 lake env lean AuditO.lean    # 约 20 秒，18 条 #print axioms 落盘到 auditO_output.txt
 ```
+
+**Lehman 库的复跑（绕开 lake，用窄导入；本机 `lake env lean` 冷读 Mathlib 约 20 min，不可用）**：
+
+```powershell
+# 9 条 LEAN_PATH：工程 + Mathlib + 8 个依赖包（aesop batteries Cli importGraph LeanSearchClient plausible proofwidgets Qq）
+$env:LEAN_PATH = "D:\lean\lc_orbit\.lake\build\lib\lean;D:\lean\mathlib4\.lake\build\lib\lean;<8 个包的 .lake\build\lib\lean>"
+lean Lehman.lean             # 约 2 min，零警告零错误（11 条声明）
+lean AuditLehman.lean        # 约 2 min，11 条 #print axioms → auditLehman_output.txt
+```
+
+审计文件按既有模式**重建**：读 `Lehman.lean` → 去掉末尾 `end LaoChenLehman` → 逐条 append `#print axioms LaoChenLehman.<name>` → 补 `end LaoChenLehman`；名字数须与源文件声明数一致（当前 11）。
 
 Lean 侧（工程 `D:\lean\lc_orbit`，同盘依赖 `D:\lean\mathlib4`，v4.36.0 / commit `fc4f59e5`；2026-12-11 整体从系统盘迁出，7.18 GB 逐字节校验一致后删源）：
 
