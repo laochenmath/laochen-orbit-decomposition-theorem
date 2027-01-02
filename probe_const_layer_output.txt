@@ -1,0 +1,136 @@
+probe_const_layer.py  --  constant-layer readouts
+python 3.10.11 | cores 12 | 2027-01-02 15:50:57
+
+==============================================================================
+Part A -- f_sieve : wheel pre-screening compression, measured
+==============================================================================
+
+Baselines (same window [1..X], X = sqrt(N) capped at 2e7):
+  all  : every integer d        (naive scan)
+  odd  : odd d only             (cheapest parity skip)
+  6k   : d % 6 in (1,5)         (the project's existing 6-multiple track)
+
+Compression = baseline_count / kept_count(W).  >1 means W helps.
+
+  [check] W=    6  X=200000  formula=  66667  brute=  66667  diff=+0  ok
+  [check] W=   30  X=200000  formula=  53334  brute=  53334  diff=+0  ok
+  [check] W=  210  X=200000  formula=  45715  brute=  45715  diff=+0  ok
+  [check] W= 2310  X=200000  formula=  41559  brute=  41559  diff=+0  ok
+
+  W        phi/W      kept       vs all     vs odd     vs 6k     
+  ------------------------------------------------------------------
+  6        0.333333    (theoretical retention phi(W)/W)
+  30       0.266667    (theoretical retention phi(W)/W)
+  210      0.228571    (theoretical retention phi(W)/W)
+  2310     0.207792    (theoretical retention phi(W)/W)
+  ------------------------------------------------------------------
+  N = 1e6    X = 1001
+      W=6     kept=334        vs all= 3.00x  vs odd= 1.50x  vs 6k= 1.00x
+      W=30    kept=267        vs all= 3.75x  vs odd= 1.88x  vs 6k= 1.25x
+      W=210   kept=228        vs all= 4.39x  vs odd= 2.20x  vs 6k= 1.46x
+      W=2310  kept=207        vs all= 4.84x  vs odd= 2.42x  vs 6k= 1.61x
+
+  N = 1e9    X = 31623
+      W=6     kept=10541      vs all= 3.00x  vs odd= 1.50x  vs 6k= 1.00x
+      W=30    kept=8433       vs all= 3.75x  vs odd= 1.88x  vs 6k= 1.25x
+      W=210   kept=7228       vs all= 4.38x  vs odd= 2.19x  vs 6k= 1.46x
+      W=2310  kept=6571       vs all= 4.81x  vs odd= 2.41x  vs 6k= 1.60x
+
+  N = 1e12   X = 1000001
+      W=6     kept=333334     vs all= 3.00x  vs odd= 1.50x  vs 6k= 1.00x
+      W=30    kept=266667     vs all= 3.75x  vs odd= 1.88x  vs 6k= 1.25x
+      W=210   kept=228572     vs all= 4.37x  vs odd= 2.19x  vs 6k= 1.46x
+      W=2310  kept=207793     vs all= 4.81x  vs odd= 2.41x  vs 6k= 1.60x
+
+  N = 1e15   X = 20000000  (capped)
+      W=6     kept=6666667    vs all= 3.00x  vs odd= 1.50x  vs 6k= 1.00x
+      W=30    kept=5333334    vs all= 3.75x  vs odd= 1.87x  vs 6k= 1.25x
+      W=210   kept=4571429    vs all= 4.37x  vs odd= 2.19x  vs 6k= 1.46x
+      W=2310  kept=4155844    vs all= 4.81x  vs odd= 2.41x  vs 6k= 1.60x
+
+  Compression RELATIVE to the existing 6k track (this is the headroom):
+    W=30     vs 6k: 1.25x 1.25x 1.25x 1.25x  (max 1.25x)
+    W=210    vs 6k: 1.46x 1.46x 1.46x 1.46x  (max 1.46x)
+    W=2310   vs 6k: 1.61x 1.60x 1.60x 1.60x  (max 1.61x)
+
+  f_sieve (best wheel on top of the 6k track, measured): 1.61x
+  gate A1 formula-vs-brute exact count ......... PASS
+  gate A2 headroom <= 2.2x (anti-overclaim) .... PASS
+
+==============================================================================
+Part B -- f_unit : per-candidate modular-reduction cost, measured
+==============================================================================
+
+N = 2^127-1 fixed; d swept across word sizes. ns/op is measured.
+
+  gmpy2 available: True
+
+  d bits         builtin % (ns) gmpy2 f_mod (ns) ratio     
+  ----------------------------------------------------------
+  24             160.2          317.3          0.50      
+  32             198.6          362.1          0.55      
+  40             186.3          322.8          0.58      
+  48             181.4          359.8          0.50      
+  56             226.4          327.8          0.69      
+  64             199.0          382.4          0.52      
+  96             174.1          402.1          0.43      
+  127            164.6          346.4          0.48      
+
+
+  same, both operands pre-converted to mpz (GMP domain, no conversion per call):
+  d bits         builtin % (ns)   gmpy2 mpz-mod (ns) ratio     
+  --------------------------------------------------------------
+  32             200.9            138.3              1.45      
+  64             209.8            126.0              1.66      
+  96             181.1            142.2              1.27      
+  127            166.7            133.7              1.25      
+
+  f_unit (GMP in-domain vs builtin) best: 1.66x
+
+  numpy int64 batch (N = 2^61-1, 200000 candidates per batch):
+    serial ns/op .......... 106.8
+    vector ns/op .......... 10.9
+    f_unit (vec gain) ..... 9.81x
+    domain: N < 2^63 only; big N (Mersenne, 128-bit+) not covered
+
+  f_unit (best measured over all implementations): 9.81x
+  verdict: >= 1.3x, but check the domain note before booking it
+
+  gate B1 readout recorded ..................... PASS
+
+==============================================================================
+Part C -- eta : parallel wall-clock efficiency and tail-load ratio
+==============================================================================
+
+N = 2^127-1 (Mersenne prime: the window must be traversed in full).
+Window d in [3, 2e8). Cores available: 12
+
+  serial baseline T(1) = 11.202 s
+
+  P      T_qty(s)  eta_qty   tail_q   T_cost(s) eta_cost  tail_c   
+  --------------------------------------------------------------------
+  2      6.477     0.86      1.02     6.717     0.83      1.02     
+  4      4.412     0.63      1.03     4.421     0.63      1.03     
+  8      2.931     0.48      1.04     3.061     0.46      1.04     
+  12     3.166     0.29      1.05     3.353     0.28      1.04     
+
+  doubling test T(P/2)/T(P) (<= 0.60 means another layer still pays):
+     2 ->  4 cores : 1.47   BANDWIDTH WALL (do not add a layer)
+     4 ->  8 cores : 1.51   BANDWIDTH WALL (do not add a layer)
+     6 -> 12 cores : 0.93   BANDWIDTH WALL (do not add a layer)
+
+  eta (best measured): 0.86
+
+  gate C1 pool runs completed without error ........... PASS
+
+==============================================================================
+SUMMARY -- three ledgers, never added together
+==============================================================================
+  f_sieve : headroom over the existing 6k track (see Part A table)
+  f_unit  : implementation-level per-candidate cost (see Part B table)
+  eta     : parallel wall-clock efficiency (see Part C table)
+  sigma(N): UNCHANGED by any of the three -- work ledger stays intact
+
+  total wall 49.0 s
+
+EXIT 0 (all hard gates PASS)

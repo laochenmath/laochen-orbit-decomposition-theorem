@@ -16,6 +16,8 @@
 
 import array
 import math
+import os
+import re
 import sys
 from itertools import combinations
 from math import gcd, isqrt
@@ -122,11 +124,93 @@ def depth_checks():
     return out
 
 
+README_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "README.md")
+
+WHEEL_PRIMES = {
+    6: (2, 3),
+    30: (2, 3, 5),
+    210: (2, 3, 5, 7),
+    2310: (2, 3, 5, 7, 11),
+}
+
+
+def _coprimes_upto(X, W, primes):
+    """1..X 内与 W 互素的整数个数，容斥精确计数（从基数 X 起算）。"""
+    total = X
+    n = len(primes)
+    for mask in range(1, 1 << n):
+        prod = 1
+        bits = 0
+        for i in range(n):
+            if mask >> i & 1:
+                prod *= primes[i]
+                bits += 1
+        t = X // prod
+        total += -t if bits % 2 == 1 else t
+    return total
+
+
+def _readme_section(head):
+    """取 README 里以 '#### <head>' 开头的一节（到下一个 ### 级标题为止）。"""
+    with open(README_PATH, encoding="utf-8") as fh:
+        text = fh.read()
+    i = text.find("#### " + head)
+    if i < 0:
+        return None
+    j = text.find("\n### ", i)
+    return text[i:j if j > i else len(text)]
+
+
+def const_layer_checks():
+    """常数层三栏纪律（§2.11.6）：把"不可跨栏相乘"写成会红会绿的断言。
+
+    A1 轮筛计数公式 == 枚举：精确整数比对。公式写错时读数会整体偏，
+       而偏了的读数照样能编出"1.61x"这种看着合理的数。
+    A2 相对 6k 跑道的 headroom 落在实测区间、且 <= 2.2：
+       防把 6x 与轮筛收益二次主张成 10x。
+    A3 三栏不混算的可执行形态：
+       a) §2.11.6 内不得出现数值连乘（跨栏相乘的唯一记号形态，
+          排除 2\\times10^7 这类科学计数法）
+       b) 文本必须显式写出「不可跨栏相乘」
+       c) 实现层最扎眼的 9.81x 必须与适用域同段出现（N<2^63 或 N/A）
+       d) 小节本身必须存在且足够长（防段落被删后断言空过）
+    """
+    out = []
+
+    # A1: 公式 vs 枚举
+    for W, primes in WHEEL_PRIMES.items():
+        X = 50000
+        exact = _coprimes_upto(X, W, primes)
+        brute = sum(1 for d in range(1, X + 1) if gcd(d, W) == 1)
+        out.append((f"A1 轮筛计数公式=枚举 (W={W})", exact == brute, True))
+
+    # A2: 相对现有 6k 跑道的 headroom
+    X = 10 ** 7
+    head = _coprimes_upto(X, 6, WHEEL_PRIMES[6]) / _coprimes_upto(X, 2310, WHEEL_PRIMES[2310])
+    out.append(("A2 相对 6k 跑道 headroom 在实测区间", 1.55 <= head <= 1.70, True))
+    out.append(("A2 headroom<=2.2（防 6x 二次主张）", head <= 2.2, True))
+
+    # A3: 三栏纪律
+    sec = _readme_section("2.11.6 常数层")
+    out.append(("A3d §2.11.6 存在且非空", bool(sec) and len(sec) > 800, True))
+    if sec:
+        cross = re.findall(r"\d+(?:\.\d+)?\s*\\times\s*(?!10\^)\d", sec)
+        out.append(("A3a 无数值连乘（跨栏相乘记号）", len(cross), 0))
+        out.append(("A3b 写明「不可跨栏相乘」", "不可跨栏相乘" in sec, True))
+        paras = [p for p in sec.split("\n\n") if "9.81" in p]
+        guarded = bool(paras) and all(("2^{63}" in p) or ("N/A" in p) for p in paras)
+        out.append(("A3c 9.81x 与适用域同段出现", guarded, True))
+    return out
+
+
 def main():
     checks = []
 
     # 7) 试除深度：可行域 P<=sqrt N 与阈值公式 N*=exp(6/c)
     checks.extend(depth_checks())
+    # 8) 常数层三栏纪律（§2.11.6）：公式对枚举、headroom 防吹、不可跨栏相乘
+    checks.extend(const_layer_checks())
     # 1) 联合状态数 = lcm，不是乘积
     checks.append(("(mod36,mod48) 在 0..143 上互异", joint_size([36, 48], 144), EXPECT_JOINT_36_48))
     checks.append(("(mod24,mod36,mod48) 在 0..143 上互异", joint_size([24, 36, 48], 144), EXPECT_JOINT_24_36_48))
