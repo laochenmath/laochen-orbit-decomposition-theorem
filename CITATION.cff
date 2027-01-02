@@ -9,12 +9,14 @@ abstract: >-
   取等的充要条件 u*=5，以及模数扩张下的联合筛密度乘积性。
   Lean 4 + Mathlib 形式化共 110 条命题：主定理库 72 条（64 theorem + 8 lemma）+ 框架层 38 条 theorem，
   公理依赖仅 propext / Classical.choice / Quot.sound。
+  另含 Lehman 乘子通道定理 2.12.1（11 条）及其零 choice 档 LehmanZero（27 条，choice 0），
+  以及试除深度可行域（P ≤ √N）与最坏/典型双档、越界阈值 N*=e^(6/c) 的复杂度修订。
 authors:
   - family-names: "陈"
     given-names: "军清"
     affiliation: "独立研究者"
-version: "1.0.3"
-date-released: "2026-12-18"
+version: "1.4.0"
+date-released: "2027-01-02"
 license: "MIT"
 doi: "10.5281/zenodo.25109289"
 url: "https://doi.org/10.5281/zenodo.25109289"
